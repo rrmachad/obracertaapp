@@ -1,13 +1,26 @@
 # Colar no hPanel → Gerenciador Docker → Compose → projeto NOVO "orcamentos-teste".
-# Constrói a partir do GitHub (ramo spike/fase-0, pasta spikes/fase0): não precisa de ficheiros no servidor.
+# Não constrói imagem: ao arrancar, descarrega o ramo spike/fase-0 do GitHub (repositório público)
+# e corre a pasta spikes/fase0. Para atualizar o código, basta reiniciar o contêiner.
 # Usa o Traefik do projeto "n8n" pela rede externa n8n_default. Não publica portas no servidor.
 # Não altera os projetos "devore" nem "n8n".
 services:
   app:
-    build:
-      context: https://github.com/rrmachad/obracertaapp.git#spike/fase-0:spikes/fase0
+    image: node:22-alpine
     container_name: orcamentos-teste-app
     restart: unless-stopped
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - >-
+        set -e;
+        rm -rf /tmp/src /app/*;
+        mkdir -p /tmp/src /app;
+        wget -qO /tmp/src.tgz https://codeload.github.com/rrmachad/obracertaapp/tar.gz/refs/heads/spike/fase-0;
+        tar xzf /tmp/src.tgz -C /tmp/src;
+        cp -r /tmp/src/obracertaapp-spike-fase-0/spikes/fase0/. /app/;
+        npm ci --omit=dev --no-audit --no-fund;
+        exec node server.mjs
     env_file: [.env]
     environment:
       - PORT=3000
