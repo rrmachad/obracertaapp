@@ -1,0 +1,50 @@
+# Projeto NOVO no Gerenciador Docker da Hostinger: nome "orcamentos-teste" (definido na interface).
+# Reutiliza o Traefik que já existe no projeto "n8n" (rede externa n8n_default).
+# Não publica portas no host (sem "ports:"): o Traefik chega aqui pela rede.
+
+services:
+  app:
+    build: .
+    container_name: orcamentos-teste-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+    volumes:
+      - dados:/data
+    mem_limit: 512m
+    cpus: "0.5"
+    networks:
+      - n8n_default
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=n8n_default
+      - traefik.http.routers.obracerta-teste.rule=Host(`orcamentos-teste.srv1841148.hstgr.cloud`)
+      - traefik.http.routers.obracerta-teste.entrypoints=web,websecure
+      - traefik.http.routers.obracerta-teste.tls=true
+      - traefik.http.routers.obracerta-teste.tls.certresolver=mytlschallenge
+      - traefik.http.services.obracerta-teste.loadbalancer.server.port=3000
+
+  # Whisper local: SÓ arranca com o perfil "whisper" (docker compose --profile whisper up -d).
+  # Para o usar, no .env põe: WHISPER_URL=http://whisper:9000
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    container_name: orcamentos-teste-whisper
+    profiles: ["whisper"]
+    restart: unless-stopped
+    environment:
+      - ASR_MODEL=small
+      - ASR_ENGINE=faster_whisper
+    mem_limit: 3g
+    cpus: "1.5"
+    networks:
+      - n8n_default
+
+volumes:
+  dados:
+
+networks:
+  n8n_default:
+    external: true

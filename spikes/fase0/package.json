@@ -1,0 +1,10 @@
+{
+  "name": "orcamentos-teste-fase0",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Spike Fase 0 - voz para orcamento (descartavel)",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.14.0" }
+}

@@ -1,0 +1,32 @@
+# Colar no hPanel → Gerenciador Docker → Compose → projeto NOVO "orcamentos-teste".
+# Constrói a partir do GitHub (ramo spike/fase-0, pasta spikes/fase0): não precisa de ficheiros no servidor.
+# Usa o Traefik do projeto "n8n" pela rede externa n8n_default. Não publica portas no servidor.
+# Não altera os projetos "devore" nem "n8n".
+services:
+  app:
+    build:
+      context: https://github.com/rrmachad/obracertaapp.git#spike/fase-0:spikes/fase0
+    container_name: orcamentos-teste-app
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+    volumes:
+      - dados:/data
+    mem_limit: 512m
+    cpus: "0.5"
+    networks: [n8n_default]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=n8n_default
+      - traefik.http.routers.obracerta-teste.rule=Host(`orcamentos-teste.srv1841148.hstgr.cloud`)
+      - traefik.http.routers.obracerta-teste.entrypoints=web,websecure
+      - traefik.http.routers.obracerta-teste.tls=true
+      - traefik.http.routers.obracerta-teste.tls.certresolver=mytlschallenge
+      - traefik.http.services.obracerta-teste.loadbalancer.server.port=3000
+volumes:
+  dados:
+networks:
+  n8n_default:
+    external: true
