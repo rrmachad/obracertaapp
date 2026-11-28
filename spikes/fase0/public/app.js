@@ -1,51 +1,91 @@
 import { formatarEuros } from "./dinheiro.js";
 
+/* ==========================================================================
+   Teste de voz — interface móvel
+   Secções: 1 utilitários · 2 diagnóstico · 3 definições · 4 frases ·
+            5 apresentação do resultado · 6 gravação · 7 texto · 8 PDF
+   ========================================================================== */
+
+// ---------- 1. utilitários ----------
 const $ = (id) => document.getElementById(id);
 const ORDEM_MIME = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/aac"];
 const MAX_SEG = 30;
+const ORDEM_FORNECEDORES = ["elevenlabs", "apimart-whisper"];
+const NOMES_FORNECEDORES = {
+  elevenlabs: "ElevenLabs",
+  "apimart-whisper": "API Mart (Whisper)",
+  openai: "OpenAI",
+  deepgram: "Deepgram",
+  whisper_local: "Whisper no servidor",
+};
+const UNIDADES = { m2: "m²", m3: "m³", m: "m", un: "un.", h: "h", vg: "vg" };
 
-// ---------- armazenamento seguro ----------
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignora */ } };
 const ler = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 
-// ---------- diagnóstico ----------
+/** Cria um elemento com classe e texto (sempre textContent, nunca innerHTML). */
+function el(tag, classe, texto) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+const nomeServico = (chave) => {
+  const s = String(chave ?? "").replace(/_/g, " ").trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Fora do catálogo";
+};
+const nomeUnidade = (u, qtd) => {
+  const k = String(u ?? "").toLowerCase();
+  if (k === "dia") return Number(qtd) === 1 ? "dia" : "dias";
+  return UNIDADES[k] ?? (u ? String(u) : "");
+};
+const textoQtd = (q) => (q === null || q === undefined || Number.isNaN(Number(q)) ? "?" : Number(q).toLocaleString("pt-PT", { maximumFractionDigits: 3 }));
+const fmtTempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtSeg = (ms) => `${(ms / 1000).toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+
+// ---------- 2. diagnóstico ----------
 const ua = navigator.userAgent;
 const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|TikTok|musical_ly|BytedanceWebview/i.exec(ua);
 const temMR = typeof window.MediaRecorder !== "undefined";
 const mimesSuportados = temMR ? ORDEM_MIME.filter((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) : [];
 const MIME_ESCOLHIDO = mimesSuportados[0] || "";
-const diag = {
-  "User agent": ua,
-  "Browser dentro de app (in-app)": inApp ? `SIM (${inApp[0]})` : "não",
-  "isSecureContext": String(window.isSecureContext),
-  "getUserMedia": String(Boolean(navigator.mediaDevices?.getUserMedia)),
-  "MediaRecorder": String(temMR),
-  "MIME suportados (ordem testada)": ORDEM_MIME.map((m) => `${m}: ${mimesSuportados.includes(m) ? "sim" : "não"}`).join(" | "),
-  "navigator.share": String(typeof navigator.share === "function"),
-  "navigator.canShare": String(typeof navigator.canShare === "function"),
-  "canShare({files:[pdf]})": "a calcular…",
-};
+const temGUM = Boolean(navigator.mediaDevices?.getUserMedia);
+
+// estado: true = ✓, false = ✗, null = informação neutra
+const diag = [
+  { nome: "User agent", valor: ua, estado: null },
+  { nome: "Browser dentro de app (in-app)", valor: inApp ? `SIM (${inApp[0]})` : "não", estado: !inApp },
+  { nome: "isSecureContext", valor: String(window.isSecureContext), estado: window.isSecureContext },
+  { nome: "getUserMedia", valor: String(temGUM), estado: temGUM },
+  { nome: "MediaRecorder", valor: String(temMR), estado: temMR },
+  { nome: "MIME suportados (ordem testada)", valor: ORDEM_MIME.map((m) => `${m}: ${mimesSuportados.includes(m) ? "sim" : "não"}`).join(" | "), estado: mimesSuportados.length > 0 },
+  { nome: "navigator.share", valor: String(typeof navigator.share === "function"), estado: typeof navigator.share === "function" },
+  { nome: "navigator.canShare", valor: String(typeof navigator.canShare === "function"), estado: typeof navigator.canShare === "function" },
+  { nome: "canShare({files:[pdf]})", valor: "a calcular…", estado: null },
+];
 
 function mostrarDiag() {
-  const t = $("diagTabela");
-  t.replaceChildren();
-  for (const [k, v] of Object.entries(diag)) {
-    const tr = t.insertRow();
-    tr.insertCell().textContent = k;
-    tr.insertCell().textContent = v;
+  const ul = $("diagLista");
+  ul.replaceChildren();
+  for (const d of diag) {
+    const li = el("li");
+    li.append(el("span", `marca ${d.estado === null ? "neutro" : d.estado ? "sim" : "nao"}`, d.estado === null ? "•" : d.estado ? "✓" : "✗"));
+    const corpo = el("div", "corpo");
+    corpo.append(el("div", "nome", d.nome), el("div", "valor", d.valor));
+    li.append(corpo);
+    ul.append(li);
   }
 }
-mostrarDiag();
-if (inApp) {
-  $("avisoInApp").innerHTML = "";
-  const d = document.createElement("div");
-  d.className = "msg av";
-  d.textContent = "Está num navegador dentro de uma app (Instagram/Facebook/…). Abra no Safari/Chrome: toque em ⋯ → Abrir no navegador.";
-  $("avisoInApp").append(d);
+function atualizarDiag(nome, valor, estado) {
+  const d = diag.find((x) => x.nome === nome);
+  if (d) { d.valor = valor; d.estado = estado; }
+  mostrarDiag();
 }
+mostrarDiag();
 
 $("copiarDiag").addEventListener("click", async () => {
-  const txt = Object.entries(diag).map(([k, v]) => `${k}: ${v}`).join("\n");
+  const txt = diag.map((d) => `${d.nome}: ${d.valor}`).join("\n");
   let ok = false;
   try { await navigator.clipboard.writeText(txt); ok = true; } catch { /* tenta alternativa */ }
   if (!ok) {
@@ -55,120 +95,332 @@ $("copiarDiag").addEventListener("click", async () => {
       ok = document.execCommand("copy"); ta.remove();
     } catch { /* ignora */ }
   }
-  $("copiarEstado").textContent = ok ? "Copiado." : "Não foi possível copiar (selecione o texto manualmente).";
+  $("copiarEstado").textContent = ok ? "Copiado." : "Não foi possível copiar. Selecione o texto manualmente.";
 });
 
-// ---------- configuração ----------
-$("token").value = ler("tk");
-$("falante").value = ler("fal") === "br" ? "br" : "pt";
-$("token").addEventListener("change", () => guardar("tk", $("token").value.trim()));
-$("falante").addEventListener("change", () => guardar("fal", $("falante").value));
-
-const tokenAtual = () => $("token").value.trim();
+// ---------- 3. definições (ecrã de boas-vindas) ----------
+let falante = ler("fal") === "br" ? "br" : "pt";
+let token = ler("tk");
+const tokenAtual = () => token;
 const api = (caminho, extra = "") => `${caminho}?token=${encodeURIComponent(tokenAtual())}${extra}`;
 
-function aviso(el, texto, tipo = "er") {
-  el.replaceChildren();
-  if (!texto) return;
-  const d = document.createElement("div");
-  d.className = `msg ${tipo}`;
-  d.textContent = texto;
-  el.append(d);
+function mostrarVista(qual) {
+  $("vistaBoasVindas").hidden = qual !== "boasVindas";
+  $("vistaPrincipal").hidden = qual !== "principal";
+  window.scrollTo(0, 0);
 }
 
-// ---------- frases ----------
+function atualizarChip() {
+  $("chipFala").textContent = falante === "br" ? "🇧🇷 Brasil" : "🇵🇹 Portugal";
+}
+
+function abrirDefinicoes() {
+  $("token").value = token;
+  $("falantePt").checked = falante === "pt";
+  $("falanteBr").checked = falante === "br";
+  $("tituloBoasVindas").textContent = token ? "Definições" : "Teste de voz";
+  $("comecar").textContent = token ? "Guardar e continuar" : "Começar";
+  $("avisoBoasVindas").replaceChildren();
+  mostrarVista("boasVindas");
+}
+
+$("abrirDefinicoes").addEventListener("click", abrirDefinicoes);
+$("comecar").addEventListener("click", () => {
+  const novo = $("token").value.trim();
+  if (!novo) {
+    $("avisoBoasVindas").replaceChildren(blocoAviso("Falta o código", "Escreva o código de acesso que lhe enviaram.", "erro"));
+    $("token").focus();
+    return;
+  }
+  const mudou = novo !== token;
+  token = novo;
+  falante = $("falanteBr").checked ? "br" : "pt";
+  guardar("tk", token);
+  guardar("fal", falante);
+  atualizarChip();
+  mostrarVista("principal");
+  if (mudou || !frases.length) carregarFrases();
+});
+
+// ---------- 4. frases ----------
 let frases = [];
 let idx = 0;
+
+async function carregarFrases() {
+  limparErro();
+  $("progressoTexto").textContent = "A carregar frases…";
+  $("frase").textContent = "…";
+  try {
+    const r = await fetch(api("/api/frases"));
+    if (r.status === 401) return erroCodigoErrado();
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    frases = await r.json();
+    idx = Math.min(idx, Math.max(0, frases.length - 1));
+    mostrarFrase();
+  } catch {
+    $("progressoTexto").textContent = "Sem frases";
+    erroRede(carregarFrases);
+  }
+}
+
 function mostrarFrase() {
   if (!frases.length) return;
   $("frase").textContent = frases[idx].texto;
-  $("progresso").textContent = `${idx + 1}/${frases.length}`;
-}
-$("carregar").addEventListener("click", async () => {
-  guardar("tk", tokenAtual());
-  $("estadoFrases").textContent = "A carregar…";
-  try {
-    const r = await fetch(api("/api/frases"));
-    if (r.status === 401) { $("estadoFrases").textContent = "Token inválido."; return; }
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    frases = await r.json();
-    idx = 0;
-    $("estadoFrases").textContent = `${frases.length} frases.`;
-    mostrarFrase();
-  } catch (e) {
-    $("estadoFrases").textContent = `Erro de rede: ${e.message}`;
-  }
-});
-$("anterior").addEventListener("click", () => { if (frases.length) { idx = (idx - 1 + frases.length) % frases.length; mostrarFrase(); } });
-$("seguinte").addEventListener("click", () => { if (frases.length) { idx = (idx + 1) % frases.length; mostrarFrase(); } });
-
-// ---------- resultados ----------
-function celula(tr, txt, cls) {
-  const td = tr.insertCell();
-  td.textContent = txt;
-  if (cls) td.className = cls;
-  return td;
-}
-function descreverItens(itens) {
-  if (!itens?.length) return "—";
-  return itens.map((i) => `${i.servico_chave ?? "(fora do catálogo)"}: ${i.quantidade ?? "?"} ${i.unidade ?? ""} [${i.confianca}] «${i.descricao}»`).join("\n");
-}
-function tabelaProvedores(destino, provedores) {
-  destino.replaceChildren();
-  const wrap = document.createElement("div");
-  wrap.className = "rolar";
-  const t = document.createElement("table");
-  const cab = t.createTHead().insertRow();
-  for (const h of ["Fornecedor", "Transcrição", "Itens", "STT ms", "Extr. ms"]) { const th = document.createElement("th"); th.textContent = h; cab.append(th); }
-  for (const p of provedores) {
-    const tr = t.insertRow();
-    celula(tr, p.nome, p.ok ? "ok" : "er");
-    celula(tr, p.ok ? p.transcricao || "(vazia)" : `✗ ${p.erro}`, p.ok ? "" : "er");
-    celula(tr, p.erro_extracao ? `✗ ${p.erro_extracao}` : descreverItens(p.itens), p.erro_extracao ? "er" : "").style.whiteSpace = "pre-line";
-    celula(tr, p.ok ? String(p.ms_stt) : "");
-    celula(tr, p.ok ? String(p.ms_extracao) : "");
-  }
-  wrap.append(t);
-  destino.append(wrap);
+  $("progressoTexto").textContent = `Frase ${idx + 1} de ${frases.length}`;
+  const pct = Math.round(((idx + 1) / frases.length) * 100);
+  $("barraPreench").style.width = `${pct}%`;
+  $("barra").setAttribute("aria-valuenow", String(pct));
 }
 
-// ---------- gravação ----------
+function irParaFrase(delta) {
+  if (!frases.length || estado !== "parado") return;
+  idx = (idx + delta + frases.length) % frases.length;
+  limparResultado();
+  limparErro();
+  mostrarFrase();
+}
+$("anterior").addEventListener("click", () => irParaFrase(-1));
+$("seguinte").addEventListener("click", () => irParaFrase(1));
+
+// ---------- 5. resultado e erros ----------
+
+/** Cartão de aviso/erro: {titulo, texto, passos[], acoes:[{rotulo, fn}]} */
+function blocoAviso(titulo, texto, tipo = "aviso", passos = [], acoes = []) {
+  const d = el("div", `aviso ${tipo === "aviso" ? "" : tipo}`.trim());
+  d.setAttribute("role", tipo === "erro" ? "alert" : "status");
+  d.append(el("strong", "", titulo));
+  if (texto) d.append(el("p", "", texto));
+  if (passos.length) {
+    const ul = el("ul");
+    for (const p of passos) ul.append(el("li", "", p));
+    d.append(ul);
+  }
+  for (const a of acoes) {
+    const b = el("button", "btn btn-sec", a.rotulo);
+    b.type = "button";
+    b.setAttribute("aria-label", a.rotulo);
+    b.addEventListener("click", a.fn);
+    d.append(b);
+  }
+  return d;
+}
+function mostrarErro(...args) { $("erroSlot").replaceChildren(blocoAviso(...args)); }
+function limparErro() { $("erroSlot").replaceChildren(); }
+function limparResultado() { $("resultado").replaceChildren(); }
+
+const erroCodigoErrado = () => mostrarErro("Código de acesso errado", "O código não foi aceite. Confirme-o e tente de novo.", "erro", [], [{ rotulo: "Abrir definições", fn: abrirDefinicoes }]);
+const erroRede = (repetir) => mostrarErro("Sem ligação ao servidor", "Não consegui falar com o servidor. Verifique a internet do telemóvel e tente de novo.", "erro", [], [{ rotulo: "Tentar de novo", fn: () => { limparErro(); repetir(); } }]);
+const erroServidor = (repetir) => mostrarErro("O servidor teve um problema", "Isto não é culpa sua. Tente outra vez daqui a um momento.", "erro", [], [{ rotulo: "Tentar de novo", fn: () => { limparErro(); repetir(); } }]);
+
+const erroEmApp = () => mostrarErro(
+  "Abra no navegador",
+  "O microfone não funciona bem dentro do Instagram ou do Facebook.",
+  "aviso",
+  ["Toque nos três pontos ⋯ (ou no ícone de partilha) no canto do ecrã.", "Escolha «Abrir no navegador» (Android) ou «Abrir no Safari» (iPhone)."],
+);
+const erroSemGravacao = () => mostrarErro(
+  "Este navegador não grava áudio",
+  "Use o Chrome (Android) ou o Safari (iPhone) atualizados. Entretanto pode usar «Prefiro escrever» mais abaixo.",
+  "erro",
+);
+const erroPermissao = () => mostrarErro(
+  "Microfone bloqueado",
+  "A aplicação precisa do microfone para o ouvir. Para permitir:",
+  "erro",
+  ["iPhone: Definições › Safari › Microfone › Permitir; depois volte aqui e atualize a página.", "Android: toque no cadeado junto ao endereço › Permissões › Microfone › Permitir."],
+  [{ rotulo: "Tentar de novo", fn: () => { limparErro(); iniciar(); } }],
+);
+
+/** Compara itens obtidos com os esperados (serviço, quantidade ±1 %, unidade). */
+function confere(itens, esperado) {
+  if (!esperado?.length || itens.length !== esperado.length) return false;
+  const usados = new Set();
+  return esperado.every((e) => {
+    const i = itens.findIndex((x, n) => {
+      if (usados.has(n)) return false;
+      if (x.servico_chave !== e.servico_chave) return false;
+      if (e.quantidade === null || e.quantidade === undefined) return true; // quantidade esperada nula: ignora a unidade
+      const q = Number(x.quantidade);
+      return Number.isFinite(q) && Math.abs(q - e.quantidade) <= Math.abs(e.quantidade) * 0.01 && String(x.unidade ?? "").toLowerCase() === String(e.unidade ?? "").toLowerCase();
+    });
+    if (i >= 0) usados.add(i);
+    return i >= 0;
+  });
+}
+
+function listaItens(itens, pequeno = false) {
+  const ul = el("ul", `itens${pequeno ? " pequeno" : ""}`);
+  for (const i of itens) {
+    const li = el("li");
+    li.append(el("span", "", nomeServico(i.servico_chave)));
+    li.append(el("span", "qtd", `— ${textoQtd(i.quantidade)} ${nomeUnidade(i.unidade, i.quantidade)}`.trim()));
+    ul.append(li);
+  }
+  return ul;
+}
+
+function ordenarFornecedores(provedores) {
+  const pos = (n) => { const p = ORDEM_FORNECEDORES.indexOf(n); return p < 0 ? 99 : p; };
+  return [...provedores].sort((a, b) => pos(a.nome) - pos(b.nome));
+}
+
+function cartaoFornecedor(p) {
+  const c = el("div", "prov");
+  const cab = el("div", "prov-nome");
+  cab.append(el("span", "", NOMES_FORNECEDORES[p.nome] || p.nome));
+  if (p.ok) cab.append(el("span", "prov-ms", `${fmtSeg((p.ms_stt || 0) + (p.ms_extracao || 0))}`));
+  c.append(cab);
+  if (!p.ok) {
+    c.append(el("p", "prov-falha", "Este fornecedor falhou nesta gravação."));
+    const d = el("details");
+    d.append(el("summary", "", "Detalhe técnico"));
+    d.append(el("pre", "tecnico", String(p.erro ?? "erro desconhecido")));
+    c.append(d);
+    return c;
+  }
+  c.append(el("p", "prov-ouvi", p.transcricao ? `Ouvi: «${p.transcricao}»` : "Não ouvi nada."));
+  if (p.erro_extracao) {
+    c.append(el("p", "prov-falha", "Não consegui perceber o serviço a partir do texto."));
+    const d = el("details");
+    d.append(el("summary", "", "Detalhe técnico"));
+    d.append(el("pre", "tecnico", String(p.erro_extracao)));
+    c.append(d);
+  } else if (p.itens?.length) {
+    c.append(listaItens(p.itens, true));
+  } else {
+    c.append(el("p", "vazio", "Sem serviços reconhecidos."));
+  }
+  return c;
+}
+
+/**
+ * Mostra o cartão de resultado.
+ * dados = { itens, ouvi, ms, erro, esperado, provedores, aoRepetir }
+ */
+function mostrarResultado({ itens, ouvi, ms, erro, esperado, provedores, vazioMsg, rotuloOuvi = "Ouvi" }) {
+  const cartao = el("div", "cartao");
+  const temItens = Array.isArray(itens) && itens.length > 0;
+
+  if (temItens) {
+    if (esperado?.length) {
+      const ok = confere(itens, esperado);
+      cartao.append(el("div", `faixa ${ok ? "certo" : "diferente"}`, ok ? "✓ Certo" : "Diferente do esperado"));
+    } else {
+      cartao.append(el("div", "faixa neutra", "Resultado"));
+    }
+    cartao.append(el("div", "res-titulo", "Percebi:"));
+    cartao.append(listaItens(itens));
+    if (esperado?.length && !confere(itens, esperado)) {
+      const e = el("div", "esperado", "Esperado:");
+      e.append(listaItens(esperado, true));
+      cartao.append(e);
+    }
+  } else {
+    cartao.append(el("div", "faixa diferente", "Não consegui perceber"));
+    cartao.append(el("p", "vazio", erro || vazioMsg || "Não encontrei nenhum serviço nesta gravação. Tente falar mais perto do telemóvel."));
+  }
+
+  const rodape = [];
+  if (ouvi) rodape.push(`${rotuloOuvi}: «${ouvi}»`);
+  if (ms && temItens) rodape.push(`em ${fmtSeg(ms)}`);
+  if (rodape.length) cartao.append(el("p", "silencio", rodape.join(" · ")));
+
+  const acoes = el("div", "acoes");
+  const ultima = frases.length && idx === frases.length - 1;
+  const prox = el("button", "btn btn-prim", ultima ? "Voltar à primeira frase" : "Próxima frase");
+  prox.type = "button";
+  prox.setAttribute("aria-label", "Ir para a próxima frase");
+  prox.addEventListener("click", () => { irParaFrase(1); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  const de = el("button", "btn btn-sec", "Gravar de novo");
+  de.type = "button";
+  de.setAttribute("aria-label", "Gravar a mesma frase de novo");
+  de.addEventListener("click", () => { limparResultado(); iniciar(); });
+  acoes.append(prox, de);
+  cartao.append(acoes);
+
+  const resultado = $("resultado");
+  resultado.replaceChildren(cartao);
+
+  // Comparar fornecedores (só no caminho de voz); esconde os "sem chave"
+  const visiveis = (provedores || []).filter((p) => p.erro !== "sem chave");
+  if (visiveis.length) {
+    const cmp = el("details", "cartao");
+    cmp.append(el("summary", "", "Comparar fornecedores"));
+    for (const p of ordenarFornecedores(visiveis)) cmp.append(cartaoFornecedor(p));
+    resultado.append(cmp);
+  }
+  resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/** Escolhe o melhor resultado dos fornecedores e mostra-o. */
+function tratarRespostaVoz(j, msTotal) {
+  const provedores = j.provedores || [];
+  const comItens = ordenarFornecedores(provedores).find((p) => p.ok && p.itens?.length);
+  const comTexto = ordenarFornecedores(provedores).find((p) => p.ok && p.transcricao);
+  const ouvi = (comItens || comTexto)?.transcricao || "";
+  const esperado = frases[idx]?.esperado;
+  const ativos = provedores.filter((p) => p.erro !== "sem chave");
+  let vazioMsg = "";
+  if (!ativos.length) vazioMsg = "O servidor não tem nenhum fornecedor de voz configurado.";
+  else if (!comTexto) vazioMsg = "Nenhum fornecedor conseguiu ouvir esta gravação. Tente de novo.";
+  mostrarResultado({ itens: comItens?.itens, ouvi, ms: msTotal, esperado, provedores, vazioMsg });
+}
+
+// ---------- 6. gravação ----------
 let rec = null, stream = null, chunks = [], tInicio = 0, tick = null, auto = null;
+let estado = "parado"; // parado | gravando | a-enviar
 
-function fmtTempo(s) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
+function definirEstado(novo) {
+  estado = novo;
+  const mic = $("mic");
+  mic.dataset.estado = novo;
+  const textos = {
+    parado: ["Toque para gravar", "Gravar a frase"],
+    gravando: ["Toque para parar", "Parar a gravação"],
+    "a-enviar": ["A perceber o que disse…", "A processar"],
+  };
+  $("estadoMic").textContent = textos[novo][0];
+  mic.setAttribute("aria-label", textos[novo][1]);
+  $("timer").hidden = novo !== "gravando";
+  mic.disabled = novo === "a-enviar";
+  const ocupado = novo !== "parado";
+  $("anterior").disabled = ocupado;
+  $("seguinte").disabled = ocupado;
+}
 
 function pararRelogios() { clearInterval(tick); clearTimeout(auto); }
 
 async function iniciar() {
-  const msg = $("mensagem");
-  aviso(msg, "");
-  if (inApp) aviso(msg, "Está num navegador dentro de uma app. Abra no Safari/Chrome: toque em ⋯ → Abrir no navegador.", "av");
-  if (!temMR) return aviso(msg, "Este navegador não tem MediaRecorder (não consegue gravar áudio). Use o Safari ou o Chrome atualizados, ou escreva o texto em baixo.");
-  if (!navigator.mediaDevices?.getUserMedia) return aviso(msg, "Este navegador não permite aceder ao microfone (ou a página não é HTTPS). Use o Safari ou o Chrome.");
-  if (!tokenAtual()) return aviso(msg, "Introduza o token de teste.");
+  if (estado !== "parado") return;
+  limparErro();
+  if (!temMR) return erroSemGravacao();
+  if (!temGUM) return inApp ? erroEmApp() : mostrarErro("Sem acesso ao microfone", "Este navegador não permite usar o microfone (ou a página não é segura). Use o Safari ou o Chrome.", "erro");
+  if (!tokenAtual()) return abrirDefinicoes();
+  if (inApp) $("avisoInApp").replaceChildren(blocoAviso("Está dentro de uma app", "Se o microfone falhar, toque em ⋯ e escolha «Abrir no navegador» ou «Abrir no Safari».", "info"));
+  limparResultado();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true }); // só aqui, após o toque
   } catch (e) {
     const nome = e?.name || "Erro";
-    if (nome === "NotAllowedError" || nome === "SecurityError") return aviso(msg, `Permissão do microfone negada (${nome}). Autorize o microfone nas definições do telemóvel/navegador e tente de novo.`);
-    if (nome === "NotFoundError") return aviso(msg, "Não foi encontrado nenhum microfone.");
-    return aviso(msg, `Não foi possível abrir o microfone (${nome}: ${e?.message || ""}).`);
+    if (nome === "NotAllowedError" || nome === "SecurityError") return inApp ? erroEmApp() : erroPermissao();
+    if (nome === "NotFoundError") return mostrarErro("Microfone não encontrado", "Não encontrei nenhum microfone neste telemóvel.", "erro");
+    return inApp ? erroEmApp() : mostrarErro("Não consegui abrir o microfone", "Feche outras apps que o estejam a usar e tente de novo.", "erro", [], [{ rotulo: "Tentar de novo", fn: () => { limparErro(); iniciar(); } }]);
   }
   try {
     rec = MIME_ESCOLHIDO ? new MediaRecorder(stream, { mimeType: MIME_ESCOLHIDO }) : new MediaRecorder(stream);
-  } catch (e) {
+  } catch {
     stream.getTracks().forEach((t) => t.stop());
-    return aviso(msg, `Não foi possível iniciar a gravação (${e?.name}: ${e?.message}).`);
+    return erroSemGravacao();
   }
   chunks = [];
   rec.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
   rec.onstop = aoParar;
-  rec.onerror = (ev) => aviso($("mensagem"), `Erro na gravação: ${ev.error?.name || "desconhecido"}`);
+  rec.onerror = () => { pararRelogios(); stream?.getTracks().forEach((t) => t.stop()); rec = null; definirEstado("parado"); mostrarErro("A gravação falhou", "Tente gravar de novo.", "erro"); };
   rec.start();
   tInicio = Date.now();
-  $("mic").classList.add("gravando");
-  $("mic").textContent = "⏹";
-  tick = setInterval(() => { $("timer").textContent = `${fmtTempo((Date.now() - tInicio) / 1000)} / 0:30`; }, 250);
+  definirEstado("gravando");
+  $("timer").textContent = "0:00";
+  tick = setInterval(() => { $("timer").textContent = fmtTempo((Date.now() - tInicio) / 1000); }, 250);
   auto = setTimeout(() => parar(), MAX_SEG * 1000);
 }
 
@@ -179,55 +431,89 @@ function parar() {
 
 async function aoParar() {
   stream?.getTracks().forEach((t) => t.stop());
-  $("mic").classList.remove("gravando");
-  $("mic").textContent = "🎤";
-  const tipo = rec.mimeType || MIME_ESCOLHIDO || "audio/webm";
+  const tipo = rec?.mimeType || MIME_ESCOLHIDO || "audio/webm";
   const blob = new Blob(chunks, { type: tipo });
   rec = null;
-  const msg = $("mensagem");
-  if (blob.size < 200) return aviso(msg, "A gravação ficou vazia. Tente de novo.");
-  aviso(msg, `A enviar ${Math.round(blob.size / 1024)} KB (${tipo})…`, "av");
-  $("resultados").replaceChildren();
+  if (blob.size < 200) {
+    definirEstado("parado");
+    return mostrarErro("A gravação ficou vazia", "Toque no microfone e fale logo a seguir.", "erro");
+  }
+  definirEstado("a-enviar");
   const f = frases[idx];
-  const extra = `&frase=${encodeURIComponent(f ? f.id : "livre")}&falante=${$("falante").value}&ua=${encodeURIComponent(ua.slice(0, 300))}`;
+  const extra = `&frase=${encodeURIComponent(f ? f.id : "livre")}&falante=${falante}&ua=${encodeURIComponent(ua.slice(0, 300))}`;
+  const t0 = performance.now();
+  const repetir = () => enviarAudio(blob, tipo, extra);
+  await enviarAudio(blob, tipo, extra, t0, repetir);
+}
+
+async function enviarAudio(blob, tipo, extra, t0 = performance.now(), repetir) {
+  if (estado !== "a-enviar") definirEstado("a-enviar");
+  const outra = repetir || (() => enviarAudio(blob, tipo, extra));
   try {
     const r = await fetch(api("/api/interpretar", extra), { method: "POST", headers: { "Content-Type": tipo }, body: blob });
-    if (r.status === 401) return aviso(msg, "Token inválido.");
-    if (r.status === 413) return aviso(msg, "Gravação demasiado grande (máx. 2 MB / 30 s).");
-    if (r.status === 429) return aviso(msg, "Demasiados pedidos. Espere um minuto.");
-    if (!r.ok) return aviso(msg, `Erro do servidor (HTTP ${r.status}).`);
+    definirEstado("parado");
+    if (r.status === 401) return erroCodigoErrado();
+    if (r.status === 413) return mostrarErro("Gravação demasiado longa", "Fale só a frase (no máximo 30 segundos) e grave de novo.", "erro");
+    if (r.status === 429) return mostrarErro("Muitos pedidos seguidos", "Espere um minuto e tente de novo.", "erro", [], [{ rotulo: "Tentar de novo", fn: () => { limparErro(); outra(); } }]);
+    if (!r.ok) return erroServidor(outra);
     const j = await r.json();
-    aviso(msg, `Recebido: ${j.bytes} bytes, ${j.mime}`, "av");
-    tabelaProvedores($("resultados"), j.provedores);
-  } catch (e) {
-    aviso(msg, `Erro de rede: ${e.message}. Verifique a ligação e tente de novo.`);
+    tratarRespostaVoz(j, performance.now() - t0);
+  } catch {
+    definirEstado("parado");
+    erroRede(outra);
   }
 }
 
-$("mic").addEventListener("click", () => { if (rec && rec.state === "recording") parar(); else if (!rec) iniciar(); });
+$("mic").addEventListener("click", () => {
+  if (estado === "gravando") parar();
+  else if (estado === "parado") iniciar();
+});
+definirEstado("parado");
 
-// ---------- texto ----------
-$("enviarTexto").addEventListener("click", async () => {
-  const el = $("resultadoTexto");
-  const texto = $("texto").value.trim();
-  if (!texto) return aviso(el, "Escreva uma frase.");
-  if (!tokenAtual()) return aviso(el, "Introduza o token de teste.");
-  aviso(el, "A interpretar…", "av");
-  try {
-    const r = await fetch(api("/api/texto"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) });
-    if (r.status === 401) return aviso(el, "Token inválido.");
-    const j = await r.json();
-    if (!r.ok) return aviso(el, j.erro || `HTTP ${r.status}`);
-    el.replaceChildren();
-    const pre = document.createElement("pre");
-    pre.textContent = j.ok ? `${descreverItens(j.itens)}\n\n(${j.ms_extracao} ms)${j.nao_entendido ? `\nNão entendido: ${j.nao_entendido}` : ""}` : `✗ ${j.erro} (${j.ms_extracao} ms)`;
-    el.append(pre);
-  } catch (e) {
-    aviso(el, `Erro de rede: ${e.message}`);
-  }
+// ---------- 7. texto ----------
+$("abrirTexto").addEventListener("click", () => {
+  const bloco = $("blocoTexto");
+  bloco.hidden = !bloco.hidden;
+  $("abrirTexto").setAttribute("aria-expanded", String(!bloco.hidden));
+  if (!bloco.hidden) $("texto").focus();
 });
 
-// ---------- PDF ----------
+$("enviarTexto").addEventListener("click", enviarTexto);
+async function enviarTexto() {
+  const texto = $("texto").value.trim();
+  limparErro();
+  if (!texto) return mostrarErro("Escreva uma frase", "Escreva o que diria em voz alta, por exemplo «reboco, quarenta metros».", "aviso");
+  if (!tokenAtual()) return abrirDefinicoes();
+  const botao = $("enviarTexto");
+  botao.disabled = true;
+  botao.textContent = "A interpretar…";
+  const t0 = performance.now();
+  try {
+    const r = await fetch(api("/api/texto"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) });
+    if (r.status === 401) return erroCodigoErrado();
+    if (r.status === 429) return mostrarErro("Muitos pedidos seguidos", "Espere um minuto e tente de novo.", "erro");
+    let j = null;
+    try { j = await r.json(); } catch { /* sem corpo JSON */ }
+    if (!r.ok || !j) return erroServidor(enviarTexto);
+    limparResultado();
+    const semChave = typeof j.erro === "string" && /sem chave/i.test(j.erro);
+    mostrarResultado({
+      itens: j.ok ? j.itens : [],
+      ouvi: texto,
+      rotuloOuvi: "Escreveu",
+      ms: performance.now() - t0,
+      esperado: frases[idx]?.esperado,
+      vazioMsg: j.ok ? "" : (semChave ? "O servidor ainda não tem a chave de interpretação configurada." : "Não consegui interpretar este texto. Tente de novo."),
+    });
+  } catch {
+    erroRede(enviarTexto);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Interpretar";
+  }
+}
+
+// ---------- 8. PDF ----------
 let pdfFile = null;
 const logPdf = (txt) => {
   const hora = new Date().toLocaleTimeString("pt-PT");
@@ -284,20 +570,19 @@ function gerarPdf() {
 function prepararPdf() {
   try {
     pdfFile = gerarPdf();
-    $("pdfEstado").textContent = `PDF pronto (${pdfFile.size} bytes).`;
-    $("pdfEstado").className = "ok";
+    $("pdfEstado").textContent = `✓ PDF pronto (${pdfFile.size} bytes).`;
     $("partilhar").disabled = false;
     $("descarregar").disabled = false;
     let cs = "canShare indisponível";
-    try { if (typeof navigator.canShare === "function") cs = String(navigator.canShare({ files: [pdfFile] })); } catch (e) { cs = `erro ${e.name}`; }
-    diag["canShare({files:[pdf]})"] = cs;
-    mostrarDiag();
+    let csOk = false;
+    try {
+      if (typeof navigator.canShare === "function") { csOk = navigator.canShare({ files: [pdfFile] }); cs = String(csOk); }
+    } catch (e) { cs = `erro ${e.name}`; }
+    atualizarDiag("canShare({files:[pdf]})", cs, csOk);
     logPdf(`PDF gerado; canShare({files}) = ${cs}`);
   } catch (e) {
-    $("pdfEstado").textContent = `Erro ao gerar o PDF: ${e.message}`;
-    $("pdfEstado").className = "er";
-    diag["canShare({files:[pdf]})"] = "sem PDF";
-    mostrarDiag();
+    $("pdfEstado").textContent = `✗ Erro ao gerar o PDF: ${e.message}`;
+    atualizarDiag("canShare({files:[pdf]})", "sem PDF", false);
     logPdf(`ERRO ao gerar: ${e.name}: ${e.message}`);
   }
 }
@@ -334,3 +619,13 @@ $("whatsapp").addEventListener("click", () => {
   logPdf("A abrir WhatsApp com texto (modo alternativo)…");
   window.location.href = url;
 });
+
+// ---------- arranque ----------
+atualizarChip();
+if (inApp) $("avisoInApp").replaceChildren(blocoAviso("Está dentro de uma app", "Para gravar, toque em ⋯ e escolha «Abrir no navegador» ou «Abrir no Safari».", "info"));
+if (token) {
+  mostrarVista("principal");
+  carregarFrases();
+} else {
+  abrirDefinicoes();
+}

@@ -141,6 +141,27 @@ async function texto(req, res) {
   json(res, 200, { texto: t, ms_extracao: Math.round(performance.now() - t0), ...ex });
 }
 
+// Volta a passar todos os áudios guardados pelos fornecedores atuais (para comparar depois de
+// mudar configurações). Não grava nada; devolve { id, frase, falante, provedores }[].
+async function reprocessar(res) {
+  let ficheiros = [];
+  try {
+    ficheiros = (await readdir(DATA_DIR)).filter((f) => !f.endsWith(".json")).sort();
+  } catch {
+    /* pasta ainda não existe */
+  }
+  const lista = [];
+  for (const f of ficheiros) {
+    const id = f.replace(/\.[^.]+$/, "");
+    let meta = {};
+    try { meta = JSON.parse(await readFile(path.join(DATA_DIR, `${id}.json`), "utf8")); } catch { continue; }
+    const buffer = await readFile(path.join(DATA_DIR, f));
+    const provedores = await Promise.all(FORNECEDORES.map((p) => correrFornecedor(p, buffer, meta.mime)));
+    lista.push({ id, frase: meta.frase, falante: meta.falante, mime: meta.mime, provedores });
+  }
+  json(res, 200, lista);
+}
+
 async function resultados(res) {
   let ficheiros = [];
   try {
@@ -184,7 +205,8 @@ const servidor = http.createServer(async (req, res) => {
       const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
       if (!limitador(ip)) return json(res, 429, { erro: "demasiados pedidos" });
       if (!tokenValido(url.searchParams.get("token"), process.env.TESTE_TOKEN)) return json(res, 401, { erro: "token inválido" });
-      if (p === "/api/frases" && req.method === "GET") return json(res, 200, FRASES.map(({ id, texto }) => ({ id, texto })));
+      if (p === "/api/frases" && req.method === "GET") return json(res, 200, FRASES.map(({ id, texto, esperado }) => ({ id, texto, esperado })));
+      if (p === "/api/reprocessar" && req.method === "POST") return await reprocessar(res);
       if (p === "/api/interpretar" && req.method === "POST") return await interpretar(req, res, url);
       if (p === "/api/texto" && req.method === "POST") return await texto(req, res);
       if (p === "/api/resultados" && req.method === "GET") return await resultados(res);
