@@ -1,8 +1,22 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+
+// O vite-plugin-pwa injeta o manifest da app em TODOS os HTML; o módulo tem o seu próprio manifest.
+const semManifestDaApp = (): Plugin => ({
+  name: "obra-certa:orcamentos-sem-manifest-da-app",
+  apply: "build",
+  enforce: "post",
+  // O link é injetado depois dos hooks de HTML, por isso limpa-se no bundle final.
+  generateBundle(_opts, bundle) {
+    const pagina = bundle["orcamentos.html"];
+    if (pagina && pagina.type === "asset" && typeof pagina.source === "string") {
+      pagina.source = pagina.source.replace(/<link rel="manifest" href="\/manifest\.webmanifest"\s*\/?>/g, "");
+    }
+  },
+});
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -13,11 +27,23 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  build: {
+    // Duas entradas HTML: a app (index.html) e o módulo de orçamentos (orcamentos.html).
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        orcamentos: path.resolve(__dirname, "orcamentos.html"),
+      },
+    },
+  },
   plugins: [
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
+      // Sem auto-injeção: o registo do SW é feito em src/main.tsx, só para a app principal
+      // (a injeção automática poria o SW da app também em orcamentos.html).
+      injectRegister: false,
       includeAssets: ["favicon.png", "favicon.ico", "robots.txt"],
       manifest: {
         name: "Obra Certa - Gestão de Obras Descomplicada",
@@ -50,6 +76,9 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // /orcamentos é outra página: o SW da app não a pré-guarda nem a serve como fallback.
+        globIgnores: ["**/orcamentos.html"],
+        navigateFallbackDenylist: [/^\/orcamentos/, /^\/api\//, /^\/o\//],
         // Garante que o usuário receba o bundle novo rapidamente (evita ficar preso em uma versão antiga do app).
         // Isso é especialmente importante quando há correções de lógica (como datas) e o app está instalado como PWA.
         skipWaiting: true,
@@ -75,6 +104,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
     }),
+    semManifestDaApp(),
   ].filter(Boolean),
   resolve: {
     alias: {

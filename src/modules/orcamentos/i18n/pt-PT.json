@@ -1,0 +1,17 @@
+{
+  "marca": "Obra Certa",
+  "layout": {
+    "rotulo": "Orçamentos",
+    "rodape": "© {ano} Obra Certa. Orçamentos para quem trabalha em obras."
+  },
+  "inicio": {
+    "titulo": "Orçamentos por voz",
+    "emBreve": "Em breve: diga o serviço e a medida, escolha o preço e envie o orçamento por WhatsApp.",
+    "exemploRotulo": "Exemplo de preço"
+  },
+  "naoEncontrado": {
+    "titulo": "Página não encontrada",
+    "texto": "Não encontrámos esta página. Volte ao início para continuar.",
+    "voltar": "Voltar ao início"
+  }
+}
