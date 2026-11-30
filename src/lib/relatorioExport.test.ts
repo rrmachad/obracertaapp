@@ -65,4 +65,16 @@ describe('relatorioExport (PDF)', () => {
     const doc = await generateWeeklyReportPDF(semanal, { empresaNome: 'Construtora Exemplo' });
     expect(normalizar(doc.output())).toMatchSnapshot();
   });
+
+  it('aceita textos e idioma de data diferentes', async () => {
+    const { enUS } = await import('date-fns/locale');
+    const doc = await generateDailyReportPDF(diario, 'Aurora Residence', {
+      textos: { tituloDiario: 'SITE DIARY', rotuloData: 'Date', formatoDataDiario: 'EEEE, MMMM dd, yyyy' },
+      locale: enUS,
+    });
+    const saida = doc.output();
+    expect(saida).toContain('SITE DIARY');
+    expect(saida).toContain('Date: Tuesday, March 10, 2026');
+    expect(saida).not.toContain('Terça');
+  });
 });

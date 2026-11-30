@@ -1,14 +1,94 @@
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import type { Locale } from 'date-fns';
 import { DiarioLog, ClimaTipo, Profissional, FotoComLegenda, Equipamento } from '@/types/database';
 
-const climaLabels: Record<ClimaTipo, string> = {
-  ensolarado: 'Ensolarado',
-  parcialmente_nublado: 'Parcialmente nublado',
-  nublado: 'Nublado',
-  chuvoso: 'Chuvoso',
+// Textos do PDF. O padrão é português do Brasil; quem quiser outro idioma passa
+// `textos` (parcial) e `locale` em PDFOptions. Os {{marcadores}} são trocados por valores.
+export interface TextosRelatorio {
+  clima: Record<ClimaTipo, string>;
+  tituloDiario: string;
+  tituloSemanal: string;
+  rotuloData: string;
+  rotuloClima: string;
+  atividadesRealizadas: string;
+  profissionais: string;
+  totalProfissionais: string;
+  maquinasEquipamentos: string;
+  totalEquipamentos: string;
+  observacoes: string;
+  fotos: string;
+  registroFotografico: string;
+  periodo: string;
+  resumoSemana: string;
+  diasTrabalhados: string;
+  totalPresencas: string;
+  efetivoSemana: string;
+  presencas: string;
+  climaSemana: string;
+  climaDias: string;
+  atividadesDiarias: string;
+  observacaoDia: string;
+  equipamentosDia: string;
+  paginaDeTotal: string;
+  formatoDataDiario: string;
+  formatoDataSemanalDia: string;
+  formatoDataFoto: string;
+  formatoDataPeriodo: string;
+}
+
+export const TEXTOS_PT_BR: TextosRelatorio = {
+  clima: {
+    ensolarado: 'Ensolarado',
+    parcialmente_nublado: 'Parcialmente nublado',
+    nublado: 'Nublado',
+    chuvoso: 'Chuvoso',
+  },
+  tituloDiario: 'DIÁRIO DE OBRA',
+  tituloSemanal: 'RELATÓRIO SEMANAL',
+  rotuloData: 'Data',
+  rotuloClima: 'Clima',
+  atividadesRealizadas: 'ATIVIDADES REALIZADAS',
+  profissionais: 'PROFISSIONAIS',
+  totalProfissionais: 'Total: {{n}} profissionais',
+  maquinasEquipamentos: 'MÁQUINAS E EQUIPAMENTOS',
+  totalEquipamentos: 'Total: {{n}} equipamento(s)',
+  observacoes: 'OBSERVAÇÕES',
+  fotos: 'FOTOS',
+  registroFotografico: 'REGISTRO FOTOGRÁFICO',
+  periodo: 'Período: {{inicio}} a {{fim}}',
+  resumoSemana: 'RESUMO DA SEMANA',
+  diasTrabalhados: '• Dias trabalhados: {{n}} de 7',
+  totalPresencas: '• Total de presenças: {{n}}',
+  efetivoSemana: 'EFETIVO DA SEMANA',
+  presencas: '• {{funcao}}: {{n}} presença(s)',
+  climaSemana: 'CLIMA DA SEMANA',
+  climaDias: '• {{clima}}: {{n}} dia(s)',
+  atividadesDiarias: 'ATIVIDADES DIÁRIAS',
+  observacaoDia: 'Obs: {{texto}}',
+  equipamentosDia: 'Equipamentos: {{lista}}',
+  paginaDeTotal: 'Página {{i}} de {{n}}',
+  formatoDataDiario: "EEEE, dd 'de' MMMM 'de' yyyy",
+  formatoDataSemanalDia: 'EEEE, dd/MM',
+  formatoDataFoto: 'EEEE, dd/MM/yyyy',
+  formatoDataPeriodo: 'dd/MM/yyyy',
 };
+
+function resolverTextos(options?: PDFOptions): TextosRelatorio {
+  return {
+    ...TEXTOS_PT_BR,
+    ...options?.textos,
+    clima: { ...TEXTOS_PT_BR.clima, ...options?.textos?.clima },
+  };
+}
+
+function preencher(modelo: string, valores: Record<string, string | number>): string {
+  return modelo.replace(/\{\{(\w+)\}\}/g, (_, chave) => String(valores[chave] ?? ''));
+}
+
+// Usado pelo relatório mensal e pelos textos de compartilhamento (sempre em pt-BR).
+const climaLabels: Record<ClimaTipo, string> = TEXTOS_PT_BR.clima;
 
 // Helper function to add text with word wrap
 function addWrappedText(
@@ -59,6 +139,8 @@ async function addLogoToPDF(
 export interface PDFOptions {
   logoUrl?: string;
   empresaNome?: string;
+  textos?: Partial<TextosRelatorio>;
+  locale?: Locale;
 }
 
 interface DailyReportData {
@@ -99,7 +181,7 @@ async function loadImageAsBase64(url: string): Promise<{ data: string; width: nu
 }
 
 // Helper function to add page numbers to all pages
-function addPageNumbers(doc: jsPDF) {
+function addPageNumbers(doc: jsPDF, textos: TextosRelatorio = TEXTOS_PT_BR) {
   const pageCount = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -110,7 +192,7 @@ function addPageNumbers(doc: jsPDF) {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(128);
     doc.text(
-      `Página ${i} de ${pageCount}`,
+      preencher(textos.paginaDeTotal, { i, n: pageCount }),
       pageWidth / 2,
       pageHeight - 8,
       { align: 'center' }
@@ -128,7 +210,8 @@ async function addPhotosToPDF(
   maxWidth: number,
   pageHeight: number,
   lineHeight: number,
-  showHeader: boolean = true
+  showHeader: boolean = true,
+  textos: TextosRelatorio = TEXTOS_PT_BR
 ): Promise<number> {
   if (!photos || photos.length === 0) return startY;
 
@@ -140,7 +223,7 @@ async function addPhotosToPDF(
   if (showHeader) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
-    doc.text('FOTOS', margin, y);
+    doc.text(textos.fotos, margin, y);
     y += lineHeight;
   }
 
@@ -300,6 +383,8 @@ export async function generateDailyReportPDF(
   obraNome: string,
   options?: PDFOptions
 ): Promise<jsPDF> {
+  const textos = resolverTextos(options);
+  const locale = options?.locale ?? ptBR;
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 20;
@@ -325,7 +410,7 @@ export async function generateDailyReportPDF(
   // Header
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('DIÁRIO DE OBRA', pageWidth / 2, y, { align: 'center' });
+  doc.text(textos.tituloDiario, pageWidth / 2, y, { align: 'center' });
   y += 10;
 
   doc.setFontSize(14);
@@ -337,13 +422,13 @@ export async function generateDailyReportPDF(
   doc.setFont('helvetica', 'normal');
   const dataFormatada = format(
     new Date(registro.data + 'T12:00:00'),
-    "EEEE, dd 'de' MMMM 'de' yyyy",
-    { locale: ptBR }
+    textos.formatoDataDiario,
+    { locale }
   );
-  doc.text(`Data: ${dataFormatada}`, margin, y);
+  doc.text(`${textos.rotuloData}: ${dataFormatada}`, margin, y);
   y += lineHeight;
 
-  doc.text(`Clima: ${climaLabels[registro.clima]}`, margin, y);
+  doc.text(`${textos.rotuloClima}: ${textos.clima[registro.clima]}`, margin, y);
   y += lineHeight * 2;
 
   // Line separator
@@ -354,7 +439,7 @@ export async function generateDailyReportPDF(
   // Activities
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text('ATIVIDADES REALIZADAS', margin, y);
+  doc.text(textos.atividadesRealizadas, margin, y);
   y += lineHeight;
 
   doc.setFont('helvetica', 'normal');
@@ -364,12 +449,12 @@ export async function generateDailyReportPDF(
   // Professionals
   if (registro.profissionais && registro.profissionais.length > 0) {
     doc.setFont('helvetica', 'bold');
-    doc.text('PROFISSIONAIS', margin, y);
+    doc.text(textos.profissionais, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
     const totalProfissionais = registro.profissionais.reduce((sum, p) => sum + p.quantidade, 0);
-    doc.text(`Total: ${totalProfissionais} profissionais`, margin, y);
+    doc.text(preencher(textos.totalProfissionais, { n: totalProfissionais }), margin, y);
     y += lineHeight;
 
     registro.profissionais.forEach((prof) => {
@@ -382,12 +467,12 @@ export async function generateDailyReportPDF(
   // Equipment
   if (registro.equipamentos && registro.equipamentos.length > 0) {
     doc.setFont('helvetica', 'bold');
-    doc.text('MÁQUINAS E EQUIPAMENTOS', margin, y);
+    doc.text(textos.maquinasEquipamentos, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
     const totalEquip = registro.equipamentos.reduce((sum, e) => sum + e.quantidade, 0);
-    doc.text(`Total: ${totalEquip} equipamento(s)`, margin, y);
+    doc.text(preencher(textos.totalEquipamentos, { n: totalEquip }), margin, y);
     y += lineHeight;
 
     registro.equipamentos.forEach((equip) => {
@@ -400,7 +485,7 @@ export async function generateDailyReportPDF(
   // Observations
   if (registro.observacoes) {
     doc.setFont('helvetica', 'bold');
-    doc.text('OBSERVAÇÕES', margin, y);
+    doc.text(textos.observacoes, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
@@ -411,11 +496,11 @@ export async function generateDailyReportPDF(
   // Photos
   if (registro.fotos && registro.fotos.length > 0) {
     const pageHeight = doc.internal.pageSize.getHeight();
-    y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, true);
+    y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, true, textos);
   }
 
   // Add page numbers to all pages
-  addPageNumbers(doc);
+  addPageNumbers(doc, textos);
 
   return doc;
 }
@@ -425,6 +510,8 @@ export async function generateWeeklyReportPDF(
   data: WeeklyReportData,
   options?: PDFOptions
 ): Promise<jsPDF> {
+  const textos = resolverTextos(options);
+  const locale = options?.locale ?? ptBR;
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -451,7 +538,7 @@ export async function generateWeeklyReportPDF(
   // Header
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('RELATÓRIO SEMANAL', pageWidth / 2, y, { align: 'center' });
+  doc.text(textos.tituloSemanal, pageWidth / 2, y, { align: 'center' });
   y += 10;
 
   doc.setFontSize(14);
@@ -461,7 +548,10 @@ export async function generateWeeklyReportPDF(
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
   doc.text(
-    `Período: ${format(data.periodo.inicio, 'dd/MM/yyyy')} a ${format(data.periodo.fim, 'dd/MM/yyyy')}`,
+    preencher(textos.periodo, {
+      inicio: format(data.periodo.inicio, textos.formatoDataPeriodo),
+      fim: format(data.periodo.fim, textos.formatoDataPeriodo),
+    }),
     pageWidth / 2,
     y,
     { align: 'center' }
@@ -476,24 +566,24 @@ export async function generateWeeklyReportPDF(
   // Statistics
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text('RESUMO DA SEMANA', margin, y);
+  doc.text(textos.resumoSemana, margin, y);
   y += lineHeight;
 
   doc.setFont('helvetica', 'normal');
-  doc.text(`• Dias trabalhados: ${data.estatisticas.diasTrabalhados} de 7`, margin, y);
+  doc.text(preencher(textos.diasTrabalhados, { n: data.estatisticas.diasTrabalhados }), margin, y);
   y += lineHeight;
-  doc.text(`• Total de presenças: ${data.estatisticas.totalProfissionais}`, margin, y);
+  doc.text(preencher(textos.totalPresencas, { n: data.estatisticas.totalProfissionais }), margin, y);
   y += lineHeight * 1.5;
 
   // Professionals breakdown
   if (Object.keys(data.estatisticas.profissionais).length > 0) {
     doc.setFont('helvetica', 'bold');
-    doc.text('EFETIVO DA SEMANA', margin, y);
+    doc.text(textos.efetivoSemana, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
     Object.entries(data.estatisticas.profissionais).forEach(([funcao, qtd]) => {
-      doc.text(`• ${funcao}: ${qtd} presença(s)`, margin, y);
+      doc.text(preencher(textos.presencas, { funcao, n: qtd }), margin, y);
       y += lineHeight;
     });
     y += lineHeight / 2;
@@ -501,14 +591,14 @@ export async function generateWeeklyReportPDF(
 
   // Weather summary
   doc.setFont('helvetica', 'bold');
-  doc.text('CLIMA DA SEMANA', margin, y);
+  doc.text(textos.climaSemana, margin, y);
   y += lineHeight;
 
   doc.setFont('helvetica', 'normal');
   Object.entries(data.estatisticas.clima)
     .filter(([, count]) => count > 0)
     .forEach(([clima, count]) => {
-      doc.text(`• ${climaLabels[clima as ClimaTipo]}: ${count} dia(s)`, margin, y);
+      doc.text(preencher(textos.climaDias, { clima: textos.clima[clima as ClimaTipo], n: count }), margin, y);
       y += lineHeight;
     });
   y += lineHeight;
@@ -519,7 +609,7 @@ export async function generateWeeklyReportPDF(
 
   // Daily activities
   doc.setFont('helvetica', 'bold');
-  doc.text('ATIVIDADES DIÁRIAS', margin, y);
+  doc.text(textos.atividadesDiarias, margin, y);
   y += lineHeight * 1.5;
 
   data.registros.forEach((registro, regIdx) => {
@@ -531,13 +621,13 @@ export async function generateWeeklyReportPDF(
 
     const dataFormatada = format(
       new Date(registro.data + 'T12:00:00'),
-      "EEEE, dd/MM",
-      { locale: ptBR }
+      textos.formatoDataSemanalDia,
+      { locale }
     );
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
-    doc.text(`${dataFormatada.toUpperCase()} - ${climaLabels[registro.clima]}`, margin, y);
+    doc.text(`${dataFormatada.toUpperCase()} - ${textos.clima[registro.clima]}`, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
@@ -546,7 +636,7 @@ export async function generateWeeklyReportPDF(
 
     if (registro.observacoes) {
       doc.setFont('helvetica', 'italic');
-      y = addWrappedText(doc, `Obs: ${registro.observacoes}`, margin, y, maxWidth, 6);
+      y = addWrappedText(doc, preencher(textos.observacaoDia, { texto: registro.observacoes }), margin, y, maxWidth, 6);
     }
 
     // Equipment per day
@@ -554,7 +644,7 @@ export async function generateWeeklyReportPDF(
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       const equipText = registro.equipamentos.map(e => `${e.quantidade}x ${e.nome}`).join(', ');
-      y = addWrappedText(doc, `Equipamentos: ${equipText}`, margin + 5, y, maxWidth - 5, 5);
+      y = addWrappedText(doc, preencher(textos.equipamentosDia, { lista: equipText }), margin + 5, y, maxWidth - 5, 5);
     }
 
     y += lineHeight;
@@ -568,7 +658,7 @@ export async function generateWeeklyReportPDF(
 
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('REGISTRO FOTOGRÁFICO', pageWidth / 2, y, { align: 'center' });
+    doc.text(textos.registroFotografico, pageWidth / 2, y, { align: 'center' });
     y += lineHeight * 2;
 
     for (const registro of registrosComFotos) {
@@ -579,21 +669,21 @@ export async function generateWeeklyReportPDF(
 
       const dataFormatada = format(
         new Date(registro.data + 'T12:00:00'),
-        "EEEE, dd/MM/yyyy",
-        { locale: ptBR }
+        textos.formatoDataFoto,
+        { locale }
       );
 
       // Add styled date separator
       y = addPhotoDateSeparator(doc, dataFormatada.toUpperCase(), y, margin, maxWidth);
       y += 5;
 
-      y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, false);
+      y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, false, textos);
       y += lineHeight;
     }
   }
 
   // Add page numbers to all pages
-  addPageNumbers(doc);
+  addPageNumbers(doc, textos);
 
   return doc;
 }
