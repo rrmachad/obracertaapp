@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { useObras } from '@/hooks/useObras';
 import { useFases, getDefaultItemsForFase } from '@/hooks/useCronograma';
 import { usePlanLimits } from '@/hooks/usePlanLimits';
@@ -38,6 +39,7 @@ export function NovaObraDialog({ open, onOpenChange, onUpgradeClick }: NovaObraD
   const { data: fases } = useFases();
   const { canCreateObra, limits, usage } = usePlanLimits();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const canCreate = canCreateObra();
 
@@ -68,7 +70,9 @@ export function NovaObraDialog({ open, onOpenChange, onUpgradeClick }: NovaObraD
 
       if (fotoCapa) {
         const fileExt = fotoCapa.name.split('.').pop();
-        const fileName = `${Date.now()}.${fileExt}`;
+        if (!user) throw new Error('Usuário não autenticado');
+        // A primeira pasta é o id de quem cria; as regras do bucket olham essa pasta.
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`;
         const { error: uploadError } = await supabase.storage.from('obras-fotos').upload(fileName, fotoCapa);
         if (uploadError) throw uploadError;
         const { data: { publicUrl } } = supabase.storage.from('obras-fotos').getPublicUrl(fileName);
