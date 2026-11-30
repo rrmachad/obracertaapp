@@ -125,9 +125,9 @@ Segundo serviço ao lado do site. Mesmo padrão de descarga do `codeload`; ajust
       - -c
       - |
         set -e
-        wget -qO- https://codeload.github.com/<UTILIZADOR>/<REPOSITORIO>/tar.gz/refs/heads/main | tar -xz --strip-components=1
+        wget -qO- https://codeload.github.com/rrmachad/obracertaapp/tar.gz/refs/heads/main | tar -xz --strip-components=1
         cd server
-        npm ci
+        npm ci --include=dev
         npm run build
         exec node dist/src/index.js
     networks:
