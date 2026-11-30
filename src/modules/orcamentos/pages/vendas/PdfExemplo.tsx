@@ -1,6 +1,6 @@
 import { t } from "../../i18n/t";
 
-// Orçamento em PDF (A4) de exemplo. Dados fictícios: 480,00 + 285,00 + 420,00 = 1 185,00; IVA 23% = 272,55; total 1 457,55.
+// Orçamento em PDF (A4) de exemplo. Dados fictícios: 540,00 + 300,00 + 490,00 = 1 330,00; IVA 23% = 305,90; total 1 635,90 (justos da tabela v2).
 const LINHAS = [1, 2, 3];
 
 const PdfExemplo = () => (

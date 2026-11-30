@@ -149,9 +149,9 @@ Estilo: interface simples da app (fundo claro, laranja #f97316 como cor de açã
 
 **Hero, animação em 4 cenas (loop):**
 1. Microfone a pulsar · balão «reboco, 40 metros quadrados» a aparecer letra a letra.
-2. Linha preenchida: Reboco · 40 m² · três botões de preço (Mínimo 9,00 €/m² · Justo 12,00 €/m² ·
+2. Linha preenchida: Reboco · 40 m² · três botões de preço (Mínimo 9,50 €/m² · Justo 13,50 €/m² ·
    Premium 15,00 €/m²) · o "Justo" fica selecionado.
-3. Resumo: Subtotal 480,00 € · IVA 23% 110,40 € · Total 590,40 € · botão «Enviar por WhatsApp».
+3. Resumo: Subtotal 540,00 € · IVA 23% 124,20 € · Total 664,20 € · botão «Enviar por WhatsApp».
 4. Conversa de WhatsApp: balão verde com ícone de PDF «Orcamento_0042.pdf · 1 página» e texto «Bom dia
    Sr. António, segue o orçamento da remodelação. Qualquer dúvida, diga.» ✓✓ azul.
 (Valores de exemplo marcados como ilustrativos no bloco 06; a conta tem de bater certo.)
@@ -160,5 +160,5 @@ Estilo: interface simples da app (fundo claro, laranja #f97316 como cor de açã
 
 **Bloco 06 — PDF de exemplo:** cabeçalho com «Silva Remodelações · NIF 2XX XXX XXX» (claramente fictício),
 cliente «António Ferreira · Remodelação casa de banho · Almada», tabela:
-Reboco 40 m² × 12,00 € = 480,00 € · Estuque 30 m² × 9,50 € = 285,00 € · Pintura 70 m² × 6,00 € = 420,00 €
-· Subtotal 1 185,00 € · IVA 23% 272,55 € · Total 1 457,55 € · «Não inclui material» · «Válido até 30 dias».
+Reboco 40 m² × 13,50 € = 540,00 € · Estuque 30 m² × 10,00 € = 300,00 € · Pintura 70 m² × 7,00 € = 490,00 €
+· Subtotal 1 330,00 € · IVA 23% 305,90 € · Total 1 635,90 € · «Não inclui material» · «Válido até 30 dias».

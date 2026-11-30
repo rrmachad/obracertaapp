@@ -3,7 +3,7 @@ import { t } from "../../i18n/t";
 import { IcoCheck, IcoMic, IcoPdf, IcoTiques, IcoWhats } from "./Icones";
 
 // Ecrãs desenhados em HTML/CSS (maquetas). Valores de exemplo: a conta bate certo
-// (40 m² × 12,00 € = 480,00 €; IVA 23% = 110,40 €; total 590,40 €).
+// (40 m² × 13,50 € = 540,00 €; IVA 23% = 124,20 €; total 664,20 €; preços da tabela v2).
 
 const BarraApp = ({ titulo }: { titulo: string }) => (
   <div className="flex items-center justify-between bg-[#111315] px-4 pb-2 pt-9 text-white">

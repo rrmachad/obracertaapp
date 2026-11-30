@@ -46,8 +46,8 @@ describe("Vendas", () => {
     renderizar();
     expect(texto()).toContain("Use durante 30 dias.");
     expect(texto()).toContain("devolvemos os 14,90 € na totalidade");
-    expect(texto()).toContain("1 457,55 €");
-    expect(texto()).toContain("590,40 €");
+    expect(texto()).toContain("1 635,90 €");
+    expect(texto()).toContain("664,20 €");
     expect(document.querySelectorAll("details")).toHaveLength(8);
   });
 });
