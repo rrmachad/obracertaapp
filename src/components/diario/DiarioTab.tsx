@@ -24,6 +24,7 @@ import { useMovimentacaoEstoque } from '@/hooks/useMovimentacaoEstoque';
 import { useObraPin } from '@/hooks/useObraPin';
 import { useDiarioAlteracoes } from '@/hooks/useDiarioAlteracoes';
 import { useUserSettings } from '@/hooks/useUserSettings';
+import { useObra } from '@/hooks/useObras';
 import { usePlanLimits } from '@/hooks/usePlanLimits';
 import { useToast } from '@/hooks/use-toast';
 import { ClimaTipo, DiarioLog, Profissional, FotoComLegenda, Equipamento } from '@/types/database';
@@ -54,6 +55,9 @@ function parseDateOnlyAsLocal(dateStr: string) {
 
 export function DiarioTab({ obraId, onUpgradeClick }: DiarioTabProps) {
   const { registros, isLoading, createDiario, updateDiario } = useDiario(obraId);
+  // Mesma consulta da página da obra (chave ['obra', id]), então já vem do cache.
+  const { data: obraAtual } = useObra(obraId);
+  const obraNome = obraAtual?.nome || 'Obra';
   const { itens: cronogramaItens } = useCronogramaItens(obraId);
   const { data: fases } = useFases(obraId);
   const { materiais } = useMateriais(obraId);
@@ -342,7 +346,7 @@ export function DiarioTab({ obraId, onUpgradeClick }: DiarioTabProps) {
         ...registro,
         fotos: fotosSelecionadas,
       };
-      const doc = await generateDailyReportPDF(registroComFotos, 'Obra', pdfOptions);
+      const doc = await generateDailyReportPDF(registroComFotos, obraNome, pdfOptions);
       const filename = `diario-${format(parseDateOnlyAsLocal(registro.data), 'dd-MM-yyyy')}.pdf`;
       
       setDiarioPDF(doc);
@@ -756,7 +760,7 @@ export function DiarioTab({ obraId, onUpgradeClick }: DiarioTabProps) {
         open={relatorioSemanalOpen}
         onOpenChange={setRelatorioSemanalOpen}
         registros={registros}
-        obraNome="Obra"
+        obraNome={obraNome}
       />
 
       {/* Relatório Mensal Dialog */}
@@ -764,7 +768,7 @@ export function DiarioTab({ obraId, onUpgradeClick }: DiarioTabProps) {
         open={relatorioMensalOpen}
         onOpenChange={setRelatorioMensalOpen}
         registros={registros}
-        obraNome="Obra"
+        obraNome={obraNome}
         pdfOptions={{
           logoUrl: settings?.empresa_logo_url,
           empresaNome: settings?.empresa_nome,

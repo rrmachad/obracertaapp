@@ -77,4 +77,11 @@ describe('relatorioExport (PDF)', () => {
     expect(saida).toContain('Date: Tuesday, March 10, 2026');
     expect(saida).not.toContain('Terça');
   });
+
+  it('diário com texto longo continua na página seguinte', async () => {
+    const longo = Array.from({ length: 60 }, (_, i) => `Etapa ${i + 1}: execução e conferência dos serviços do dia.`).join(' ');
+    const doc = await generateDailyReportPDF({ ...diario, atividades_realizadas: longo, observacoes: longo }, 'Residencial Aurora');
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
+    expect(doc.output()).toContain(`Página ${doc.getNumberOfPages()} de ${doc.getNumberOfPages()}`);
+  });
 });

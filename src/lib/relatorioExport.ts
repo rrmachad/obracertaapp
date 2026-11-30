@@ -104,6 +104,33 @@ function addWrappedText(
   return y + lines.length * lineHeight;
 }
 
+// Abre uma página nova quando o texto chegou perto do rodapé (onde fica "Página i de n").
+function garantirEspaco(doc: jsPDF, y: number, margemInferior = 25): number {
+  if (y > doc.internal.pageSize.getHeight() - margemInferior) {
+    doc.addPage();
+    return 20;
+  }
+  return y;
+}
+
+// Como addWrappedText, mas passa para a próxima página quando o parágrafo não cabe.
+function addWrappedTextPaginado(
+  doc: jsPDF,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number
+): number {
+  const lines: string[] = doc.splitTextToSize(text, maxWidth);
+  for (const line of lines) {
+    y = garantirEspaco(doc, y);
+    doc.text(line, x, y);
+    y += lineHeight;
+  }
+  return y;
+}
+
 // Helper function to add logo to PDF
 async function addLogoToPDF(
   doc: jsPDF,
@@ -296,10 +323,11 @@ async function addPhotosToPDF(
             }
           });
           doc.setTextColor(0);
+          const linhaTemLegenda = captionsForRow.length > 0;
           captionsForRow.length = 0;
 
           photoX = margin;
-          y += rowMaxHeight + (captionsForRow.length > 0 ? captionHeight : 5);
+          y += rowMaxHeight + (linhaTemLegenda ? captionHeight : 5);
           rowMaxHeight = 0;
         }
       } catch {
@@ -439,15 +467,17 @@ export async function generateDailyReportPDF(
   // Activities
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
+  y = garantirEspaco(doc, y);
   doc.text(textos.atividadesRealizadas, margin, y);
   y += lineHeight;
 
   doc.setFont('helvetica', 'normal');
-  y = addWrappedText(doc, registro.atividades_realizadas, margin, y, maxWidth, lineHeight);
+  y = addWrappedTextPaginado(doc, registro.atividades_realizadas, margin, y, maxWidth, lineHeight);
   y += lineHeight;
 
   // Professionals
   if (registro.profissionais && registro.profissionais.length > 0) {
+    y = garantirEspaco(doc, y, 45);
     doc.setFont('helvetica', 'bold');
     doc.text(textos.profissionais, margin, y);
     y += lineHeight;
@@ -458,6 +488,7 @@ export async function generateDailyReportPDF(
     y += lineHeight;
 
     registro.profissionais.forEach((prof) => {
+      y = garantirEspaco(doc, y);
       doc.text(`• ${prof.quantidade} ${prof.funcao}`, margin + 5, y);
       y += lineHeight;
     });
@@ -466,6 +497,7 @@ export async function generateDailyReportPDF(
 
   // Equipment
   if (registro.equipamentos && registro.equipamentos.length > 0) {
+    y = garantirEspaco(doc, y, 45);
     doc.setFont('helvetica', 'bold');
     doc.text(textos.maquinasEquipamentos, margin, y);
     y += lineHeight;
@@ -476,6 +508,7 @@ export async function generateDailyReportPDF(
     y += lineHeight;
 
     registro.equipamentos.forEach((equip) => {
+      y = garantirEspaco(doc, y);
       doc.text(`• ${equip.quantidade} ${equip.nome}`, margin + 5, y);
       y += lineHeight;
     });
@@ -484,12 +517,13 @@ export async function generateDailyReportPDF(
 
   // Observations
   if (registro.observacoes) {
+    y = garantirEspaco(doc, y, 45);
     doc.setFont('helvetica', 'bold');
     doc.text(textos.observacoes, margin, y);
     y += lineHeight;
 
     doc.setFont('helvetica', 'normal');
-    y = addWrappedText(doc, registro.observacoes, margin, y, maxWidth, lineHeight);
+    y = addWrappedTextPaginado(doc, registro.observacoes, margin, y, maxWidth, lineHeight);
     y += lineHeight;
   }
 
