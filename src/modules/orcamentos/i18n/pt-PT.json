@@ -13,5 +13,36 @@
     "titulo": "Página não encontrada",
     "texto": "Não encontrámos esta página. Volte ao início para continuar.",
     "voltar": "Voltar ao início"
+  },
+  "entrar": {
+    "titulo": "Entrar nos Orçamentos por voz",
+    "introEmail": "Introduza o email que usou na compra. Enviamos-lhe um código de 6 dígitos.",
+    "emailRotulo": "Email",
+    "emailPlaceholder": "o.seu@email.pt",
+    "emailInvalido": "Introduza um email válido.",
+    "receberCodigo": "Receber código",
+    "aEnviar": "A enviar…",
+    "codigoRotulo": "Código de 6 dígitos",
+    "codigoEnviado": "Se a compra estiver confirmada, recebe o código em instantes em {email}.",
+    "multibanco": "Pagou por Multibanco? O acesso é libertado assim que o pagamento for confirmado, o que pode demorar algumas horas depois de pagar. Volte aqui e peça o código.",
+    "confirmar": "Confirmar",
+    "aConfirmar": "A confirmar…",
+    "codigoIncompleto": "Introduza os 6 dígitos do código.",
+    "codigoInvalido": "Código inválido ou expirado. Peça um novo código.",
+    "reenviar": "Reenviar código",
+    "reenviarEspera": "Reenviar código ({segundos} s)",
+    "trocarEmail": "Usar outro email",
+    "demasiados": "Pediu demasiados códigos. Aguarde alguns minutos e tente de novo.",
+    "falhaRede": "Não foi possível contactar o servidor. Verifique a ligação e tente de novo."
+  },
+  "acesso": {
+    "aVerificar": "A verificar o acesso…",
+    "semAcessoTitulo": "Esta conta ainda não tem acesso",
+    "semAcessoTexto": "Não encontrámos uma compra confirmada para esta conta. Se pagou por Multibanco, o acesso é libertado quando o pagamento for confirmado.",
+    "comprar": "Comprar acesso",
+    "outraConta": "Entrar com outro email",
+    "erroTitulo": "Não foi possível verificar o acesso",
+    "erroTexto": "Verifique a ligação à internet e tente de novo.",
+    "tentarDeNovo": "Tentar de novo"
   }
 }

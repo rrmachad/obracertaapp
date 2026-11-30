@@ -1,0 +1,137 @@
+import type { CodigoAcesso, EnviadorEmail, EstadoAcesso, Repositorio } from "../src/compras/nucleo.js";
+import type { EventoCompra } from "../src/compras/tipos.js";
+
+export interface Utilizador {
+  id: string;
+  email: string;
+  escopo?: string;
+  nome?: string;
+  perfil: boolean;
+  subscricao: { plano: string; trial: string | null };
+}
+export interface Acesso {
+  userId: string;
+  email: string;
+  productKey: string;
+  plataforma: string;
+  pedido: string;
+  status: string;
+  revokedAt?: string;
+}
+
+export class RepoMemoria implements Repositorio {
+  eventos = new Map<string, { processado: boolean; erro?: string }>();
+  produtos = new Map<string, string>();
+  utilizadores: Utilizador[] = [];
+  acessos: Acesso[] = [];
+  codigos = 0;
+  falharEm?: keyof Repositorio;
+
+  private chave(p: string, id: string) {
+    return `${p}:${id}`;
+  }
+  private teste(m: keyof Repositorio) {
+    if (this.falharEm === m) throw new Error(`falha simulada em ${m}`);
+  }
+
+  mapear(plataforma: string, idExterno: string, chave = "orcamento_voz") {
+    this.produtos.set(this.chave(plataforma, idExterno), chave);
+  }
+  adicionarUtilizadorExistente(email: string) {
+    const u: Utilizador = {
+      id: `u${this.utilizadores.length + 1}`,
+      email,
+      perfil: true,
+      subscricao: { plano: "gold", trial: "2026-12-01T00:00:00Z" },
+    };
+    this.utilizadores.push(u);
+    return u;
+  }
+
+  async registarEvento(e: EventoCompra) {
+    this.teste("registarEvento");
+    const k = this.chave(e.plataforma, e.event_id);
+    const ex = this.eventos.get(k);
+    if (ex) return { jaExistia: true, processado: ex.processado };
+    this.eventos.set(k, { processado: false });
+    return { jaExistia: false, processado: false };
+  }
+  async marcarProcessado(p: string, id: string) {
+    this.teste("marcarProcessado");
+    this.eventos.set(this.chave(p, id), { processado: true });
+  }
+  async marcarErro(p: string, id: string, erro: string) {
+    const ev = this.eventos.get(this.chave(p, id)) ?? { processado: false };
+    this.eventos.set(this.chave(p, id), { ...ev, erro });
+  }
+  async chaveDoProduto(p: string, id: string) {
+    this.teste("chaveDoProduto");
+    return this.produtos.get(this.chave(p, id)) ?? null;
+  }
+  async utilizadorIdPorEmail(email: string) {
+    return this.utilizadores.find((u) => u.email === email)?.id ?? null;
+  }
+  async criarContaDeCompra(d: { email: string; nome: string; telefone?: string }) {
+    this.teste("criarContaDeCompra");
+    const u: Utilizador = {
+      id: `u${this.utilizadores.length + 1}`,
+      email: d.email,
+      escopo: "orcamentos",
+      nome: d.nome,
+      perfil: true,
+      subscricao: { plano: "free", trial: null },
+    };
+    this.utilizadores.push(u);
+    return u.id;
+  }
+  async concederAcesso(d: { userId: string; email: string; productKey: string; plataforma: string; pedido: string }) {
+    const ex = this.acessos.find(
+      (a) => a.plataforma === d.plataforma && a.pedido === d.pedido && a.productKey === d.productKey,
+    );
+    // Igual à base real: um pedido já registado nunca é reativado (um reembolso é definitivo).
+    if (!ex) this.acessos.push({ ...d, status: "active" });
+  }
+  async revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso) {
+    let n = 0;
+    for (const a of this.acessos) {
+      if (a.plataforma === plataforma && a.pedido === pedido && a.status === "active") {
+        a.status = estado;
+        a.revokedAt = "agora";
+        n++;
+      }
+    }
+    return n;
+  }
+  async temAcessoAtivo(email: string, productKey: string) {
+    return this.acessos.some((a) => a.email === email && a.productKey === productKey && a.status === "active");
+  }
+  async gerarCodigoAcesso(_email: string): Promise<CodigoAcesso> {
+    this.codigos++;
+    return { codigo: String(100000 + this.codigos), link: `https://exemplo.test/link/${this.codigos}` };
+  }
+}
+
+export class EmailMemoria implements EnviadorEmail {
+  boasVindas: { para: string; nome?: string; codigo: string; link: string }[] = [];
+  codigos: { para: string; codigo: string; link: string }[] = [];
+  async enviarBoasVindas(d: { para: string; nome?: string; codigo: string; link: string }) {
+    this.boasVindas.push(d);
+  }
+  async enviarCodigo(d: { para: string; codigo: string; link: string }) {
+    this.codigos.push(d);
+  }
+}
+
+export function evento(sobrepor: Partial<EventoCompra> = {}): EventoCompra {
+  return {
+    plataforma: "hotmart",
+    event_id: "ev-1",
+    pedido: "HP0001",
+    tipo: "aprovado",
+    email: "cliente@exemplo.pt",
+    nome: "Ana Silva",
+    produtos: [{ id: "123" }],
+    data: "2026-11-30T10:00:00.000Z",
+    ...sobrepor,
+  };
+}

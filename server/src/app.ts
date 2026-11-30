@@ -1,0 +1,147 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { pedirCodigo, type DepsAcesso } from "./acesso.js";
+import { processarEvento, type DepsNucleo } from "./compras/nucleo.js";
+import * as hotmart from "./compras/adaptadores/hotmart.js";
+import * as generico from "./compras/adaptadores/generico.js";
+
+export const LIMITE_CORPO = 256 * 1024;
+
+export interface DepsApp {
+  acesso: DepsAcesso;
+  nucleo: Omit<DepsNucleo, "confirmar">;
+  hottok: string;
+  hotmartApi: hotmart.HotmartApi;
+  /** Ausente = rota genérica desativada (404). */
+  genericoSegredo?: string;
+  agora: () => number;
+  log: (linha: string) => void;
+}
+
+class ErroHttp extends Error {
+  constructor(
+    readonly status: number,
+    readonly codigo: string,
+  ) {
+    super(codigo);
+  }
+}
+
+async function lerCorpo(req: IncomingMessage): Promise<string> {
+  const declarado = Number(req.headers["content-length"]);
+  if (Number.isFinite(declarado) && declarado > LIMITE_CORPO) throw new ErroHttp(413, "corpo_demasiado_grande");
+  const partes: Buffer[] = [];
+  let total = 0;
+  for await (const p of req) {
+    const b = p as Buffer;
+    total += b.length;
+    if (total > LIMITE_CORPO) throw new ErroHttp(413, "corpo_demasiado_grande");
+    partes.push(b);
+  }
+  return Buffer.concat(partes).toString("utf8");
+}
+
+function parseJson(bruto: string): unknown {
+  try {
+    return JSON.parse(bruto);
+  } catch {
+    throw new ErroHttp(400, "json_invalido");
+  }
+}
+
+function responder(res: ServerResponse, status: number, corpo: unknown) {
+  const txt = JSON.stringify(corpo);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(txt),
+    "Cache-Control": "no-store",
+  });
+  res.end(txt);
+}
+
+/** O Traefik acrescenta o IP real no fim de X-Forwarded-For; usa-se a última entrada (a primeira é forjável). */
+export function ipDoPedido(req: IncomingMessage): string {
+  const xff = req.headers["x-forwarded-for"];
+  const v = Array.isArray(xff) ? xff.join(",") : xff;
+  if (v) {
+    const ultimo = v.split(",").map((s) => s.trim()).filter(Boolean).pop();
+    if (ultimo) return ultimo;
+  }
+  return req.socket.remoteAddress ?? "desconhecido";
+}
+
+const ROTAS: Record<string, string> = {
+  "/api/orcamentos/compra/hotmart": "POST",
+  "/api/orcamentos/compra/generico": "POST",
+  "/api/orcamentos/acesso/codigo": "POST",
+  "/api/orcamentos/saude": "GET",
+};
+
+export function criarManipulador(deps: DepsApp) {
+  return async function manipular(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const caminho = (req.url ?? "").split("?")[0] ?? "";
+    try {
+      const metodo = ROTAS[caminho];
+      if (!metodo || (caminho.endsWith("/generico") && !deps.genericoSegredo)) {
+        return responder(res, 404, { ok: false, erro: "nao_encontrado" });
+      }
+      if (req.method !== metodo) {
+        res.setHeader("Allow", metodo);
+        return responder(res, 405, { ok: false, erro: "metodo_nao_permitido" });
+      }
+      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true });
+
+      const bruto = await lerCorpo(req);
+
+      if (caminho.endsWith("/acesso/codigo")) {
+        const r = pedirCodigo(parseJson(bruto), ipDoPedido(req), deps.acesso);
+        responder(res, r.status, r.corpo);
+        if (r.depois) await r.depois;
+        return;
+      }
+
+      if (caminho.endsWith("/hotmart")) {
+        const corpo = parseJson(bruto);
+        if (!hotmart.verificarHottok(req.headers, corpo, deps.hottok)) {
+          deps.log("webhook hotmart rejeitado: hottok inválido");
+          return responder(res, 401, { ok: false, erro: "nao_autorizado" });
+        }
+        const evento = hotmart.interpretar(corpo);
+        if (!evento) {
+          const nome = (corpo as { event?: unknown } | null)?.event;
+          deps.log(`webhook hotmart ignorado: evento ${typeof nome === "string" ? nome.slice(0, 40) : "?"}`);
+          return responder(res, 200, { ok: true, ignorado: true });
+        }
+        const r = await processarEvento(evento, {
+          ...deps.nucleo,
+          confirmar: (e) => hotmart.confirmar(e, deps.hotmartApi),
+        });
+        return responder(res, r.http, { ok: r.http < 300, resultado: r.resultado });
+      }
+
+      // genérico
+      const assin = generico.verificarAssinatura(
+        header(req, "x-assinatura"),
+        bruto,
+        deps.genericoSegredo as string,
+        deps.agora(),
+      );
+      if (!assin.ok) {
+        deps.log(`webhook generico rejeitado: ${assin.motivo}`);
+        return responder(res, 401, { ok: false, erro: "nao_autorizado" });
+      }
+      const { evento, erro } = generico.interpretar(parseJson(bruto));
+      if (!evento) return responder(res, 400, { ok: false, erro: erro ?? "evento_invalido" });
+      const r = await processarEvento(evento, deps.nucleo);
+      return responder(res, r.http, { ok: r.http < 300, resultado: r.resultado });
+    } catch (err) {
+      if (err instanceof ErroHttp) return responder(res, err.status, { ok: false, erro: err.codigo });
+      deps.log(`erro inesperado: ${err instanceof Error ? err.message : "desconhecido"}`);
+      if (!res.headersSent) responder(res, 500, { ok: false, erro: "erro_interno" });
+    }
+  };
+}
+
+function header(req: IncomingMessage, nome: string): string | undefined {
+  const v = req.headers[nome];
+  return Array.isArray(v) ? v[0] : v;
+}

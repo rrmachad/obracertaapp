@@ -1,0 +1,190 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { criarManipulador } from "../src/app.js";
+import { Limitador } from "../src/limitador.js";
+import { assinar } from "../src/compras/adaptadores/generico.js";
+import { lerConfig } from "../src/config.js";
+import { modeloBoasVindas } from "../src/email.js";
+import { EmailMemoria, RepoMemoria } from "./fakes.js";
+
+const HOTTOK = "hottok-teste";
+const SEGREDO = "segredo-generico";
+let agora = 1_800_000_000_000;
+let estadoApi: string | null = "APPROVED";
+
+const repo = new RepoMemoria();
+const email = new EmailMemoria();
+const logs: string[] = [];
+const limitador = new Limitador();
+repo.mapear("hotmart", "98765");
+repo.mapear("n8n", "p1");
+
+let servidor: http.Server;
+let base = "";
+
+before(async () => {
+  const log = (l: string) => logs.push(l);
+  const manipular = criarManipulador({
+    acesso: { repo, email, limitador, agora: () => agora, log },
+    nucleo: { repo, email, agora: () => new Date(agora), log },
+    hottok: HOTTOK,
+    hotmartApi: { obterEstadoTransacao: async () => estadoApi },
+    genericoSegredo: SEGREDO,
+    agora: () => agora,
+    log,
+  });
+  servidor = http.createServer((q, s) => void manipular(q, s));
+  await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+});
+after(() => servidor.close());
+
+const post = (caminho: string, corpo: string, cab: Record<string, string> = {}) =>
+  fetch(base + caminho, { method: "POST", body: corpo, headers: { "Content-Type": "application/json", ...cab } });
+
+function webhookHotmart(id: string, event: string, tx = "HP1", emailComprador = "novo@exemplo.pt") {
+  return JSON.stringify({
+    id,
+    creation_date: agora,
+    event,
+    version: "2.0.0",
+    data: {
+      product: { id: 98765, name: "Orçamentos" },
+      buyer: { email: emailComprador, name: "Novo" },
+      purchase: { transaction: tx, status: "APPROVED", price: { value: 10 }, approved_date: agora },
+    },
+  });
+}
+
+test("saúde, 404, 405", async () => {
+  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true });
+  assert.equal((await fetch(base + "/api/nada")).status, 404);
+  assert.equal((await fetch(base + "/api/orcamentos/saude", { method: "POST" })).status, 405);
+  assert.equal((await fetch(base + "/api/orcamentos/compra/hotmart")).status, 405);
+});
+
+test("hotmart: sem hottok 401; com hottok processa e concede", async () => {
+  assert.equal((await post("/api/orcamentos/compra/hotmart", webhookHotmart("a1", "PURCHASE_APPROVED"))).status, 401);
+  assert.equal(repo.acessos.length, 0);
+  const r = await post("/api/orcamentos/compra/hotmart", webhookHotmart("a1", "PURCHASE_APPROVED"), {
+    "X-HOTMART-HOTTOK": HOTTOK,
+  });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json() as { resultado: string }).resultado, "concedido");
+  assert.equal(repo.acessos.length, 1);
+  assert.equal(email.boasVindas.length, 1);
+});
+
+test("hotmart: evento forjado (API não confirma) não concede e devolve 503", async () => {
+  estadoApi = "WAITING_PAYMENT";
+  const r = await post("/api/orcamentos/compra/hotmart", webhookHotmart("f1", "PURCHASE_APPROVED", "HPF", "falso@exemplo.pt"), {
+    "X-HOTMART-HOTTOK": HOTTOK,
+  });
+  estadoApi = "APPROVED";
+  assert.equal(r.status, 503);
+  assert.equal(repo.acessos.some((a) => a.email === "falso@exemplo.pt"), false);
+});
+
+test("hotmart: evento ignorado devolve 200; JSON inválido 400", async () => {
+  const r = await post("/api/orcamentos/compra/hotmart", JSON.stringify({ event: "SWITCH_PLAN", id: "x" }), {
+    "X-HOTMART-HOTTOK": HOTTOK,
+  });
+  assert.equal(r.status, 200);
+  assert.equal(((await r.json()) as { ignorado?: boolean }).ignorado, true);
+  assert.equal((await post("/api/orcamentos/compra/hotmart", "{nao json", { "X-HOTMART-HOTTOK": HOTTOK })).status, 400);
+});
+
+test("corpo acima de 256 KB devolve 413", async () => {
+  const grande = JSON.stringify({ lixo: "x".repeat(300 * 1024) });
+  const status = (await post("/api/orcamentos/compra/hotmart", grande, { "X-HOTMART-HOTTOK": HOTTOK })).status;
+  assert.equal(status, 413);
+});
+
+test("genérico: assinatura válida concede; inválida 401", async () => {
+  const corpo = JSON.stringify({
+    plataforma: "n8n",
+    event_id: "g1",
+    pedido: "P-G1",
+    tipo: "aprovado",
+    email: "gen@exemplo.pt",
+    produtos: [{ id: "p1" }],
+    data: new Date(agora).toISOString(),
+  });
+  const t = Math.floor(agora / 1000);
+  const mau = await post("/api/orcamentos/compra/generico", corpo, { "X-Assinatura": `t=${t},v1=${"0".repeat(64)}` });
+  assert.equal(mau.status, 401);
+  const bom = await post("/api/orcamentos/compra/generico", corpo, {
+    "X-Assinatura": `t=${t},v1=${assinar(SEGREDO, t, corpo)}`,
+  });
+  assert.equal(bom.status, 200);
+  assert.equal(repo.acessos.some((a) => a.email === "gen@exemplo.pt"), true);
+  const velho = t - 1000;
+  const r = await post("/api/orcamentos/compra/generico", corpo, {
+    "X-Assinatura": `t=${velho},v1=${assinar(SEGREDO, velho, corpo)}`,
+  });
+  assert.equal(r.status, 401);
+});
+
+test("acesso/codigo: resposta idêntica para email conhecido e desconhecido; só o conhecido recebe email", async () => {
+  const antes = email.codigos.length;
+  const a = await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "novo@exemplo.pt" }));
+  const b = await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "ninguem@exemplo.pt" }));
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  assert.equal(await a.text(), await b.text());
+  // o trabalho é feito depois da resposta; dar tempo ao ciclo de eventos
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(email.codigos.length, antes + 1);
+  assert.equal(email.codigos.at(-1)!.para, "novo@exemplo.pt");
+});
+
+test("acesso/codigo: email inválido 400; limite por email (3) devolve 429", async () => {
+  assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "x" }))).status, 400);
+  const e = JSON.stringify({ email: "limite@exemplo.pt" });
+  const estados: number[] = [];
+  for (let i = 0; i < 4; i++) estados.push((await post("/api/orcamentos/acesso/codigo", e)).status);
+  assert.deepEqual(estados, [200, 200, 200, 429]);
+  agora += 11 * 60 * 1000; // a janela passou
+  assert.equal((await post("/api/orcamentos/acesso/codigo", e)).status, 200);
+});
+
+test("acesso/codigo: limite por IP (20)", async () => {
+  const estados: number[] = [];
+  for (let i = 0; i < 22; i++) {
+    estados.push(
+      (await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: `ip${i}@exemplo.pt` }), {
+        "X-Forwarded-For": "9.9.9.9",
+      })).status,
+    );
+  }
+  assert.equal(estados.filter((s) => s === 200).length, 20);
+  assert.equal(estados.filter((s) => s === 429).length, 2);
+});
+
+test("logs não revelam emails completos nem o hottok", () => {
+  const todo = logs.join("\n");
+  assert.ok(!todo.includes("novo@exemplo.pt"));
+  assert.ok(!todo.includes(HOTTOK));
+});
+
+test("email de boas-vindas escapa o nome e mostra o código", () => {
+  const m = modeloBoasVindas({ nome: '<script>alert("x")</script>', codigo: "123456", link: "https://a.b/?x=1&y=2", siteUrl: "https://obracerta.pro" });
+  assert.ok(!m.html.includes("<script>"));
+  assert.ok(m.html.includes("&lt;script&gt;"));
+  assert.ok(m.html.includes("123456"));
+  assert.ok(m.html.includes("x=1&amp;y=2"));
+  assert.ok(m.html.includes("https://obracerta.pro/orcamentos/entrar"));
+});
+
+test("config: lista os nomes em falta sem imprimir valores", () => {
+  assert.throws(() => lerConfig({ SUPABASE_URL: "https://x" }), /SUPABASE_SECRET_KEY.*RESEND_API_KEY/);
+  const c = lerConfig({
+    SUPABASE_URL: "u", SUPABASE_SECRET_KEY: "k", RESEND_API_KEY: "r", HOTMART_HOTTOK: "h",
+    HOTMART_CLIENT_ID: "i", HOTMART_CLIENT_SECRET: "s", HOTMART_BASIC: "b",
+  });
+  assert.equal(c.porta, 3001);
+  assert.equal(c.siteUrl, "https://obracerta.pro");
+  assert.equal(c.genericoSegredo, undefined);
+});
