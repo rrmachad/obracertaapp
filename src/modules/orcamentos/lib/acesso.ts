@@ -1,8 +1,10 @@
 import { supabase } from "./supabase";
 
 export const CHAVE_PRODUTO = "orcamento_voz";
-// Página de venda (Hotmart). Vazio = o link "Comprar acesso" fica escondido.
+// Checkout da Hotmart. Vazio = os botões de compra mostram "em breve" (produto ainda não aprovado).
 export const URL_COMPRA = "";
+// Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
+export const PRECO = 14.9;
 
 export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "ok";
 

@@ -4,6 +4,7 @@ import ModuloRoute from "./ModuloRoute";
 import Entrar from "./pages/Entrar";
 import Inicio from "./pages/Inicio";
 import NaoEncontrado from "./pages/NaoEncontrado";
+import Vendas from "./pages/Vendas";
 
 // O módulo vive em /orcamentos; o servidor devolve orcamentos.html para qualquer sub-caminho.
 const App = () => (
@@ -13,11 +14,12 @@ const App = () => (
         <Route
           path="/"
           element={
-            <ModuloRoute>
+            <ModuloRoute semSessao={<Vendas />}>
               <Inicio />
             </ModuloRoute>
           }
         />
+        <Route path="/conhecer" element={<Vendas />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="*" element={<NaoEncontrado />} />
       </Routes>

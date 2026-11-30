@@ -6,8 +6,8 @@ import { supabase } from "./lib/supabase";
 
 type Estado = EstadoAcesso | "a_verificar" | "erro";
 
-// Exige sessão e direito de acesso ativo; caso contrário envia para /entrar.
-const ModuloRoute = ({ children }: { children: ReactNode }) => {
+// Exige sessão e direito de acesso ativo. Sem sessão mostra `semSessao` (a página de vendas) ou envia para /entrar.
+const ModuloRoute = ({ children, semSessao }: { children: ReactNode; semSessao?: ReactNode }) => {
   const [estado, setEstado] = useState<Estado>("a_verificar");
 
   const verificar = useCallback(() => {
@@ -20,7 +20,7 @@ const ModuloRoute = ({ children }: { children: ReactNode }) => {
   }, [verificar]);
 
   if (estado === "a_verificar") return <p className="text-muted-foreground">{t("acesso.aVerificar")}</p>;
-  if (estado === "sem_sessao") return <Navigate to="/entrar" replace />;
+  if (estado === "sem_sessao") return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
   if (estado === "ok") return <>{children}</>;
 
   if (estado === "erro") {
