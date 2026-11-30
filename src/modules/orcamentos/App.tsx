@@ -7,23 +7,36 @@ import NaoEncontrado from "./pages/NaoEncontrado";
 import Vendas from "./pages/Vendas";
 
 // O módulo vive em /orcamentos; o servidor devolve orcamentos.html para qualquer sub-caminho.
+// A página de vendas ocupa o ecrã todo (tem o seu próprio topo e rodapé), por isso fica fora do Layout.
 const App = () => (
   <BrowserRouter basename="/orcamentos">
-    <Layout>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <ModuloRoute semSessao={<Vendas />}>
-              <Inicio />
-            </ModuloRoute>
-          }
-        />
-        <Route path="/conhecer" element={<Vendas />} />
-        <Route path="/entrar" element={<Entrar />} />
-        <Route path="*" element={<NaoEncontrado />} />
-      </Routes>
-    </Layout>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <ModuloRoute moldura={Layout} semSessao={<Vendas />}>
+            <Inicio />
+          </ModuloRoute>
+        }
+      />
+      <Route path="/conhecer" element={<Vendas />} />
+      <Route
+        path="/entrar"
+        element={
+          <Layout>
+            <Entrar />
+          </Layout>
+        }
+      />
+      <Route
+        path="*"
+        element={
+          <Layout>
+            <NaoEncontrado />
+          </Layout>
+        }
+      />
+    </Routes>
   </BrowserRouter>
 );
 

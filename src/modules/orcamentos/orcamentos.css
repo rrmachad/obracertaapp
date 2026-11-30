@@ -40,3 +40,109 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 }
+
+/* ---- Página de vendas (v2): visual de obra, só CSS ---- */
+html {
+  scroll-padding-top: 3.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Faixa de aviso de obra (amarelo/preto) */
+.faixa-perigo {
+  height: 0.75rem;
+  background: repeating-linear-gradient(-45deg, #facc15 0 14px, #111315 14px 28px);
+}
+
+/* Marcador amarelo por baixo das palavras-chave */
+.marca-amarela {
+  background: linear-gradient(transparent 58%, #facc15 58%, #facc15 92%, transparent 92%);
+  color: inherit;
+  padding: 0 0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Grelha de planta/obra para secções escuras */
+.grelha-obra {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes v-pulso {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes v-surgir {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes v-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes v-selecionar {
+  from {
+    background: #fff;
+    color: #111315;
+    border-color: #d6d3cd;
+  }
+  to {
+    background: #f97316;
+    color: #111315;
+    border-color: #111315;
+  }
+}
+@keyframes v-azul {
+  from {
+    color: #9aa5ab;
+  }
+  to {
+    color: #34b7f1;
+  }
+}
+@keyframes v-subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes v-rodar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes v-progresso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-anima {
+    animation: none !important;
+  }
+}

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { Navigate } from "react-router-dom";
 import { t } from "./i18n/t";
 import { obterEstadoAcesso, URL_COMPRA, type EstadoAcesso } from "./lib/acesso";
@@ -7,7 +14,16 @@ import { supabase } from "./lib/supabase";
 type Estado = EstadoAcesso | "a_verificar" | "erro";
 
 // Exige sessão e direito de acesso ativo. Sem sessão mostra `semSessao` (a página de vendas) ou envia para /entrar.
-const ModuloRoute = ({ children, semSessao }: { children: ReactNode; semSessao?: ReactNode }) => {
+// `moldura` envolve todos os estados exceto `semSessao` (que traz o seu próprio ecrã inteiro).
+const ModuloRoute = ({
+  children,
+  semSessao,
+  moldura: Moldura = Fragment,
+}: {
+  children: ReactNode;
+  semSessao?: ReactNode;
+  moldura?: ComponentType<{ children?: ReactNode }>;
+}) => {
   const [estado, setEstado] = useState<Estado>("a_verificar");
 
   const verificar = useCallback(() => {
@@ -19,9 +35,15 @@ const ModuloRoute = ({ children, semSessao }: { children: ReactNode; semSessao?:
     verificar();
   }, [verificar]);
 
-  if (estado === "a_verificar") return <p className="text-muted-foreground">{t("acesso.aVerificar")}</p>;
-  if (estado === "sem_sessao") return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
-  if (estado === "ok") return <>{children}</>;
+  if (estado === "a_verificar")
+    return (
+      <Moldura>
+        <p className="text-muted-foreground">{t("acesso.aVerificar")}</p>
+      </Moldura>
+    );
+  if (estado === "sem_sessao")
+    return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
+  if (estado === "ok") return <Moldura>{children}</Moldura>;
 
   if (estado === "erro") {
     return (
@@ -53,7 +75,9 @@ const ModuloRoute = ({ children, semSessao }: { children: ReactNode; semSessao?:
       )}
       <button
         type="button"
-        onClick={() => supabase.auth.signOut().then(() => setEstado("sem_sessao"))}
+        onClick={() =>
+          supabase.auth.signOut().then(() => setEstado("sem_sessao"))
+        }
         className="h-12 w-full rounded-lg border border-border font-semibold"
       >
         {t("acesso.outraConta")}

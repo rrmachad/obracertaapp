@@ -5,6 +5,10 @@ export const CHAVE_PRODUTO = "orcamento_voz";
 export const URL_COMPRA = "";
 // Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
 export const PRECO = 14.9;
+// Dias de garantia (reembolso pedido na Hotmart). Usado na página de vendas.
+export const GARANTIA_DIAS = 30;
+// Página de privacidade. Vazio = o rodapé mostra só o texto (ainda não existe a página).
+export const URL_PRIVACIDADE = "";
 
 export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "ok";
 
