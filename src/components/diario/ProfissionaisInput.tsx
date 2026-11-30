@@ -26,7 +26,11 @@ const funcoesComuns = [
 ];
 
 export function ProfissionaisInput({ value, onChange, disabled }: ProfissionaisInputProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const traduzidas = i18n.exists('dialogs.roleSuggestions')
+    ? t('dialogs.roleSuggestions', { returnObjects: true })
+    : null;
+  const sugestoes: string[] = Array.isArray(traduzidas) ? (traduzidas as string[]) : funcoesComuns;
   const [funcaoSelecionada, setFuncaoSelecionada] = useState('');
   const [funcaoCustom, setFuncaoCustom] = useState('');
   const [quantidade, setQuantidade] = useState('1');
@@ -106,7 +110,7 @@ export function ProfissionaisInput({ value, onChange, disabled }: ProfissionaisI
                 <SelectValue placeholder={t('dialogs.selectRole')} />
               </SelectTrigger>
               <SelectContent>
-                {funcoesComuns.map((funcao) => (<SelectItem key={funcao} value={funcao}>{funcao}</SelectItem>))}
+                {sugestoes.map((funcao) => (<SelectItem key={funcao} value={funcao}>{funcao}</SelectItem>))}
                 <SelectItem value="__other__" className="text-primary font-medium">{t('dialogs.otherRole')}</SelectItem>
               </SelectContent>
             </Select>

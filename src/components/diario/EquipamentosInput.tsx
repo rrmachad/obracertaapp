@@ -27,7 +27,11 @@ const equipamentosComuns = [
 ];
 
 export function EquipamentosInput({ value, onChange, disabled }: EquipamentosInputProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const traduzidas = i18n.exists('dialogs.equipmentSuggestions')
+    ? t('dialogs.equipmentSuggestions', { returnObjects: true })
+    : null;
+  const sugestoes: string[] = Array.isArray(traduzidas) ? (traduzidas as string[]) : equipamentosComuns;
   const [equipSelecionado, setEquipSelecionado] = useState('');
   const [equipCustom, setEquipCustom] = useState('');
   const [quantidade, setQuantidade] = useState('1');
@@ -107,7 +111,7 @@ export function EquipamentosInput({ value, onChange, disabled }: EquipamentosInp
                 <SelectValue placeholder={t('diary.selectEquipment', 'Selecione o equipamento...')} />
               </SelectTrigger>
               <SelectContent>
-                {equipamentosComuns.map((equip) => (<SelectItem key={equip} value={equip}>{equip}</SelectItem>))}
+                {sugestoes.map((equip) => (<SelectItem key={equip} value={equip}>{equip}</SelectItem>))}
                 <SelectItem value="__other__" className="text-primary font-medium">{t('dialogs.otherRole', 'Outro...')}</SelectItem>
               </SelectContent>
             </Select>
