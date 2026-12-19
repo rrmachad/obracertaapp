@@ -5,6 +5,7 @@ import { criarRepositorioSupabase } from "./supabaseAdmin.js";
 import { criarEnviadorResend } from "./email.js";
 import { criarHotmartApi } from "./compras/adaptadores/hotmartApi.js";
 import { Limitador } from "./limitador.js";
+import { criarAcessoSupabase, criarExtratorApiMart, criarTranscritorElevenLabs } from "./vozFornecedores.js";
 
 let config;
 try {
@@ -19,6 +20,20 @@ const repo = criarRepositorioSupabase(config.supabaseUrl, config.supabaseSecretK
 const email = criarEnviadorResend({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
 const agoraMs = () => Date.now();
 
+const acessoVoz = config.voz ? criarAcessoSupabase(config.supabaseUrl, config.supabaseSecretKey) : null;
+const voz =
+  config.voz && acessoVoz
+    ? {
+        utilizadorComAcesso: acessoVoz.utilizadorComAcesso,
+        catalogo: acessoVoz.catalogo,
+        transcrever: criarTranscritorElevenLabs(config.voz),
+        extrair: criarExtratorApiMart(config.voz),
+        limitador: new Limitador(),
+        agora: agoraMs,
+        log,
+      }
+    : undefined;
+
 const manipular = criarManipulador({
   acesso: { repo, email, limitador: new Limitador(), agora: agoraMs, log },
   nucleo: { repo, email, agora: () => new Date(), log },
@@ -31,6 +46,7 @@ const manipular = criarManipulador({
     apiBase: config.hotmartApiBase,
   }),
   genericoSegredo: config.genericoSegredo,
+  voz,
   agora: agoraMs,
   log,
 });
@@ -38,9 +54,9 @@ const manipular = criarManipulador({
 const servidor = http.createServer((req, res) => {
   void manipular(req, res);
 });
-servidor.requestTimeout = 30_000;
+servidor.requestTimeout = 60_000;
 servidor.listen(config.porta, () => {
-  log(`api a ouvir na porta ${config.porta}${config.genericoSegredo ? "" : " (rota genérica desativada)"}`);
+  log(`api a ouvir na porta ${config.porta}${config.genericoSegredo ? "" : " (rota genérica desativada)"}${voz ? "" : " (voz desativada: faltam ELEVENLABS_API_KEY/APIMART_API_KEY)"}`);
 });
 
 for (const sinal of ["SIGTERM", "SIGINT"] as const) {

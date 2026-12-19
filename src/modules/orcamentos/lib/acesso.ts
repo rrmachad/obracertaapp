@@ -7,8 +7,23 @@ export const URL_COMPRA = "";
 export const PRECO = 14.9;
 // Dias de garantia (reembolso pedido na Hotmart). Usado na página de vendas.
 export const GARANTIA_DIAS = 30;
-// Página de privacidade. Vazio = o rodapé mostra só o texto (ainda não existe a página).
-export const URL_PRIVACIDADE = "";
+// Páginas legais (rotas do módulo, dentro de /orcamentos).
+export const URL_PRIVACIDADE = "/privacidade";
+export const URL_TERMOS = "/termos";
+export const URL_REEMBOLSO = "/reembolso";
+// Mini VSL do hero: ficheiros servidos pelo VPS a partir de public/ (ex.: "/video/obra-certa-vsl.mp4").
+// Vazio = mostra a demonstração animada do telemóvel no lugar do vídeo.
+export const VIDEO_HERO = { mp4: "", poster: "" };
+
+/** Leva as UTM/src/sck da página até ao checkout da Hotmart (a CashFlow precisa delas). */
+export function urlCompraComOrigem(base: string, pesquisa: string): string {
+  if (!base || !pesquisa || pesquisa === "?") return base;
+  const url = new URL(base);
+  new URLSearchParams(pesquisa).forEach((valor, chave) => {
+    if (!url.searchParams.has(chave)) url.searchParams.set(chave, valor);
+  });
+  return url.toString();
+}
 
 export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "ok";
 

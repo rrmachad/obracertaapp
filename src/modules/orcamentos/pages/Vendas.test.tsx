@@ -44,10 +44,23 @@ describe("Vendas", () => {
 
   it("mostra a garantia, o exemplo de orçamento e as 8 perguntas frequentes", () => {
     renderizar();
-    expect(texto()).toContain("Use durante 30 dias.");
-    expect(texto()).toContain("devolvemos os 14,90 € na totalidade");
+    expect(texto()).toContain("Ou fecha mais obras e tem as suas noites de volta, ou tem os seus 14,90 € de volta.");
+    expect(texto()).toContain("Se em 30 dias não fechar mais obras");
+    expect(texto()).toContain("Devolvemos os 14,90 € na totalidade. Não tem de provar nada nem de explicar porquê. Basta pedir.");
+    expect(texto()).toContain("30 DIAS · GARANTIA TOTAL");
     expect(texto()).toContain("1 635,90 €");
     expect(texto()).toContain("664,20 €");
     expect(document.querySelectorAll("details")).toHaveLength(8);
+  });
+
+  it("rodapé com privacidade, termos e reembolso; sem vídeo mostra a demonstração", () => {
+    renderizar();
+    for (const [nome, href] of [["Privacidade", "/privacidade"], ["Termos", "/termos"], ["Reembolso", "/reembolso"]]) {
+      expect(screen.getByRole("link", { name: nome }).getAttribute("href")).toBe(href);
+    }
+    expect(document.querySelector("video")).toBeNull();
+    // Sem script de rastreio configurado não há aviso de cookies nem scripts de terceiros.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.head.querySelector("script[data-rastreio]")).toBeNull();
   });
 });

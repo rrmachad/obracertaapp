@@ -3,6 +3,7 @@ import Layout from "./layout/Layout";
 import ModuloRoute from "./ModuloRoute";
 import Editor from "./pages/Editor";
 import Entrar from "./pages/Entrar";
+import Legal from "./pages/Legal";
 import Lista from "./pages/Lista";
 import NaoEncontrado from "./pages/NaoEncontrado";
 import Perfil from "./pages/Perfil";
@@ -30,6 +31,9 @@ const App = () => (
       </Route>
       <Route path="/novo" element={<Navigate to="/o/novo" replace />} />
       <Route path="/conhecer" element={<Vendas />} />
+      <Route path="/privacidade" element={<Legal pagina="privacidade" />} />
+      <Route path="/termos" element={<Legal pagina="termos" />} />
+      <Route path="/reembolso" element={<Legal pagina="reembolso" />} />
       <Route
         path="/entrar"
         element={

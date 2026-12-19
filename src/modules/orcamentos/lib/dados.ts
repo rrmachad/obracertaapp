@@ -34,6 +34,8 @@ export interface Item {
   preco_premium_ref: number | null;
   /** Só na interface (não se grava): mínimo de deslocação do serviço. */
   minimo_deslocacao?: number | null;
+  origem?: "manual" | "voz";
+  transcricao_original?: string | null;
 }
 
 export interface Perfil {
@@ -287,6 +289,8 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
         preco_min_ref: num(i.preco_min_ref),
         preco_justo_ref: num(i.preco_justo_ref),
         preco_premium_ref: num(i.preco_premium_ref),
+        origem: i.origem === "voz" ? "voz" : "manual",
+        transcricao_original: i.transcricao_original ?? null,
       }),
     );
   return {
@@ -372,7 +376,8 @@ export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<
       preco_justo_ref: i.preco_justo_ref,
       preco_premium_ref: i.preco_premium_ref,
       total_linha: totalLinha(i),
-      origem: "manual",
+      origem: i.origem ?? "manual",
+      transcricao_original: i.transcricao_original ?? null,
     }));
     const { error } = await supabase.from("orcamento_itens").insert(linhas);
     if (error) throw error;

@@ -23,7 +23,29 @@ const TIPOS = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".pdf": "application/pdf",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
+
+// O Safari do iPhone só toca vídeo se o servidor responder a pedidos Range (206).
+const COM_RANGE = new Set([".mp4", ".webm"]);
+
+/** Interpreta "bytes=a-b" (um só intervalo). Devolve null se não houver Range e "invalido" se não der para servir. */
+export function lerRange(cabecalho, tamanho) {
+  if (!cabecalho) return null;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(cabecalho).trim());
+  if (!m || (m[1] === "" && m[2] === "")) return "invalido";
+  let inicio, fim;
+  if (m[1] === "") {
+    inicio = Math.max(0, tamanho - Number(m[2]));
+    fim = tamanho - 1;
+  } else {
+    inicio = Number(m[1]);
+    fim = m[2] === "" ? tamanho - 1 : Math.min(Number(m[2]), tamanho - 1);
+  }
+  if (inicio > fim || inicio >= tamanho) return "invalido";
+  return { inicio, fim };
+}
 
 const COMPRIMIVEIS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".webmanifest", ".txt", ".xml"]);
 const LIMITE_COMPRESSAO = 1024;
@@ -126,6 +148,34 @@ export function criarServidor(distDir) {
 
       const ext = path.extname(caminho).toLowerCase();
       const relativo = path.relative(raiz, caminho).split(path.sep).join("/");
+      if (COM_RANGE.has(ext)) {
+        const tamanho = (await fs.promises.stat(caminho)).size;
+        const intervalo = lerRange(req.headers.range, tamanho);
+        const base = {
+          "Content-Type": TIPOS[ext],
+          "Cache-Control": cabecalhoCache(relativo, ext),
+          "Accept-Ranges": "bytes",
+          "X-Content-Type-Options": "nosniff",
+        };
+        if (intervalo === "invalido") {
+          res.writeHead(416, { ...base, "Content-Range": `bytes */${tamanho}` });
+          res.end();
+          return;
+        }
+        const { inicio, fim } = intervalo ?? { inicio: 0, fim: tamanho - 1 };
+        res.writeHead(intervalo ? 206 : 200, {
+          ...base,
+          "Content-Length": fim - inicio + 1,
+          ...(intervalo ? { "Content-Range": `bytes ${inicio}-${fim}/${tamanho}` } : {}),
+        });
+        if (req.method === "HEAD" || tamanho === 0) {
+          res.end();
+          return;
+        }
+        fs.createReadStream(caminho, { start: inicio, end: fim }).pipe(res);
+        return;
+      }
+
       let corpo = await lerBruto(caminho);
 
       const cabecalhos = {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import EnviarOrcamento from "../components/EnviarOrcamento";
+import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
@@ -89,6 +90,14 @@ const Editor = () => {
     const novo = comChave(i);
     setItens((l) => [...l, novo]);
     setUltimo(novo.chaveUi);
+    setErro("");
+  };
+
+  const acrescentarVarios = (novos: Item[]) => {
+    const comUi = novos.map(comChave);
+    setItens((l) => [...l, ...comUi]);
+    // Foca a primeira linha sem quantidade (ou a última) para completar logo.
+    setUltimo((comUi.find((i) => !Number.isFinite(i.quantidade)) ?? comUi[comUi.length - 1])?.chaveUi ?? null);
     setErro("");
   };
 
@@ -205,6 +214,7 @@ const Editor = () => {
           </ul>
         )}
         {erroCatalogo && <p className="text-sm text-destructive">{t("orc.editor.erroCatalogo")}</p>}
+        <FalarServicos catalogo={catalogo} aoAcrescentar={acrescentarVarios} />
         <ProcurarServico catalogo={catalogo} mostrarAtalhos={itens.length === 0} aoEscolher={(s) => acrescentar(itemDoServico(s))} aoLivre={(d) => acrescentar(itemLivre(d))} />
         {temReferencias && (
           <p className="rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid="aviso-referencia">

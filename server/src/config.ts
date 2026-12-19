@@ -12,6 +12,14 @@ export interface Config {
   hotmartSandbox: boolean;
   hotmartApiBase?: string;
   genericoSegredo?: string;
+  /** Voz: só ativa com as duas chaves. */
+  voz?: {
+    elevenlabsApiKey: string;
+    elevenlabsModelo: string;
+    apimartApiKey: string;
+    apimartBase: string;
+    modeloExtracao: string;
+  };
 }
 
 const OBRIGATORIAS = [
@@ -47,5 +55,15 @@ export function lerConfig(env: Record<string, string | undefined>): Config {
     hotmartSandbox: em("HOTMART_SANDBOX") === "1",
     hotmartApiBase: em("HOTMART_API_BASE") || undefined,
     genericoSegredo: em("GENERICO_SEGREDO") || undefined,
+    voz:
+      em("ELEVENLABS_API_KEY") && em("APIMART_API_KEY")
+        ? {
+            elevenlabsApiKey: em("ELEVENLABS_API_KEY"),
+            elevenlabsModelo: em("ELEVENLABS_STT_MODEL") || "scribe_v1",
+            apimartApiKey: em("APIMART_API_KEY"),
+            apimartBase: (em("APIMART_BASE_URL") || "https://api.apimart.ai").replace(/\/+$/, ""),
+            modeloExtracao: em("VOZ_MODELO_EXTRACAO") || "claude-haiku-5-5",
+          }
+        : undefined,
   };
 }

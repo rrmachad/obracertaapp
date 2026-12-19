@@ -59,7 +59,7 @@ function webhookHotmart(id: string, event: string, tx = "HP1", emailComprador = 
 }
 
 test("saúde, 404, 405", async () => {
-  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true });
+  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true, voz: false });
   assert.equal((await fetch(base + "/api/nada")).status, 404);
   assert.equal((await fetch(base + "/api/orcamentos/saude", { method: "POST" })).status, 405);
   assert.equal((await fetch(base + "/api/orcamentos/compra/hotmart")).status, 405);

@@ -60,7 +60,15 @@
       "jaComprei": "Já comprei — entrar",
       "selo1": "Sem instalar",
       "selo2": "Funciona no telemóvel",
-      "selo3": "Pagamento único"
+      "selo3": "Pagamento único",
+      "tituloA_planoB": "Fale ou escreva o trabalho.",
+      "video": {
+        "ver": "Ver o vídeo",
+        "pausa": "Pausar o vídeo",
+        "som": "Ligar o som",
+        "semSom": "Desligar o som",
+        "rotulo": "Vídeo: como se faz um orçamento com o Obra Certa"
+      }
     },
     "identificacao": {
       "titulo": "Isto é para si se…",
@@ -141,10 +149,11 @@
       "confianca": "Pagamento seguro processado pela Hotmart"
     },
     "garantia": {
-      "anel": "DINHEIRO DE VOLTA · SEM PERGUNTAS · ",
+      "anel": "GARANTIA TOTAL · GARANTIA TOTAL · ",
       "dias": "DIAS",
-      "titulo": "Ou fecha mais obras, ou recebe o dinheiro de volta.",
-      "texto": "Use durante {dias} dias. Se não lhe poupar tempo, peça o reembolso na Hotmart e devolvemos os {preco} na totalidade. Sem perguntas e sem letras pequenas. O risco é todo nosso."
+      "titulo": "Ou fecha mais obras e tem as suas noites de volta, ou tem os seus {preco} de volta.",
+      "texto": "Use o Obra Certa nos próximos orçamentos que lhe pedirem. Faça o orçamento na obra, envie-o na hora e veja a diferença. Se em {dias} dias não fechar mais obras, se não lhe poupar tempo, ou se simplesmente não gostar, peça o reembolso na Hotmart. Devolvemos os {preco} na totalidade. Não tem de provar nada nem de explicar porquê. Basta pedir. O risco é todo nosso.",
+      "selo": "{dias} DIAS · GARANTIA TOTAL"
     },
     "faq": {
       "titulo": "Perguntas frequentes",
@@ -168,8 +177,11 @@
     "final": {
       "titulo": "O próximo cliente vai pedir orçamento a mais alguém. Responda primeiro.",
       "texto": "{preco} uma vez. {dias} dias de garantia. Acesso imediato.",
-      "rodape": "© Obra Certa · Pagamento processado pela Hotmart ·",
-      "privacidade": "Privacidade"
+      "rodape": "© Obra Certa · Pagamento processado pela Hotmart",
+      "privacidade": "Privacidade",
+      "termos": "Termos",
+      "reembolso": "Reembolso",
+      "cookies": "Cookies"
     },
     "barra": {
       "preco": "{preco} · IVA incl.",
@@ -353,6 +365,52 @@
       "guardado": "Perfil guardado.",
       "erro": "Não foi possível guardar o perfil. Verifique a ligação.",
       "erroLogo": "Não foi possível enviar a imagem. Use JPG ou PNG até 5 MB."
+    },
+    "voz": {
+      "falar": "Falar o trabalho",
+      "ouEscreva": "Ou escreva o serviço abaixo.",
+      "aOuvir": "A ouvir… {s} s. Toque para parar.",
+      "exemplo": "Ex.: «pintar 40 metros de parede e 12 metros de rodapé»",
+      "parar": "Parar de gravar",
+      "aPerceber": "A perceber o que disse…",
+      "ouvi": "Ouvi:",
+      "semQuantidade": "quantidade por preencher",
+      "foraTabela": "fora da tabela, ponha o seu preço",
+      "cancelar": "Cancelar",
+      "acrescentar": "Acrescentar {n}",
+      "erro": {
+        "sem_microfone": "Não foi possível usar o microfone. Autorize o microfone no navegador ou escreva o serviço abaixo.",
+        "curto": "A gravação ficou muito curta. Toque, fale e depois toque para parar.",
+        "silencio": "Não ouvi nada. Tente outra vez, mais perto do telemóvel.",
+        "nada": "Ouvi «{texto}», mas não encontrei serviços. Tente dizer o serviço e a medida, ou escreva abaixo.",
+        "limite_diario": "Chegou ao limite de 100 gravações por hoje. Escreva o serviço abaixo; amanhã a voz volta.",
+        "limite_global": "A voz está muito ocupada agora. Escreva o serviço abaixo ou tente daqui a pouco.",
+        "sem_acesso": "A sua sessão terminou. Entre de novo para usar a voz.",
+        "rede": "Sem ligação à internet. Escreva o serviço abaixo ou tente de novo.",
+        "falhou": "Não consegui perceber agora. Tente de novo ou escreva o serviço abaixo."
+      }
     }
+  },
+  "legal": {
+    "voltar": "← Voltar",
+    "emPreparacao": "Texto em preparação. Se tiver alguma dúvida, escreva-nos pelo contacto indicado na sua compra na Hotmart.",
+    "privacidade": {
+      "titulo": "Política de privacidade",
+      "resumo": "Tratamos os dados mínimos para lhe dar acesso ao Obra Certa: o seu email, os dados que escreve nos orçamentos e o seu perfil. O áudio que grava para a voz é enviado para transcrição e não fica guardado."
+    },
+    "termos": {
+      "titulo": "Termos de utilização",
+      "resumo": "O Obra Certa ajuda a fazer orçamentos de obra. Os preços de referência são indicativos: o preço final é sempre decidido por si."
+    },
+    "reembolso": {
+      "titulo": "Reembolso e garantia",
+      "resumo": "Tem {dias} dias para pedir o reembolso na Hotmart. Devolvemos os {preco} na totalidade, sem perguntas."
+    }
+  },
+  "cookies": {
+    "texto": "Usamos cookies de marketing para medir os anúncios. Só os ativamos se aceitar.",
+    "aceitar": "Aceitar",
+    "recusar": "Recusar",
+    "politica": "Saber mais"
   }
 }

@@ -1,0 +1,107 @@
+// Voz: áudio -> transcrição -> serviços do catálogo com quantidade e unidade.
+// O áudio não é guardado. Os fornecedores ficam atrás de funções para os testes usarem fakes.
+import type { Limitador } from "./limitador.js";
+
+export const UNIDADES = ["m²", "m", "un", "hora", "dia", "vg"] as const;
+export const LIMITE_DIARIO = 100;
+export const LIMITE_GLOBAL_DIARIO = 5000;
+export const LIMITE_AUDIO = 4 * 1024 * 1024; // ~4 MB chega para ~2 min de opus/aac
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+export interface ServicoCatalogo {
+  chave: string;
+  nome: string;
+  unidade_padrao: string;
+  sinonimos: string[];
+}
+
+export interface ItemExtraido {
+  chave: string | null;
+  descricao: string;
+  quantidade: number | null;
+  unidade: string;
+}
+
+export interface DepsVoz {
+  /** Devolve o id do utilizador se o token for válido e tiver o direito orcamento_voz; null caso contrário. */
+  utilizadorComAcesso(token: string): Promise<string | null>;
+  catalogo(): Promise<ServicoCatalogo[]>;
+  transcrever(audio: Buffer, tipo: string): Promise<string>;
+  extrair(texto: string, catalogo: ServicoCatalogo[]): Promise<unknown>;
+  limitador: Limitador;
+  agora: () => number;
+  log: (linha: string) => void;
+}
+
+export interface RespostaVoz {
+  status: number;
+  corpo: Record<string, unknown>;
+}
+
+/** Valida e limpa o que o modelo devolveu: só chaves do catálogo, números positivos, unidades conhecidas. */
+export function limparItens(bruto: unknown, catalogo: ServicoCatalogo[]): ItemExtraido[] {
+  const lista = (bruto as { itens?: unknown } | null)?.itens;
+  if (!Array.isArray(lista)) return [];
+  const porChave = new Map(catalogo.map((s) => [s.chave, s]));
+  const saida: ItemExtraido[] = [];
+  for (const x of lista.slice(0, 20)) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const chave = typeof o.chave === "string" && porChave.has(o.chave) ? o.chave : null;
+    const servico = chave ? porChave.get(chave)! : null;
+    const descricaoBruta = typeof o.descricao === "string" ? o.descricao.trim().slice(0, 120) : "";
+    const descricao = servico ? servico.nome : descricaoBruta;
+    if (!descricao) continue;
+    const q = typeof o.quantidade === "number" ? o.quantidade : typeof o.quantidade === "string" ? Number(o.quantidade.replace(",", ".")) : NaN;
+    const quantidade = Number.isFinite(q) && q > 0 && q < 100000 ? Math.round(q * 1000) / 1000 : null;
+    const unidadeDita = typeof o.unidade === "string" && (UNIDADES as readonly string[]).includes(o.unidade) ? o.unidade : null;
+    const unidade = servico ? servico.unidade_padrao : unidadeDita ?? "un";
+    saida.push({ chave, descricao, quantidade, unidade });
+  }
+  return saida;
+}
+
+export async function interpretarVoz(
+  autorizacao: string | undefined,
+  audio: Buffer,
+  tipo: string,
+  deps: DepsVoz,
+): Promise<RespostaVoz> {
+  const token = (autorizacao ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return { status: 401, corpo: { ok: false, erro: "sem_sessao" } };
+  const uid = await deps.utilizadorComAcesso(token);
+  if (!uid) return { status: 403, corpo: { ok: false, erro: "sem_acesso" } };
+  if (audio.length < 1000) return { status: 400, corpo: { ok: false, erro: "audio_vazio" } };
+  if (!/^audio\/|^video\/webm|^video\/mp4|^application\/octet-stream/.test(tipo)) {
+    return { status: 415, corpo: { ok: false, erro: "formato" } };
+  }
+  const agora = deps.agora();
+  if (!deps.limitador.tentar(`voz:${uid}`, LIMITE_DIARIO, DIA_MS, agora)) {
+    return { status: 429, corpo: { ok: false, erro: "limite_diario" } };
+  }
+  if (!deps.limitador.tentar("voz:global", LIMITE_GLOBAL_DIARIO, DIA_MS, agora)) {
+    deps.log("voz: teto global diário atingido");
+    return { status: 429, corpo: { ok: false, erro: "limite_global" } };
+  }
+
+  const t0 = deps.agora();
+  let texto: string;
+  try {
+    texto = (await deps.transcrever(audio, tipo)).trim();
+  } catch (e) {
+    deps.log(`voz: transcrição falhou (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
+    return { status: 502, corpo: { ok: false, erro: "transcricao" } };
+  }
+  if (!texto) return { status: 200, corpo: { ok: true, texto: "", itens: [] } };
+
+  try {
+    const catalogo = await deps.catalogo();
+    const itens = limparItens(await deps.extrair(texto, catalogo), catalogo);
+    deps.log(`voz: ${itens.length} item(ns) em ${deps.agora() - t0} ms`);
+    return { status: 200, corpo: { ok: true, texto, itens } };
+  } catch (e) {
+    deps.log(`voz: extração falhou (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
+    // A transcrição serve na mesma: o profissional vê o texto e escolhe à mão.
+    return { status: 200, corpo: { ok: true, texto, itens: [], aviso: "extracao" } };
+  }
+}

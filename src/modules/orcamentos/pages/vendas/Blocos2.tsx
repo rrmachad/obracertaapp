@@ -1,5 +1,7 @@
 import { t } from "../../i18n/t";
-import { GARANTIA_DIAS, URL_PRIVACIDADE } from "../../lib/acesso";
+import { Link } from "react-router-dom";
+import { GARANTIA_DIAS, URL_PRIVACIDADE, URL_REEMBOLSO, URL_TERMOS } from "../../lib/acesso";
+import { SCRIPT_RASTREIO } from "../../lib/rastreio";
 import { Cta } from "./Cta";
 import { IcoCadeado, IcoCheck, IcoMais, IcoX } from "./Icones";
 
@@ -205,7 +207,8 @@ export const Garantia = ({ preco }: { preco: string }) => (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-8 text-center md:flex-row md:text-left">
       <Selo />
       <div>
-        <h2 className={TITULO}>{t("vendas.garantia.titulo")}</h2>
+        <p className="text-[13px] font-black tracking-[0.14em] text-[#b45309]">{t("vendas.garantia.selo", { dias: GARANTIA_DIAS })}</p>
+        <h2 className={`${TITULO} mt-2`}>{t("vendas.garantia.titulo", { preco })}</h2>
         <p className="mt-4 text-[17px] leading-relaxed text-[#2b2e31]">
           {t("vendas.garantia.texto", { dias: GARANTIA_DIAS, preco })}
         </p>
@@ -256,15 +259,24 @@ export const Final = ({ preco }: { preco: string }) => (
         <Cta destino="compra" />
       </div>
       <p className="mt-14 border-t border-white/15 pt-6 text-xs leading-relaxed text-white/70">
-        {t("vendas.final.rodape")}{" "}
-        {URL_PRIVACIDADE ? (
-          <a href={URL_PRIVACIDADE} className="underline underline-offset-2">
-            {t("vendas.final.privacidade")}
-          </a>
-        ) : (
-          t("vendas.final.privacidade")
-        )}
+        {t("vendas.final.rodape")}
       </p>
+      <nav className="mt-2 flex flex-wrap justify-center gap-x-1 text-xs text-white/70" aria-label={t("vendas.final.privacidade")}>
+        {[
+          [URL_PRIVACIDADE, "vendas.final.privacidade"],
+          [URL_TERMOS, "vendas.final.termos"],
+          [URL_REEMBOLSO, "vendas.final.reembolso"],
+        ].map(([url, chave]) => (
+          <Link key={url} to={url} className="inline-flex min-h-11 items-center px-2 underline underline-offset-2">
+            {t(chave)}
+          </Link>
+        ))}
+        {SCRIPT_RASTREIO.trim() && (
+          <button type="button" onClick={() => window.dispatchEvent(new Event("oc:cookies"))} className="inline-flex min-h-11 items-center px-2 underline underline-offset-2">
+            {t("vendas.final.cookies")}
+          </button>
+        )}
+      </nav>
     </div>
   </section>
 );

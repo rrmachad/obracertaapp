@@ -59,7 +59,7 @@ PORT=3000 node deploy/servidor.mjs
 
 Pasta `server/` (Node 22, TypeScript, só depende de `@supabase/supabase-js`). Recebe os webhooks de compra, cria a conta, concede o acesso e envia o email com o código de 6 dígitos.
 
-Rotas (prefixo `/api/orcamentos`): `POST /compra/hotmart`, `POST /compra/generico` (desligada sem `GENERICO_SEGREDO`), `POST /acesso/codigo`, `GET /saude`.
+Rotas (prefixo `/api/orcamentos`): `POST /compra/hotmart`, `POST /compra/generico` (desligada sem `GENERICO_SEGREDO`), `POST /acesso/codigo`, `POST /voz/interpretar` (desligada sem as chaves de voz; corpo = áudio, `Authorization: Bearer <sessão>`), `GET /saude` (diz `voz: true/false`).
 
 Testes locais (não tocam em nenhum serviço real):
 
@@ -92,6 +92,8 @@ Os valores vêm do bloco "Ambiente" do hPanel, referenciados com `${VAR}` no com
 | `HOTMART_SANDBOX` | `1` para usar `sandbox.hotmart.com` (credenciais de sandbox); omitir em produção |
 | `HOTMART_API_BASE` | opcional, substitui o host da API de vendas |
 | `GENERICO_SEGREDO` | opcional; sem ele a rota `/compra/generico` responde 404 |
+| `ELEVENLABS_API_KEY` + `APIMART_API_KEY` | opcionais; sem as duas a voz fica desligada (rota 404, o app esconde o microfone) |
+| `ELEVENLABS_STT_MODEL`, `APIMART_BASE_URL`, `VOZ_MODELO_EXTRACAO` | opcionais: `scribe_v1`, `https://api.apimart.ai`, `claude-haiku-5-5` |
 | `SITE_URL` | opcional, por omissão `https://obracerta.pro` |
 | `PORT` | opcional, por omissão 3001 |
 
@@ -120,6 +122,8 @@ Segundo serviço ao lado do site. Mesmo padrão de descarga do `codeload`; ajust
       - HOTMART_BASIC=${HOTMART_BASIC}
       - HOTMART_SANDBOX=${HOTMART_SANDBOX}
       - GENERICO_SEGREDO=${GENERICO_SEGREDO}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
+      - APIMART_API_KEY=${APIMART_API_KEY}
     command:
       - sh
       - -c

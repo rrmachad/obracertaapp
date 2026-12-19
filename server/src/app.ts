@@ -3,6 +3,7 @@ import { pedirCodigo, type DepsAcesso } from "./acesso.js";
 import { processarEvento, type DepsNucleo } from "./compras/nucleo.js";
 import * as hotmart from "./compras/adaptadores/hotmart.js";
 import * as generico from "./compras/adaptadores/generico.js";
+import { interpretarVoz, LIMITE_AUDIO, type DepsVoz } from "./voz.js";
 
 export const LIMITE_CORPO = 256 * 1024;
 
@@ -13,6 +14,8 @@ export interface DepsApp {
   hotmartApi: hotmart.HotmartApi;
   /** Ausente = rota genérica desativada (404). */
   genericoSegredo?: string;
+  /** Ausente = voz desativada (404): faltam ELEVENLABS_API_KEY ou APIMART_API_KEY. */
+  voz?: DepsVoz;
   agora: () => number;
   log: (linha: string) => void;
 }
@@ -26,18 +29,22 @@ class ErroHttp extends Error {
   }
 }
 
-async function lerCorpo(req: IncomingMessage): Promise<string> {
+async function lerBytes(req: IncomingMessage, limite: number): Promise<Buffer> {
   const declarado = Number(req.headers["content-length"]);
-  if (Number.isFinite(declarado) && declarado > LIMITE_CORPO) throw new ErroHttp(413, "corpo_demasiado_grande");
+  if (Number.isFinite(declarado) && declarado > limite) throw new ErroHttp(413, "corpo_demasiado_grande");
   const partes: Buffer[] = [];
   let total = 0;
   for await (const p of req) {
     const b = p as Buffer;
     total += b.length;
-    if (total > LIMITE_CORPO) throw new ErroHttp(413, "corpo_demasiado_grande");
+    if (total > limite) throw new ErroHttp(413, "corpo_demasiado_grande");
     partes.push(b);
   }
-  return Buffer.concat(partes).toString("utf8");
+  return Buffer.concat(partes);
+}
+
+async function lerCorpo(req: IncomingMessage): Promise<string> {
+  return (await lerBytes(req, LIMITE_CORPO)).toString("utf8");
 }
 
 function parseJson(bruto: string): unknown {
@@ -74,6 +81,7 @@ const ROTAS: Record<string, string> = {
   "/api/orcamentos/compra/generico": "POST",
   "/api/orcamentos/acesso/codigo": "POST",
   "/api/orcamentos/saude": "GET",
+  "/api/orcamentos/voz/interpretar": "POST",
 };
 
 export function criarManipulador(deps: DepsApp) {
@@ -81,14 +89,25 @@ export function criarManipulador(deps: DepsApp) {
     const caminho = (req.url ?? "").split("?")[0] ?? "";
     try {
       const metodo = ROTAS[caminho];
-      if (!metodo || (caminho.endsWith("/generico") && !deps.genericoSegredo)) {
+      if (
+        !metodo ||
+        (caminho.endsWith("/generico") && !deps.genericoSegredo) ||
+        (caminho.endsWith("/voz/interpretar") && !deps.voz)
+      ) {
         return responder(res, 404, { ok: false, erro: "nao_encontrado" });
       }
       if (req.method !== metodo) {
         res.setHeader("Allow", metodo);
         return responder(res, 405, { ok: false, erro: "metodo_nao_permitido" });
       }
-      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true });
+      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true, voz: Boolean(deps.voz) });
+
+      if (caminho.endsWith("/voz/interpretar") && deps.voz) {
+        const audio = await lerBytes(req, LIMITE_AUDIO);
+        const tipo = (header(req, "content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+        const r = await interpretarVoz(header(req, "authorization"), audio, tipo, deps.voz);
+        return responder(res, r.status, r.corpo);
+      }
 
       const bruto = await lerCorpo(req);
 

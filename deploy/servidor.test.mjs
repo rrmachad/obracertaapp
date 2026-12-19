@@ -36,6 +36,8 @@ before(async () => {
   fs.writeFileSync(path.join(dist, "orcamentos.html"), ORC);
   fs.writeFileSync(path.join(dist, "assets", "a.js"), JS);
   fs.writeFileSync(path.join(dist, "sw.js"), "// sw");
+  fs.mkdirSync(path.join(dist, "video"), { recursive: true });
+  fs.writeFileSync(path.join(dist, "video", "vsl.mp4"), Buffer.from(Array.from({ length: 100 }, (_, i) => i)));
   fs.writeFileSync(path.join(dist, "orcamentos.webmanifest"), "{}");
   fs.writeFileSync(path.join(tmp, "segredo.txt"), "segredo");
   servidor = criarServidor(dist);
@@ -137,4 +139,23 @@ test("sw.js e manifests do módulo sem cache", async () => {
   const m = await pedir("/orcamentos.webmanifest");
   assert.equal(m.headers["cache-control"], "no-cache");
   assert.match(m.headers["content-type"], /application\/manifest\+json/);
+});
+
+test("vídeo mp4: inteiro com Accept-Ranges, e pedaços 206 para o iPhone", async () => {
+  const inteiro = await pedir("/video/vsl.mp4");
+  assert.equal(inteiro.status, 200);
+  assert.equal(inteiro.headers["content-type"], "video/mp4");
+  assert.equal(inteiro.headers["accept-ranges"], "bytes");
+  assert.equal(inteiro.corpo.length, 100);
+  const sonda = await pedir("/video/vsl.mp4", { headers: { Range: "bytes=0-1" } });
+  assert.equal(sonda.status, 206);
+  assert.equal(sonda.headers["content-range"], "bytes 0-1/100");
+  assert.deepEqual([...sonda.corpo], [0, 1]);
+  const fim = await pedir("/video/vsl.mp4", { headers: { Range: "bytes=90-" } });
+  assert.equal(fim.status, 206);
+  assert.equal(fim.corpo.length, 10);
+  const sufixo = await pedir("/video/vsl.mp4", { headers: { Range: "bytes=-5" } });
+  assert.deepEqual([...sufixo.corpo], [95, 96, 97, 98, 99]);
+  assert.equal((await pedir("/video/vsl.mp4", { headers: { Range: "bytes=500-" } })).status, 416);
+  assert.equal((await pedir("/video/falta.mp4")).status, 404);
 });

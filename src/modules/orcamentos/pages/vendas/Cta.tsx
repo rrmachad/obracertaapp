@@ -1,5 +1,5 @@
 import { t } from "../../i18n/t";
-import { URL_COMPRA } from "../../lib/acesso";
+import { URL_COMPRA, urlCompraComOrigem } from "../../lib/acesso";
 
 // Botão de compra. Sem URL_COMPRA (produto ainda não aprovado na Hotmart) mostra "em breve", desativado.
 // `destino="oferta"` faz scroll suave até ao cartão da oferta; `destino="compra"` vai para o checkout.
@@ -15,7 +15,7 @@ export const Cta = ({
 }) =>
   URL_COMPRA ? (
     <a
-      href={destino === "oferta" ? "#oferta" : URL_COMPRA}
+      href={destino === "oferta" ? "#oferta" : urlCompraComOrigem(URL_COMPRA, typeof window === "undefined" ? "" : window.location.search)}
       className={`${BASE} bg-[#f97316] text-[#111315] shadow-[0_6px_0_#b45309] transition active:translate-y-[3px] active:shadow-[0_3px_0_#b45309] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#facc15] ${className}`}
     >
       {t("vendas.cta")}

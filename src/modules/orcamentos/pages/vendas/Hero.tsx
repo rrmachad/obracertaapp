@@ -4,7 +4,10 @@ import { GARANTIA_DIAS, PRECO } from "../../lib/acesso";
 import { formatarEuro } from "../../lib/moeda";
 import { Cta } from "./Cta";
 import { IcoCapacete, IcoEuro, IcoSemInstalar, IcoTelemovel } from "./Icones";
-import TelemovelDemo from "./TelemovelDemo";
+import VideoHero from "./VideoHero";
+
+// Plano B (se a voz não estiver pronta): trocar para "vendas.hero.tituloA_planoB" («Fale ou escreva o trabalho.»).
+const TITULO_A = "vendas.hero.tituloA";
 
 const SELOS = [
   { Ico: IcoSemInstalar, chave: "vendas.hero.selo1" },
@@ -31,7 +34,7 @@ const Hero = () => (
           {t("vendas.hero.selo")}
         </p>
         <h1 className="mt-4 text-[2.05rem] font-black leading-[1.02] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-          <span className="block">{t("vendas.hero.tituloA")}</span>{" "}
+          <span className="block">{t(TITULO_A)}</span>{" "}
           <span className="block">{t("vendas.hero.tituloB")}</span>{" "}
           <span className="mt-3 block leading-[1.28]">
             <span className="bg-[#facc15] px-2 text-[#111315] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
@@ -45,7 +48,7 @@ const Hero = () => (
       </div>
 
       <div className="relative mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
-        <TelemovelDemo />
+        <VideoHero />
       </div>
 
       <div className="mt-8 lg:col-start-1 lg:row-start-2 lg:self-start">
