@@ -1,0 +1,66 @@
+import { jsPDF } from "jspdf";
+import { describe, expect, it } from "vitest";
+import { PERFIL_VAZIO, type Item, type Orcamento } from "../lib/dados";
+import { desenhar, textoPdf } from "./orcamentoPdf";
+
+const item = (i: number): Item => ({
+  servico_id: null,
+  servico_chave: null,
+  descricao: i % 5 === 0 ? `Reboco interior com regularização de paredes e tetos na divisão n.º ${i} — parede norte` : `Serviço ${i}`,
+  quantidade: 10 + i,
+  unidade: "m²",
+  preco_unitario: 13.5,
+  nivel_preco: "justo",
+  preco_min_ref: 9.5,
+  preco_justo_ref: 13.5,
+  preco_premium_ref: 15,
+});
+
+const orc = (n: number): Orcamento => ({
+  numero: 3,
+  cliente_nome: "Conceição Antunes",
+  cliente_telefone: "912345678",
+  cliente_email: "",
+  local_obra: "Rua do Almada, Porto",
+  estado: "rascunho",
+  validade_dias: 30,
+  valido_ate: "2027-01-18",
+  inclui_material: false,
+  iva_regime: "isento",
+  observacoes: "Pagamento: 50 % no início, 50 % no fim.",
+  created_at: "2026-12-19T10:00:00Z",
+  itens: Array.from({ length: n }, (_, i) => item(i + 1)),
+});
+
+const perfil = { ...PERFIL_VAZIO, empresa_nome: "João Gonçalves — Remodelações", nif: "123456789", localidade: "Matosinhos" };
+
+describe("textoPdf", () => {
+  it("mantém €, acentos, ², º e travessão", () => {
+    expect(textoPdf("Orçamento n.º 1 — 40 m² · 12,50 €")).toBe("Orçamento n.º 1 — 40 m² · 12,50 €");
+  });
+  it("troca espaços especiais do Intl e retira emojis", () => {
+    expect(textoPdf("1\u202f234,50\u00a0€ \u{1F44D}")).toBe("1 234,50 € ");
+  });
+});
+
+describe("desenhar", () => {
+  it.each([
+    [1, 1],
+    [15, 1],
+    [40, 2],
+  ])("com %i itens gera %i página(s) ou mais sem erro", (n, minimo) => {
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const paginas = desenhar(doc, orc(n), perfil);
+    expect(paginas).toBeGreaterThanOrEqual(minimo);
+    const bruto = doc.output();
+    expect(bruto.startsWith("%PDF")).toBe(true);
+  });
+
+  it("escreve a menção do art. 53.º e a nota de material", () => {
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    desenhar(doc, orc(2), perfil);
+    const bruto = doc.output();
+    expect(bruto).toContain("53.");
+    expect(bruto).toContain("inclui material");
+  });
+});

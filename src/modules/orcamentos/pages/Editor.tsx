@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import EnviarOrcamento from "../components/EnviarOrcamento";
+import LinhaServico from "../components/LinhaServico";
+import ProcurarServico from "../components/ProcurarServico";
+import { t } from "../i18n/t";
+import { calcularTotais, MENCAO_IVA, REGIMES_IVA } from "../lib/calculo";
+import {
+  carregarCatalogo,
+  ESTADOS,
+  guardarOrcamento,
+  itemDoServico,
+  itemLivre,
+  itensValidos,
+  mudarEstado,
+  novoOrcamento,
+  obterOrcamento,
+  obterPerfil,
+  type EstadoOrcamento,
+  type Item,
+  type Orcamento,
+  type Perfil,
+  type Servico,
+} from "../lib/dados";
+import { formatarEuro } from "../lib/moeda";
+
+type ItemUi = Item & { chaveUi: string };
+let contador = 0;
+const comChave = (i: Item): ItemUi => ({ ...i, chaveUi: `i${++contador}` });
+
+const VALIDADES = [15, 30, 60, 90];
+const campo = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
+
+const Editor = () => {
+  // Um só caminho (/o/novo e /o/<id>) para o ecrã não ser desmontado quando o orçamento novo é gravado.
+  const { id: parametro } = useParams();
+  const id = parametro && parametro !== "novo" ? parametro : undefined;
+  const navegar = useNavigate();
+  const acabadoDeGravar = useRef<string | null>(null);
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [catalogo, setCatalogo] = useState<Servico[]>([]);
+  const [orc, setOrc] = useState<Orcamento | null>(null);
+  const [itens, setItens] = useState<ItemUi[]>([]);
+  const [ultimo, setUltimo] = useState<string | null>(null);
+  const [maisCliente, setMaisCliente] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aGuardar, setAGuardar] = useState(false);
+  const [guardado, setGuardado] = useState<Orcamento | null>(null);
+  const [erroCatalogo, setErroCatalogo] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    if (id && id === acabadoDeGravar.current) return;
+    carregarCatalogo().then(
+      (c) => ativo && setCatalogo(c),
+      () => ativo && setErroCatalogo(true),
+    );
+    (async () => {
+      try {
+        const p = await obterPerfil();
+        const o = id ? await obterOrcamento(id) : novoOrcamento(p);
+        if (!ativo) return;
+        setPerfil(p);
+        setOrc(o);
+        setItens(o.itens.map(comChave));
+        setMaisCliente(!!(o.cliente_email || o.local_obra));
+      } catch {
+        if (ativo) setErro(t("orc.editor.erroCarregar"));
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, [id]);
+
+  // Completa o mínimo de deslocação nas linhas já gravadas (vem do catálogo).
+  const porId = useMemo(() => new Map(catalogo.map((s) => [s.id, s])), [catalogo]);
+  const itensComMinimo = useMemo(
+    () => itens.map((i) => (i.servico_id && i.minimo_deslocacao === undefined ? { ...i, minimo_deslocacao: porId.get(i.servico_id)?.preco_minimo_deslocacao } : i)),
+    [itens, porId],
+  );
+
+  const totais = useMemo(() => calcularTotais(itensValidos(itens), orc?.iva_regime ?? "23"), [itens, orc?.iva_regime]);
+  const temReferencias = itens.some((i) => i.preco_justo_ref !== null);
+
+  const mudar = useCallback((parcial: Partial<Orcamento>) => setOrc((o) => (o ? { ...o, ...parcial } : o)), []);
+
+  const acrescentar = (i: Item) => {
+    const novo = comChave(i);
+    setItens((l) => [...l, novo]);
+    setUltimo(novo.chaveUi);
+    setErro("");
+  };
+
+  const acrescentarDeslocacao = (valor: number) => {
+    const s = catalogo.find((c) => c.chave === "deslocacao");
+    const base = s ? itemDoServico(s) : itemLivre(t("orc.editor.deslocacao"));
+    acrescentar({ ...base, quantidade: 1, nivel_preco: "proprio", preco_unitario: valor });
+  };
+
+  async function guardarEEnviar() {
+    if (!orc || !perfil) return;
+    if (itensValidos(itens).length === 0) {
+      setErro(t("orc.editor.semItens"));
+      return;
+    }
+    const incompletos = itens.filter((i) => !itensValidos([i]).length).length;
+    if (incompletos > 0) {
+      setErro(t("orc.editor.incompletos", { n: incompletos }));
+      return;
+    }
+    setErro("");
+    setAGuardar(true);
+    try {
+      const gravado = await guardarOrcamento({ ...orc, itens }, perfil);
+      setOrc(gravado);
+      setItens(gravado.itens.map(comChave));
+      setGuardado(gravado);
+      if (!id && gravado.id) {
+        acabadoDeGravar.current = gravado.id;
+        navegar(`/o/${gravado.id}`, { replace: true });
+      }
+    } catch {
+      setErro(t("orc.editor.erroGuardar"));
+    } finally {
+      setAGuardar(false);
+    }
+  }
+
+  async function trocarEstado(estado: EstadoOrcamento) {
+    if (!orc?.id) return;
+    const anterior = orc.estado;
+    mudar({ estado });
+    try {
+      await mudarEstado(orc.id, estado);
+    } catch {
+      mudar({ estado: anterior });
+      setErro(t("orc.editor.erroGuardar"));
+    }
+  }
+
+  if (!orc || !perfil) {
+    return <p className="text-muted-foreground">{erro || t("orc.editor.aCarregar")}</p>;
+  }
+
+  return (
+    <div className="space-y-6 pb-32">
+      <div className="flex items-center justify-between">
+        <Link to="/" className="text-sm font-medium text-primary">
+          ← {t("orc.voltarLista")}
+        </Link>
+        {orc.id && (
+          <select
+            value={orc.estado}
+            onChange={(e) => trocarEstado(e.target.value as EstadoOrcamento)}
+            aria-label={t("orc.editor.estado")}
+            className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
+          >
+            {ESTADOS.map((e) => (
+              <option key={e} value={e}>
+                {t(`orc.estado.${e}`)}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <h1 className="text-2xl font-bold">{orc.numero ? t("orc.editor.tituloNumero", { numero: orc.numero }) : t("orc.editor.tituloNovo")}</h1>
+
+      <section className="space-y-2" aria-labelledby="sec-cliente">
+        <h2 id="sec-cliente" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("orc.editor.cliente")}
+        </h2>
+        <input className={campo} placeholder={t("orc.editor.clienteNome")} aria-label={t("orc.editor.clienteNome")} value={orc.cliente_nome} onChange={(e) => mudar({ cliente_nome: e.target.value })} autoComplete="off" />
+        <input className={campo} type="tel" inputMode="tel" placeholder={t("orc.editor.clienteTelefone")} aria-label={t("orc.editor.clienteTelefone")} value={orc.cliente_telefone} onChange={(e) => mudar({ cliente_telefone: e.target.value })} autoComplete="off" />
+        {maisCliente ? (
+          <>
+            <input className={campo} type="email" placeholder={t("orc.editor.clienteEmail")} aria-label={t("orc.editor.clienteEmail")} value={orc.cliente_email} onChange={(e) => mudar({ cliente_email: e.target.value })} />
+            <input className={campo} placeholder={t("orc.editor.localObra")} aria-label={t("orc.editor.localObra")} value={orc.local_obra} onChange={(e) => mudar({ local_obra: e.target.value })} />
+          </>
+        ) : (
+          <button type="button" onClick={() => setMaisCliente(true)} className="text-sm font-medium text-primary">
+            + {t("orc.editor.maisCliente")}
+          </button>
+        )}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="sec-servicos">
+        <h2 id="sec-servicos" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("orc.editor.servicos")}
+        </h2>
+        {itens.length > 0 && (
+          <ul className="space-y-3">
+            {itensComMinimo.map((item, i) => (
+              <LinhaServico
+                key={item.chaveUi}
+                item={item}
+                indice={i}
+                focarQuantidade={item.chaveUi === ultimo}
+                aoMudar={(novo) => setItens((l) => l.map((x) => (x.chaveUi === item.chaveUi ? { ...x, ...novo } : x)))}
+                aoRemover={() => setItens((l) => l.filter((x) => x.chaveUi !== item.chaveUi))}
+                aoAcrescentarDeslocacao={acrescentarDeslocacao}
+              />
+            ))}
+          </ul>
+        )}
+        {erroCatalogo && <p className="text-sm text-destructive">{t("orc.editor.erroCatalogo")}</p>}
+        <ProcurarServico catalogo={catalogo} mostrarAtalhos={itens.length === 0} aoEscolher={(s) => acrescentar(itemDoServico(s))} aoLivre={(d) => acrescentar(itemLivre(d))} />
+        {temReferencias && (
+          <p className="rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid="aviso-referencia">
+            {t("orc.editor.avisoReferencia")}
+          </p>
+        )}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="sec-condicoes">
+        <h2 id="sec-condicoes" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("orc.editor.condicoes")}
+        </h2>
+        <div>
+          <p className="mb-1 text-sm font-medium">{t("orc.editor.iva")}</p>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("orc.editor.iva")}>
+            {REGIMES_IVA.map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={orc.iva_regime === r}
+                onClick={() => mudar({ iva_regime: r })}
+                className={`h-11 rounded-lg border text-sm font-semibold ${orc.iva_regime === r ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
+              >
+                {t(`orc.iva.${r}`)}
+              </button>
+            ))}
+          </div>
+          {MENCAO_IVA[orc.iva_regime] && <p className="mt-1 text-xs text-muted-foreground">{t("orc.editor.mencaoNoPdf", { mencao: MENCAO_IVA[orc.iva_regime]! })}</p>}
+        </div>
+
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">{t("orc.editor.validade")}</span>
+          <select className={campo} value={orc.validade_dias} onChange={(e) => mudar({ validade_dias: Number(e.target.value) })}>
+            {[...new Set([...VALIDADES, orc.validade_dias])].sort((a, b) => a - b).map((d) => (
+              <option key={d} value={d}>
+                {t("orc.editor.dias", { n: d })}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]" checked={orc.inclui_material} onChange={(e) => mudar({ inclui_material: e.target.checked })} />
+          <span>
+            <span className="block text-sm font-medium">{t("orc.editor.incluiMaterial")}</span>
+            <span className="block text-xs text-muted-foreground">{orc.inclui_material ? t("orc.editor.comMaterial") : t("orc.editor.semMaterial")}</span>
+          </span>
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">{t("orc.editor.observacoes")}</span>
+          <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-base" placeholder={t("orc.editor.observacoesPlaceholder")} value={orc.observacoes} onChange={(e) => mudar({ observacoes: e.target.value })} />
+        </label>
+      </section>
+
+      {erro && (
+        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+          {erro}
+        </p>
+      )}
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="text-xs text-muted-foreground">
+              {orc.iva_regime === "isento" ? t("orc.editor.totalIsento") : t("orc.editor.totalComIva", { taxa: totais.taxa, iva: formatarEuro(totais.iva) })}
+            </p>
+            <p className="truncate text-xl font-bold" data-testid="total">
+              {formatarEuro(totais.total)}
+            </p>
+          </div>
+          <button type="button" onClick={guardarEEnviar} disabled={aGuardar} className="h-12 shrink-0 rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-60">
+            {aGuardar ? t("orc.editor.aGuardar") : t("orc.editor.gerarEnviar")}
+          </button>
+        </div>
+      </div>
+
+      {guardado && (
+        <EnviarOrcamento
+          orcamento={guardado}
+          perfil={perfil}
+          aoEnviado={() => {
+            setGuardado(null);
+            mudar({ estado: guardado.estado === "rascunho" ? "enviado" : guardado.estado });
+          }}
+          aoFechar={() => setGuardado(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default Editor;

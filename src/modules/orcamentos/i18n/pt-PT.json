@@ -235,5 +235,124 @@
       "nota1": "Não inclui material.",
       "nota2": "Válido até 30 dias."
     }
+  },
+  "orc": {
+    "voltarLista": "Orçamentos",
+    "estado": {
+      "rascunho": "Rascunho",
+      "enviado": "Enviado",
+      "aprovado": "Aprovado",
+      "recusado": "Recusado"
+    },
+    "nivel": {
+      "minimo": "Mínimo",
+      "justo": "Justo",
+      "premium": "Premium"
+    },
+    "iva": {
+      "23": "IVA 23 %",
+      "6": "IVA 6 %",
+      "isento": "Isento"
+    },
+    "lista": {
+      "titulo": "Os seus orçamentos",
+      "perfil": "Perfil",
+      "novo": "Novo orçamento",
+      "perfilTitulo": "Ponha o seu nome no orçamento.",
+      "perfilTexto": "Complete o perfil (nome, NIF, contacto, logótipo) →",
+      "vazioTitulo": "Ainda não tem orçamentos",
+      "vazioTexto": "Toque em «Novo orçamento»: cliente, serviço, medida e preço. Fica pronto em menos de 1 minuto.",
+      "semNome": "Cliente sem nome",
+      "numeroData": "N.º {numero} · {data}",
+      "erro": "Não foi possível carregar os orçamentos. Verifique a ligação."
+    },
+    "procurar": {
+      "rotulo": "Procurar serviço",
+      "placeholder": "Procurar serviço (ex.: reboco, pintar paredes)",
+      "resultados": "Serviços encontrados",
+      "semPreco": "preço seu",
+      "livre": "+ Usar «{texto}» com o seu preço",
+      "atalhos": "Mais pedidos:"
+    },
+    "linha": {
+      "descricao": "Descrição do serviço",
+      "remover": "Remover serviço",
+      "quantidade": "Quantidade",
+      "quantidadePlaceholder": "Quantidade",
+      "unidade": "Unidade",
+      "precoRef": "Preço de referência por unidade",
+      "outroPreco": "Usar o meu preço",
+      "oSeuPreco": "O seu preço por {unidade} (sem IVA)",
+      "semReferencia": "Sem preço de referência fiável para este serviço. Escreva o seu.",
+      "falta": "Falta a quantidade ou o preço",
+      "abaixoMinimo": "Fica abaixo do mínimo habitual de deslocação ({valor}).",
+      "acrescentarDeslocacao": "+ Acrescentar deslocação"
+    },
+    "editor": {
+      "aCarregar": "A carregar…",
+      "erroCarregar": "Não foi possível abrir o orçamento. Verifique a ligação e tente de novo.",
+      "erroCatalogo": "Não foi possível carregar a tabela de serviços. Pode escrever serviços livres.",
+      "tituloNovo": "Novo orçamento",
+      "tituloNumero": "Orçamento n.º {numero}",
+      "estado": "Estado do orçamento",
+      "cliente": "Cliente",
+      "clienteNome": "Nome do cliente",
+      "clienteTelefone": "Telemóvel do cliente (para o WhatsApp)",
+      "clienteEmail": "Email do cliente",
+      "localObra": "Local da obra",
+      "maisCliente": "Email e local da obra",
+      "servicos": "Serviços",
+      "deslocacao": "Deslocação",
+      "avisoReferencia": "Os preços mínimo, justo e premium são referências de mão de obra em Portugal (sem IVA e sem material), recolhidas em novembro de 2026. São um ponto de partida: confirme sempre o seu preço.",
+      "condicoes": "Condições",
+      "iva": "IVA",
+      "mencaoNoPdf": "No PDF aparece: «{mencao}»",
+      "validade": "Validade do orçamento",
+      "dias": "{n} dias",
+      "incluiMaterial": "Inclui material",
+      "semMaterial": "O orçamento diz: «Preços de mão de obra. Não inclui material.»",
+      "comMaterial": "O orçamento diz: «Inclui material.»",
+      "observacoes": "Observações (opcional)",
+      "observacoesPlaceholder": "Ex.: pagamento 50 % no início e 50 % no fim.",
+      "semItens": "Acrescente pelo menos um serviço com quantidade e preço.",
+      "incompletos": "Há {n} serviço(s) sem quantidade ou preço. Complete ou remova.",
+      "erroGuardar": "Não foi possível guardar. Verifique a ligação e tente de novo.",
+      "totalComIva": "Total com IVA {taxa} % ({iva})",
+      "totalIsento": "Total (isento de IVA)",
+      "gerarEnviar": "Gerar PDF",
+      "aGuardar": "A guardar…"
+    },
+    "enviar": {
+      "titulo": "Orçamento n.º {numero} pronto",
+      "partilhar": "Enviar PDF (WhatsApp…)",
+      "whatsappTexto": "Abrir conversa do cliente no WhatsApp",
+      "whatsappDescarregar": "Descarregar PDF e abrir WhatsApp do cliente",
+      "descarregar": "Descarregar PDF",
+      "aPreparar": "A preparar o PDF…",
+      "semTelefone": "Sem telemóvel do cliente: descarregue o PDF e envie-o pela app que quiser.",
+      "fechar": "Fechar",
+      "erroPdf": "Não foi possível criar o PDF. Tente de novo.",
+      "partilhaFalhou": "A partilha não funcionou neste telemóvel. Descarregue o PDF e envie-o pelo WhatsApp."
+    },
+    "perfil": {
+      "titulo": "O seu perfil",
+      "intro": "Estes dados aparecem no topo de cada orçamento. Tudo é opcional.",
+      "nome": "Nome ou empresa",
+      "nif": "NIF",
+      "telefone": "Telemóvel",
+      "email": "Email de contacto",
+      "localidade": "Localidade",
+      "morada": "Morada (opcional)",
+      "logo": "Logótipo",
+      "escolherLogo": "Escolher imagem",
+      "trocarLogo": "Trocar imagem",
+      "aEnviar": "A enviar…",
+      "ivaPadrao": "IVA por omissão",
+      "validadePadrao": "Validade por omissão",
+      "guardar": "Guardar perfil",
+      "guardado": "Perfil guardado.",
+      "erro": "Não foi possível guardar o perfil. Verifique a ligação.",
+      "erroLogo": "Não foi possível enviar a imagem. Use JPG ou PNG até 5 MB."
+    }
   }
 }
