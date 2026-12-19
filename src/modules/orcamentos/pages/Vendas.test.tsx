@@ -58,6 +58,7 @@ describe("Vendas", () => {
     for (const [nome, href] of [["Privacidade", "/privacidade"], ["Termos", "/termos"], ["Reembolso", "/reembolso"]]) {
       expect(screen.getByRole("link", { name: nome }).getAttribute("href")).toBe(href);
     }
+    expect(screen.getByRole("link", { name: /apoio\.obracerta@gmail\.com/ }).getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
     expect(document.querySelector("video")).toBeNull();
     // Sem script de rastreio configurado não há aviso de cookies nem scripts de terceiros.
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -7,6 +7,8 @@ export const URL_COMPRA = "";
 export const PRECO = 14.9;
 // Dias de garantia (reembolso pedido na Hotmart). Usado na página de vendas.
 export const GARANTIA_DIAS = 30;
+// Contacto de apoio (rodapé, páginas legais).
+export const EMAIL_APOIO = "apoio.obracerta@gmail.com";
 // Páginas legais (rotas do módulo, dentro de /orcamentos).
 export const URL_PRIVACIDADE = "/privacidade";
 export const URL_TERMOS = "/termos";

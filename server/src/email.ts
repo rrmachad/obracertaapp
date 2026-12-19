@@ -1,5 +1,8 @@
 import type { EnviadorEmail } from "./compras/nucleo.js";
 
+/** Contacto de apoio: aparece nos emails e é o endereço de resposta. */
+export const EMAIL_APOIO = "apoio.obracerta@gmail.com";
+
 export function escapar(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -16,7 +19,8 @@ function moldura(titulo: string, corpo: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:24px;">
 <tr><td style="font-size:18px;font-weight:bold;color:#f97316;padding-bottom:12px;">Obra Certa</td></tr>
 ${corpo}
-<tr><td style="font-size:12px;color:#777777;padding-top:24px;">Se não pediu este email, pode ignorá-lo.</td></tr>
+<tr><td style="font-size:13px;color:#555555;padding-top:24px;">Dúvidas? Responda a este email ou escreva para <a href="mailto:${EMAIL_APOIO}" style="color:#f97316;">${EMAIL_APOIO}</a>.</td></tr>
+<tr><td style="font-size:12px;color:#777777;padding-top:12px;">Se não pediu este email, pode ignorá-lo.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -38,7 +42,7 @@ export function modeloBoasVindas(d: { nome?: string; codigo: string; link: strin
 ${blocoCodigo(d.codigo, d.link)}
 <tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um novo código.</td></tr>`,
   );
-  const texto = `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.\nCódigo: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}\nPara voltar a entrar: ${d.siteUrl}/orcamentos/entrar`;
+  const texto = `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.\nCódigo: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}\nPara voltar a entrar: ${d.siteUrl}/orcamentos/entrar\nDúvidas: ${EMAIL_APOIO}`;
   return { assunto, html, texto };
 }
 
@@ -50,7 +54,7 @@ export function modeloCodigo(d: { codigo: string; link: string }) {
 <tr><td style="font-size:15px;line-height:1.5;">Introduza este código nos Orçamentos por voz ou toque em <strong>Entrar</strong>.</td></tr>
 ${blocoCodigo(d.codigo, d.link)}`,
   );
-  const texto = `O seu código de acesso: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}`;
+  const texto = `O seu código de acesso: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}\nDúvidas: ${EMAIL_APOIO}`;
   return { assunto, html, texto };
 }
 
@@ -68,7 +72,7 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
     const r = await f("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${o.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: de, to: [para], subject: m.assunto, html: m.html, text: m.texto }),
+      body: JSON.stringify({ from: de, to: [para], subject: m.assunto, html: m.html, text: m.texto, reply_to: EMAIL_APOIO }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`Resend falhou (${r.status})`);

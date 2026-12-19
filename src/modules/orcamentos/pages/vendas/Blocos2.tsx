@@ -1,6 +1,6 @@
 import { t } from "../../i18n/t";
 import { Link } from "react-router-dom";
-import { GARANTIA_DIAS, URL_PRIVACIDADE, URL_REEMBOLSO, URL_TERMOS } from "../../lib/acesso";
+import { EMAIL_APOIO, GARANTIA_DIAS, URL_PRIVACIDADE, URL_REEMBOLSO, URL_TERMOS } from "../../lib/acesso";
 import { SCRIPT_RASTREIO } from "../../lib/rastreio";
 import { Cta } from "./Cta";
 import { IcoCadeado, IcoCheck, IcoMais, IcoX } from "./Icones";
@@ -260,6 +260,10 @@ export const Final = ({ preco }: { preco: string }) => (
       </div>
       <p className="mt-14 border-t border-white/15 pt-6 text-xs leading-relaxed text-white/70">
         {t("vendas.final.rodape")}
+        <br />
+        <a href={`mailto:${EMAIL_APOIO}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {t("vendas.final.apoio", { email: EMAIL_APOIO })}
+        </a>
       </p>
       <nav className="mt-2 flex flex-wrap justify-center gap-x-1 text-xs text-white/70" aria-label={t("vendas.final.privacidade")}>
         {[

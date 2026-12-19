@@ -176,6 +176,8 @@ test("email de boas-vindas escapa o nome e mostra o código", () => {
   assert.ok(m.html.includes("123456"));
   assert.ok(m.html.includes("x=1&amp;y=2"));
   assert.ok(m.html.includes("https://obracerta.pro/orcamentos/entrar"));
+  assert.ok(m.html.includes("mailto:apoio.obracerta@gmail.com"));
+  assert.ok(m.texto.includes("Dúvidas: apoio.obracerta@gmail.com"));
 });
 
 test("config: lista os nomes em falta sem imprimir valores", () => {

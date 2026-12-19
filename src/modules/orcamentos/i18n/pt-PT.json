@@ -181,7 +181,8 @@
       "privacidade": "Privacidade",
       "termos": "Termos",
       "reembolso": "Reembolso",
-      "cookies": "Cookies"
+      "cookies": "Cookies",
+      "apoio": "Apoio: {email}"
     },
     "barra": {
       "preco": "{preco} · IVA incl.",
@@ -393,7 +394,7 @@
   },
   "legal": {
     "voltar": "← Voltar",
-    "emPreparacao": "Texto em preparação. Se tiver alguma dúvida, escreva-nos pelo contacto indicado na sua compra na Hotmart.",
+    "emPreparacao": "Texto em preparação. Se tiver alguma dúvida, escreva-nos para {email}.",
     "privacidade": {
       "titulo": "Política de privacidade",
       "resumo": "Tratamos os dados mínimos para lhe dar acesso ao Obra Certa: o seu email, os dados que escreve nos orçamentos e o seu perfil. O áudio que grava para a voz é enviado para transcrição e não fica guardado."
@@ -405,7 +406,8 @@
     "reembolso": {
       "titulo": "Reembolso e garantia",
       "resumo": "Tem {dias} dias para pedir o reembolso na Hotmart. Devolvemos os {preco} na totalidade, sem perguntas."
-    }
+    },
+    "contacto": "Contacto de apoio:"
   },
   "cookies": {
     "texto": "Usamos cookies de marketing para medir os anúncios. Só os ativamos se aceitar.",

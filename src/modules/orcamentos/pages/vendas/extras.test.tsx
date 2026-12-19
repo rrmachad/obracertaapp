@@ -77,5 +77,6 @@ describe("páginas legais", () => {
     window.history.pushState({}, "", caminho);
     render(<App />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(titulo);
+    expect(screen.getByRole("link", { name: "apoio.obracerta@gmail.com" }).getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
   });
 });
