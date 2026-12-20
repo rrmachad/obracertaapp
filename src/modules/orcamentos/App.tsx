@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./layout/Layout";
 import ModuloRoute from "./ModuloRoute";
@@ -9,6 +10,15 @@ import Mensagens from "./pages/Mensagens";
 import NaoEncontrado from "./pages/NaoEncontrado";
 import Perfil from "./pages/Perfil";
 import Vendas from "./pages/Vendas";
+import { injetarRastreio, lerConsentimento } from "./lib/rastreio";
+
+// CashFlow em todas as páginas do módulo, mas só com consentimento já dado (o aviso aparece na página de vendas).
+const RastreioConsentido = () => {
+  useEffect(() => {
+    if (lerConsentimento() === "aceite") injetarRastreio();
+  }, []);
+  return null;
+};
 
 // Sem sessão: a raiz mostra a página de vendas; os outros ecrãs do produto pedem para entrar.
 const SemSessao = () => (useLocation().pathname === "/" ? <Vendas /> : <Navigate to="/entrar" replace />);
@@ -18,6 +28,7 @@ const SemSessao = () => (useLocation().pathname === "/" ? <Vendas /> : <Navigate
 // Os ecrãs do produto partilham uma só verificação de acesso (a rota-mãe não é desmontada ao navegar).
 const App = () => (
   <BrowserRouter basename="/orcamentos">
+    <RastreioConsentido />
     <Routes>
       <Route
         element={

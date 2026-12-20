@@ -13,9 +13,9 @@ export const EMAIL_APOIO = "apoio.obracerta@gmail.com";
 export const URL_PRIVACIDADE = "/privacidade";
 export const URL_TERMOS = "/termos";
 export const URL_REEMBOLSO = "/reembolso";
-// Mini VSL do hero: ficheiros servidos pelo VPS a partir de public/ (ex.: "/video/obra-certa-vsl-v004.mp4").
+// Mini VSL do hero: ficheiros servidos pelo VPS a partir de public/ (ex.: "/video/obra-certa-vsl-v005.mp4").
 // Vazio = mostra a demonstração animada do telemóvel no lugar do vídeo.
-export const VIDEO_HERO = { mp4: "/video/obra-certa-vsl-v004.mp4", poster: "/video/obra-certa-vsl-capa.jpg" };
+export const VIDEO_HERO = { mp4: "/video/obra-certa-vsl-v005.mp4", poster: "/video/obra-certa-vsl-capa.jpg" };
 
 /** Link de compra com a origem da visita atual (só UTM e sck). */
 export function linkCompra(): string {

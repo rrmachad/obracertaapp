@@ -6,7 +6,7 @@
  * Cole aqui o código da CashFlow tal como vem («Página hospedada fora», etapa 1.2), entre crases.
  * Pode ser um ou mais <script> (com src ou com código). Vazio = sem rastreio e sem aviso de cookies.
  */
-export const SCRIPT_RASTREIO = ``;
+export const SCRIPT_RASTREIO = `<script src="https://cashflow.mentoriaprocesso.com/t/p.js?w=3e6fe249-0587-4ea4-ab53-eed00ab731cb&o=13391f0c-9bd3-47fe-8ab2-42bbfc7d57a1" data-offer="13391f0c-9bd3-47fe-8ab2-42bbfc7d57a1" data-nowprocket data-no-minify="1" data-no-optimize="1" data-cfasync="false" async></script>`;
 
 const CHAVE = "oc_consentimento_marketing";
 export type Consentimento = "aceite" | "recusado" | null;

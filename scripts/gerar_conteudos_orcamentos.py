@@ -22,6 +22,15 @@ def seccoes_h2(texto: str) -> dict[str, str]:
     return {p.split("\n", 1)[0].strip(): p.split("\n", 1)[1] if "\n" in p else "" for p in partes[1:]}
 
 
+COOKIES_MARKETING = (
+    "O Obra Certa usa o armazenamento estritamente necessário para manter a sua sessão iniciada e a app a funcionar.\n\n"
+    "**Cookies de marketing (só com o seu consentimento):** se carregar em «Aceitar» no aviso de cookies, ativamos a CashFlow, "
+    "uma ferramenta de medição de anúncios, que regista a visita, a origem do clique (por exemplo, o anúncio de onde veio) e a compra, "
+    "e envia esses eventos à Meta pela API de Conversões, para medirmos os nossos anúncios. Se carregar em «Recusar», nada disto é carregado. "
+    "Pode mudar a sua escolha a qualquer momento no link «Cookies», no fundo da página de vendas."
+)
+
+
 def legais(caminho: Path) -> dict[str, str]:
     s = seccoes_h2(caminho.read_text(encoding="utf-8"))
     mapa = {"privacidade": "1 · Política de Privacidade", "termos": "2 · Termos e Condições", "reembolso": "3 · Política de Reembolso"}
@@ -40,6 +49,11 @@ def legais(caminho: Path) -> dict[str, str]:
         corpo = "\n".join(l for l in corpo.split("\n") if not (l.startswith("|") and "obracerta.pro/o/" in l))
         corpo = corpo.replace("**PDF e link do orçamento:**", "**PDF do orçamento:**")
         assert "obracerta.pro/o/" not in corpo, chave
+        # Secção 8 (cookies): a CashFlow passou a ser o rastreamento oficial (19/12), com consentimento.
+        if chave == "privacidade":
+            antigo = re.search(r"(### 8\. Cookies[^\n]*\n)(.+?)(?=\n### )", corpo, flags=re.S)
+            assert antigo, "secção 8 da privacidade"
+            corpo = corpo.replace(antigo.group(2), COOKIES_MARKETING)
         assert "Notas para o dono" not in corpo and not re.search(r"^## ", corpo, flags=re.M), chave
         saida[chave] = corpo
     return saida
