@@ -1,18 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { urlCompraComOrigem } from "../../lib/acesso";
-import { _reporRastreio, injetarRastreio, SCRIPT_RASTREIO } from "../../lib/rastreio";
+import { SCRIPT_RASTREIO } from "../../lib/rastreio";
 import App from "../../App";
-import AvisoCookies from "./AvisoCookies";
 import VideoHero from "./VideoHero";
-
-const SCRIPT = `<script>window.__cf = 1;</script><script src="https://exemplo.test/cf.js" async></script>`;
 
 afterEach(() => {
   localStorage.clear();
-  _reporRastreio();
-  document.head.querySelectorAll("script[data-rastreio]").forEach((s) => s.remove());
 });
 
 describe("urlCompraComOrigem", () => {
@@ -26,39 +22,28 @@ describe("urlCompraComOrigem", () => {
   });
 });
 
-describe("rastreio com consentimento", () => {
+describe("rastreio sempre ligado (CashFlow)", () => {
+  const html = readFileSync(resolve(process.cwd(), "orcamentos.html"), "utf8");
+  const head = html.slice(0, html.indexOf("</head>"));
+
   it("o código configurado é um só script da CashFlow, sem fbq nem pixel", () => {
-    expect((SCRIPT_RASTREIO.match(/<script\b/gi) ?? []).length).toBeLessThanOrEqual(1);
+    expect((SCRIPT_RASTREIO.match(/<script\b/gi) ?? []).length).toBe(1);
+    expect(SCRIPT_RASTREIO).toContain("https://cashflow.mentoriaprocesso.com/t/p.js");
     expect(SCRIPT_RASTREIO).not.toMatch(/fbq|connect\.facebook\.net|fbevents|<noscript/i);
   });
 
-  it("injeta os scripts no head uma só vez", () => {
-    expect(injetarRastreio(SCRIPT)).toBe(2);
-    expect(injetarRastreio(SCRIPT)).toBe(0);
-    const s = document.head.querySelectorAll("script[data-rastreio]");
-    expect(s).toHaveLength(2);
-    expect(s[1]!.getAttribute("src")).toBe("https://exemplo.test/cf.js");
+  it("orcamentos.html carrega a CashFlow no <head>, uma só vez, sem outro rastreamento", () => {
+    expect(head.split(SCRIPT_RASTREIO)).toHaveLength(2);
+    expect(html.split("cashflow.mentoriaprocesso.com")).toHaveLength(2);
+    expect(html).not.toMatch(/fbq\(|fbevents|googletagmanager|gtag\(|<noscript/i);
   });
 
-  it("recusar não carrega nada; aceitar carrega e fica lembrado", () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <AvisoCookies codigo={SCRIPT} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Recusar" }));
-    expect(document.head.querySelector("script[data-rastreio]")).toBeNull();
+  it("não há aviso de cookies nem escolha que desligue o script", async () => {
+    window.history.pushState({}, "", "/orcamentos");
+    render(<App />);
+    expect(await screen.findByTestId("aviso-medicao")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    unmount();
-    localStorage.clear();
-    render(
-      <MemoryRouter>
-        <AvisoCookies codigo={SCRIPT} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Aceitar" }));
-    expect(document.head.querySelectorAll("script[data-rastreio]")).toHaveLength(2);
-    expect(localStorage.getItem("oc_consentimento_marketing")).toBe("aceite");
+    expect(screen.queryByRole("button", { name: /Aceitar|Recusar|^Cookies$/ })).toBeNull();
   });
 });
 
@@ -87,5 +72,17 @@ describe("páginas legais", () => {
     expect(document.body.textContent).not.toContain("em preparação");
     expect(document.body.textContent).not.toContain("Notas para o dono");
     expect(screen.getAllByRole("link", { name: "apoio.obracerta@gmail.com" })[0].getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
+  });
+
+  it("a privacidade fala da CashFlow e da Meta (secções 4, 5 e 8), sem consentimento prévio", async () => {
+    window.history.pushState({}, "", "/orcamentos/privacidade");
+    render(<App />);
+    await screen.findByRole("heading", { level: 1 });
+    const txt = document.body.textContent ?? "";
+    expect(txt).toContain("Meta Platforms Ireland Limited");
+    expect(txt).toContain("API de Conversões");
+    expect(screen.getAllByRole("cell", { name: "CashFlow" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Política de Privacidade da Meta" }).getAttribute("href")).toBe("https://www.facebook.com/privacy/policy/");
+    expect(txt).not.toMatch(/só com o seu consentimento|carregar em «Aceitar»/);
   });
 });

@@ -1,13 +1,13 @@
 import { Fragment, type ReactNode } from "react";
 
 // Mini-markdown seguro para os textos legais: só gera elementos React (nunca HTML cru).
-// Suporta ###, parágrafos, listas «-» e «1.», tabelas, **negrito**, *itálico*, `código` e ---.
+// Suporta ###, parágrafos, listas «-» e «1.», tabelas, **negrito**, *itálico*, `código`, [links](https://…) e ---.
 
 const EMAIL = /([\w.+-]+@[\w-]+\.[\w.]+)/;
 
 function emLinha(texto: string, chave: string): ReactNode[] {
   const partes: ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+  const re = /(\[[^\]]+\]\(https:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
   let ultimo = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -27,7 +27,14 @@ function emLinha(texto: string, chave: string): ReactNode[] {
     if (m.index > ultimo) simples(texto.slice(ultimo, m.index));
     const tok = m[0];
     const k = `${chave}-${i++}`;
-    if (tok.startsWith("**")) partes.push(<strong key={k}>{emLinha(tok.slice(2, -2), k)}</strong>);
+    const link = tok.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    if (link)
+      partes.push(
+        <a key={k} href={link[2]} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          {link[1]}
+        </a>,
+      );
+    else if (tok.startsWith("**")) partes.push(<strong key={k}>{emLinha(tok.slice(2, -2), k)}</strong>);
     else if (tok.startsWith("`")) partes.push(<code key={k} className="rounded bg-[#efe9df] px-1 text-[0.92em]">{tok.slice(1, -1)}</code>);
     else partes.push(<em key={k}>{emLinha(tok.slice(1, -1), k)}</em>);
     ultimo = m.index + tok.length;

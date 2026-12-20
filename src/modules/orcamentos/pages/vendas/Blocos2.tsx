@@ -1,7 +1,6 @@
 import { t } from "../../i18n/t";
 import { Link } from "react-router-dom";
 import { EMAIL_APOIO, GARANTIA_DIAS, URL_PRIVACIDADE, URL_REEMBOLSO, URL_TERMOS } from "../../lib/acesso";
-import { SCRIPT_RASTREIO } from "../../lib/rastreio";
 import { Cta } from "./Cta";
 import { IcoCadeado, IcoCheck, IcoMais, IcoX } from "./Icones";
 
@@ -275,12 +274,13 @@ export const Final = ({ preco }: { preco: string }) => (
             {t(chave)}
           </Link>
         ))}
-        {SCRIPT_RASTREIO.trim() && (
-          <button type="button" onClick={() => window.dispatchEvent(new Event("oc:cookies"))} className="inline-flex min-h-11 items-center px-2 underline underline-offset-2">
-            {t("vendas.final.cookies")}
-          </button>
-        )}
       </nav>
+      <p className="mx-auto max-w-sm text-[11px] leading-snug text-white/55" data-testid="aviso-medicao">
+        {t("vendas.final.cookies")}{" "}
+        <Link to={URL_PRIVACIDADE} className="underline underline-offset-2">
+          {t("vendas.final.cookiesLink")}
+        </Link>
+      </p>
     </div>
   </section>
 );

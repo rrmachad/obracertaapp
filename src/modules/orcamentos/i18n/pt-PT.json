@@ -181,7 +181,8 @@
       "privacidade": "Privacidade",
       "termos": "Termos",
       "reembolso": "Reembolso",
-      "cookies": "Cookies",
+      "cookies": "Esta página usa cookies da CashFlow para medir visitas, a origem do clique e compras.",
+      "cookiesLink": "Política de Privacidade",
       "apoio": "Apoio: {email}"
     },
     "barra": {
@@ -424,11 +425,5 @@
     "privacidade": { "titulo": "Política de Privacidade" },
     "termos": { "titulo": "Termos e Condições" },
     "reembolso": { "titulo": "Política de Reembolso" }
-  },
-  "cookies": {
-    "texto": "Usamos cookies de marketing para medir os anúncios. Só os ativamos se aceitar.",
-    "aceitar": "Aceitar",
-    "recusar": "Recusar",
-    "politica": "Saber mais"
   }
 }

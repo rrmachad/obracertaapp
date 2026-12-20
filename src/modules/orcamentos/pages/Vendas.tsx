@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { t } from "../i18n/t";
 import { PRECO } from "../lib/acesso";
 import { formatarEuro } from "../lib/moeda";
-import AvisoCookies from "./vendas/AvisoCookies";
 import BarraFixa from "./vendas/BarraFixa";
 import {
   AntesDepois,
@@ -48,7 +47,6 @@ const Vendas = () => {
         <Final preco={preco} />
       </main>
       <BarraFixa preco={preco} />
-      <AvisoCookies />
     </div>
   );
 };

@@ -75,9 +75,9 @@ describe("Vendas", () => {
     const video = screen.getByTestId("video-hero");
     expect(video.getAttribute("src")).toBe("/video/obra-certa-vsl-v005.mp4");
     expect(video.getAttribute("poster")).toBe("/video/obra-certa-vsl-capa.jpg");
-    // Com a CashFlow configurada: aviso de cookies logo à entrada e nada de terceiros antes de aceitar.
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(document.head.querySelector("script[data-rastreio]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Cookies" })).toBeTruthy();
+    // A CashFlow carrega sempre (no <head> de orcamentos.html): sem aviso que tape a página, só uma linha no rodapé.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("aviso-medicao").textContent).toContain("CashFlow");
+    expect(screen.getByRole("link", { name: "Política de Privacidade" }).getAttribute("href")).toBe("/privacidade");
   });
 });

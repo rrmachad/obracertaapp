@@ -22,12 +22,29 @@ def seccoes_h2(texto: str) -> dict[str, str]:
     return {p.split("\n", 1)[0].strip(): p.split("\n", 1)[1] if "\n" in p else "" for p in partes[1:]}
 
 
+# Decisão do dono (20/12/2026): a CashFlow carrega sempre, sem aviso de consentimento.
 COOKIES_MARKETING = (
     "O Obra Certa usa o armazenamento estritamente necessário para manter a sua sessão iniciada e a app a funcionar.\n\n"
-    "**Cookies de marketing (só com o seu consentimento):** se carregar em «Aceitar» no aviso de cookies, ativamos a CashFlow, "
-    "uma ferramenta de medição de anúncios, que regista a visita, a origem do clique (por exemplo, o anúncio de onde veio) e a compra, "
-    "e envia esses eventos à Meta pela API de Conversões, para medirmos os nossos anúncios. Se carregar em «Recusar», nada disto é carregado. "
-    "Pode mudar a sua escolha a qualquer momento no link «Cookies», no fundo da página de vendas."
+    "**Medição de visitas e compras (CashFlow e Meta):** as páginas do Obra Certa em obracerta.pro/orcamentos usam a CashFlow, "
+    "uma ferramenta de medição de anúncios que, com cookies e identificadores guardados no navegador, regista a visita, "
+    "a origem do clique (por exemplo, o anúncio de onde veio) e a compra, e envia esses eventos à Meta (Meta Platforms Ireland Limited) "
+    "pela API de Conversões, para medirmos os nossos anúncios. Pode apagar ou bloquear estes cookies nas definições do seu navegador "
+    "e pode opor-se a esta medição escrevendo para **apoio.obracerta@gmail.com**. "
+    "Sobre o que a Meta faz com estes dados: [Política de Privacidade da Meta](https://www.facebook.com/privacy/policy/)."
+)
+
+LINHAS_SUBCONTRATANTES = (
+    "| CashFlow | Medição de visitas, origem do clique e compras nas páginas de vendas, e envio desses eventos à Meta | Conforme a política de privacidade da CashFlow |\n"
+    "| Meta Platforms Ireland Limited | Recebe os eventos de visita e compra pela API de Conversões, para medir os anúncios | Irlanda (UE), com transferências para os Estados Unidos |"
+)
+
+TRANSFERENCIAS = (
+    "Alguns fornecedores tratam dados fora do Espaço Económico Europeu (Brasil, Estados Unidos e Singapura). "
+    "A Meta Platforms Ireland Limited pode transferir os eventos que recebe para a Meta Platforms, Inc., nos Estados Unidos, "
+    "e a CashFlow trata os dados conforme a política de privacidade dela. "
+    "Nesses casos, a transferência apoia-se numa decisão de adequação da Comissão Europeia, quando existe (por exemplo, o Quadro de Privacidade "
+    "de Dados UE-EUA, para empresas certificadas), ou nas cláusulas contratuais-tipo aprovadas pela Comissão, conforme o fornecedor. "
+    "Pode pedir-nos uma cópia dessas garantias."
 )
 
 
@@ -54,6 +71,17 @@ def legais(caminho: Path) -> dict[str, str]:
             antigo = re.search(r"(### 8\. Cookies[^\n]*\n)(.+?)(?=\n### )", corpo, flags=re.S)
             assert antigo, "secção 8 da privacidade"
             corpo = corpo.replace(antigo.group(2), COOKIES_MARKETING)
+            # Secção 4: CashFlow e Meta como fornecedores (a acrescentar ao fim da tabela, se o cofre ainda não as tiver).
+            if "| CashFlow |" not in corpo:
+                tabela = re.search(r"(### 4\. [^\n]*\n(?:.*\n)*?)((?:\|[^\n]*\n?)+)", corpo)
+                assert tabela, "tabela da secção 4"
+                corpo = corpo.replace(tabela.group(2), tabela.group(2).rstrip("\n") + "\n" + LINHAS_SUBCONTRATANTES + "\n", 1)
+            # Secção 5: transferências, com a Meta e a CashFlow.
+            s5 = re.search(r"(### 5\. [^\n]*\n)(.+?)(?=\n### )", corpo, flags=re.S)
+            assert s5, "secção 5 da privacidade"
+            corpo = corpo.replace(s5.group(2), TRANSFERENCIAS)
+            corpo = corpo.replace("*Última atualização: 19 de dezembro de 2026*", "*Última atualização: 20 de dezembro de 2026*")
+            assert corpo.count("| CashFlow |") == 1 and "Meta Platforms Ireland" in corpo
         assert "Notas para o dono" not in corpo and not re.search(r"^## ", corpo, flags=re.M), chave
         saida[chave] = corpo
     return saida
