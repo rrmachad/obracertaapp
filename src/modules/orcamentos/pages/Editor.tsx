@@ -4,6 +4,7 @@ import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
 import PerguntaIva from "../components/PerguntaIva";
+import PosAprovacao from "../components/PosAprovacao";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
 import { calcularTotais, lerNumero, materialParaIva, mencaoIva, REGIMES_IVA, type RegimeIva } from "../lib/calculo";
@@ -19,6 +20,7 @@ import {
   itensValidos,
   mudarEstado,
   nomeDaConta,
+  novaAdenda,
   novoOrcamento,
   obterOrcamento,
   obterPerfil,
@@ -55,6 +57,8 @@ const Editor = () => {
   // /o/novo?de=<id>: novo orçamento a partir de outro (Duplicar).
   const [pesquisa] = useSearchParams();
   const de = id ? null : pesquisa.get("de");
+  // /o/novo?adenda=<id>: trabalho a mais, ligado ao orçamento original.
+  const adenda = id || de ? null : pesquisa.get("adenda");
   const [confirmarApagar, setConfirmarApagar] = useState(false);
   const [aApagar, setAApagar] = useState(false);
   const acabadoDeGravar = useRef<string | null>(null);
@@ -83,14 +87,20 @@ const Editor = () => {
     (async () => {
       try {
         const p = await obterPerfil();
-        const o = id ? await obterOrcamento(id) : de ? copiaDoOrcamento(await obterOrcamento(de)) : novoOrcamento(p);
+        const o = id
+          ? await obterOrcamento(id)
+          : de
+            ? copiaDoOrcamento(await obterOrcamento(de))
+            : adenda
+              ? novaAdenda(await obterOrcamento(adenda))
+              : novoOrcamento(p);
         if (!ativo) return;
         setPerfil(p);
         setOrc(o);
         setItens(o.itens.map(comChave));
         setMaisCliente(!!(o.cliente_email || o.local_obra));
         // Quem nunca escolheu (ficou no 23% por omissão) responde uma vez, no primeiro orçamento novo.
-        if (!id && !de && p.iva_regime_padrao === "23" && !ivaJaPerguntado()) setPerguntarIva(true);
+        if (!id && !de && !adenda && p.iva_regime_padrao === "23" && !ivaJaPerguntado()) setPerguntarIva(true);
       } catch {
         if (ativo) setErro(t("orc.editor.erroCarregar"));
       }
@@ -98,7 +108,7 @@ const Editor = () => {
     return () => {
       ativo = false;
     };
-  }, [id, de]);
+  }, [id, de, adenda]);
 
   // Completa o mínimo de deslocação nas linhas já gravadas (vem do catálogo).
   const porId = useMemo(() => new Map(catalogo.map((s) => [s.id, s])), [catalogo]);
@@ -123,7 +133,9 @@ const Editor = () => {
     setErro("");
   };
 
-  const acrescentarVarios = (novos: Item[]) => {
+  const acrescentarVarios = (novos: Item[], cliente_nome?: string) => {
+    if (cliente_nome) mudar({ cliente_nome });
+    if (!novos.length) return;
     const comUi = novos.map(comChave);
     setItens((l) => [...l, ...comUi]);
     // Foca a primeira linha sem quantidade (ou a última) para completar logo.
@@ -252,7 +264,34 @@ const Editor = () => {
         )}
       </div>
 
-      <h1 className="text-2xl font-bold">{orc.numero ? t("orc.editor.tituloNumero", { numero: orc.numero }) : de ? t("orc.editor.tituloCopia") : t("orc.editor.tituloNovo")}</h1>
+      <h1 className="text-2xl font-bold">
+        {orc.adenda_de
+          ? orc.numero
+            ? t("orc.adenda.tituloNumero", { numero: orc.numero })
+            : t("orc.adenda.tituloNova")
+          : orc.numero
+            ? t("orc.editor.tituloNumero", { numero: orc.numero })
+            : de
+              ? t("orc.editor.tituloCopia")
+              : t("orc.editor.tituloNovo")}
+      </h1>
+      {orc.adenda_de && (
+        <p className="-mt-4 text-sm text-muted-foreground" data-testid="adenda-de">
+          {orc.adenda_numero ? (
+            <>
+              {t("orc.adenda.ao")}{" "}
+              <Link to={`/o/${orc.adenda_de}`} className="font-semibold text-primary">
+                {t("orc.adenda.original", { numero: orc.adenda_numero })}
+              </Link>
+              . {t("orc.adenda.explica")}
+            </>
+          ) : (
+            t("orc.adenda.explica")
+          )}
+        </p>
+      )}
+
+      {orc.id && orc.estado === "aprovado" && <PosAprovacao orcamento={orc} perfil={perfil} total={totais.total} />}
 
       <section className="space-y-2" aria-labelledby="sec-cliente">
         <h2 id="sec-cliente" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -293,7 +332,7 @@ const Editor = () => {
           </ul>
         )}
         {erroCatalogo && <p className="text-sm text-destructive">{t("orc.editor.erroCatalogo")}</p>}
-        <FalarServicos catalogo={catalogo} aoAcrescentar={acrescentarVarios} />
+        <FalarServicos catalogo={catalogo} clienteAtual={orc.cliente_nome} aoAcrescentar={acrescentarVarios} />
         <ProcurarServico catalogo={catalogo} mostrarAtalhos={itens.length === 0} aoEscolher={(s) => acrescentar(itemDoServico(s))} aoLivre={(d) => acrescentar(itemLivre(d))} />
         {temReferencias && (
           <p className="rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid="aviso-referencia">

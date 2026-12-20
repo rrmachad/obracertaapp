@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n/t";
 import type { Item, Servico } from "../lib/dados";
-import { FalhaVoz, interpretarAudio, itemDoFalado, tipoDeGravacao, vozDisponivel, type RespostaVoz } from "../lib/voz";
+import { formatarEuro } from "../lib/moeda";
+import { FalhaVoz, interpretarAudio, itemDoFalado, precoDito, tipoDeGravacao, vozDisponivel, type RespostaVoz } from "../lib/voz";
 
 const MAX_SEGUNDOS = 60;
 
-type Estado = { fase: "parado" } | { fase: "a_ouvir"; segundos: number } | { fase: "a_perceber" } | { fase: "rever"; resposta: RespostaVoz; escolhidos: boolean[] } | { fase: "erro"; mensagem: string };
+type Estado =
+  | { fase: "parado" }
+  | { fase: "a_ouvir"; segundos: number }
+  | { fase: "a_perceber" }
+  | { fase: "rever"; resposta: RespostaVoz; escolhidos: boolean[]; usarCliente: boolean }
+  | { fase: "erro"; mensagem: string };
 
 interface Props {
   catalogo: Servico[];
-  aoAcrescentar: (itens: Item[]) => void;
+  /** Nome do cliente já escrito: se houver, o nome dito não o substitui sem o profissional escolher. */
+  clienteAtual?: string;
+  aoAcrescentar: (itens: Item[], cliente_nome?: string) => void;
 }
 
-const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
+const FalarServicos = ({ catalogo, clienteAtual = "", aoAcrescentar }: Props) => {
   const [ativa, setAtiva] = useState(false);
   const [estado, setEstado] = useState<Estado>({ fase: "parado" });
   const gravador = useRef<MediaRecorder | null>(null);
@@ -82,7 +90,7 @@ const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
         setEstado({ fase: "erro", mensagem: resposta.texto ? t("orc.voz.erro.nada", { texto: resposta.texto }) : t("orc.voz.erro.silencio") });
         return;
       }
-      setEstado({ fase: "rever", resposta, escolhidos: resposta.itens.map(() => true) });
+      setEstado({ fase: "rever", resposta, escolhidos: resposta.itens.map(() => true), usarCliente: !!resposta.cliente_nome && !clienteAtual.trim() });
     } catch (e) {
       const codigo = e instanceof FalhaVoz ? e.codigo : "falhou";
       setEstado({ fase: "erro", mensagem: t(`orc.voz.erro.${codigo}`) });
@@ -92,7 +100,8 @@ const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
   function confirmar() {
     if (estado.fase !== "rever") return;
     const novos = estado.resposta.itens.filter((_, i) => estado.escolhidos[i]).map((f) => itemDoFalado(f, catalogo, estado.resposta.texto));
-    if (novos.length) aoAcrescentar(novos);
+    const cliente = estado.usarCliente && estado.resposta.cliente_nome ? estado.resposta.cliente_nome : undefined;
+    if (novos.length || cliente) aoAcrescentar(novos, cliente);
     setEstado({ fase: "parado" });
   }
 
@@ -124,6 +133,20 @@ const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
         <p className="text-sm text-muted-foreground">
           {t("orc.voz.ouvi")} <span className="italic text-foreground">«{estado.resposta.texto}»</span>
         </p>
+        {estado.resposta.cliente_nome && (
+          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-border p-3" data-testid="voz-cliente">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-[hsl(var(--primary))]"
+              checked={estado.usarCliente}
+              onChange={(e) => setEstado({ ...estado, usarCliente: e.target.checked })}
+            />
+            <span className="flex-1">
+              <span className="block text-sm text-muted-foreground">{t(clienteAtual.trim() ? "orc.voz.trocarCliente" : "orc.voz.cliente")}</span>
+              <span className="block font-medium">{estado.resposta.cliente_nome}</span>
+            </span>
+          </label>
+        )}
         <ul className="space-y-2">
           {estado.resposta.itens.map((f, i) => (
             <li key={i}>
@@ -137,8 +160,9 @@ const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
                 <span className="flex-1">
                   <span className="block font-medium">{f.descricao}</span>
                   <span className="block text-sm text-muted-foreground">
-                    {f.quantidade !== null ? `${f.quantidade.toLocaleString("pt-PT")} ${f.unidade}` : t("orc.voz.semQuantidade")}
-                    {!f.chave && ` · ${t("orc.voz.foraTabela")}`}
+                    {f.quantidade !== null ? `${f.quantidade.toLocaleString("pt-PT")} ${f.unidade}` : precoDito(f, formatarEuro) && f.preco_total ? t("orc.voz.verba") : t("orc.voz.semQuantidade")}
+                    {precoDito(f, formatarEuro) && ` · ${t("orc.voz.aPreco", { preco: precoDito(f, formatarEuro)! })}`}
+                    {!f.chave && !precoDito(f, formatarEuro) && ` · ${t("orc.voz.foraTabela")}`}
                   </span>
                 </span>
               </label>
@@ -149,8 +173,8 @@ const FalarServicos = ({ catalogo, aoAcrescentar }: Props) => {
           <button type="button" onClick={() => setEstado({ fase: "parado" })} className="h-12 rounded-lg border border-border font-semibold">
             {t("orc.voz.cancelar")}
           </button>
-          <button type="button" onClick={confirmar} disabled={n === 0} className="h-12 rounded-lg bg-primary font-semibold text-primary-foreground disabled:opacity-50">
-            {t("orc.voz.acrescentar", { n })}
+          <button type="button" onClick={confirmar} disabled={n === 0 && !estado.usarCliente} className="h-12 rounded-lg bg-primary font-semibold text-primary-foreground disabled:opacity-50">
+            {n === 0 && estado.usarCliente ? t("orc.voz.soCliente") : t("orc.voz.acrescentar", { n })}
           </button>
         </div>
       </div>

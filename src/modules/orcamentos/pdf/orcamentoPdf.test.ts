@@ -63,4 +63,29 @@ describe("desenhar", () => {
     expect(bruto).toContain("53.");
     expect(bruto).toContain("inclui material");
   });
+
+  it("mostra o bloco Pagamento com sinal, MB WAY e IBAN", () => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    desenhar(doc, orc(2), { ...perfil, sinal_percentagem: 30, pagamento_mbway: "912345678", pagamento_iban: "PT50000201231234567890154" });
+    const bruto = doc.output();
+    expect(bruto).toContain("Pagamento");
+    expect(bruto).toContain("Sinal de adjudica");
+    expect(bruto).toContain("MB WAY: 912 345 678");
+    expect(bruto).toContain("PT50 0002 0123 1234 5678 9015 4");
+  });
+
+  it("sem dados de pagamento não há bloco", () => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    desenhar(doc, orc(2), perfil);
+    expect(doc.output()).not.toContain("MB WAY");
+  });
+
+  it("adenda: título ADENDA e referência ao orçamento original", () => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    desenhar(doc, { ...orc(2), adenda_de: "abc", adenda_numero: 12 }, perfil);
+    const bruto = doc.output();
+    expect(bruto).toContain("ADENDA");
+    expect(bruto).toMatch(/Ao or.{1,30} 12\)/);
+    expect(bruto).toContain("Trabalhos a mais");
+  });
 });

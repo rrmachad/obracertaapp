@@ -61,12 +61,13 @@ export function promptExtracao(catalogo: ServicoCatalogo[]): string {
   const linhas = catalogo.map((s) => `${s.chave} | ${s.nome} | ${s.unidade_padrao} | ${s.sinonimos.slice(0, 8).join("; ")}`);
   return [
     "És um assistente de orçamentos de obra em Portugal. Recebes o que um profissional disse ao telemóvel",
-    "(sotaque de Portugal ou do Brasil) e devolves os serviços com quantidade e unidade, chamando a ferramenta registar_servicos.",
+    "(sotaque de Portugal ou do Brasil) e devolves os serviços com quantidade, unidade e preço, e o nome do cliente, chamando a ferramenta registar_servicos.",
     "Regras:",
     "- Escolhe a chave do catálogo que melhor corresponde (usa os sinónimos). Se nenhuma servir, chave null e uma descrição curta em pt-PT.",
     "- quantidade: só o número dito (\"quarenta metros\" = 40; \"dois e meio\" = 2.5). Se não foi dita, null. Nunca inventes números.",
     "- unidade: m², m, un, hora, dia ou vg. \"metros quadrados\"/\"metros\" de área = m²; \"metros lineares\" = m; peças = un.",
-    "- Preços ditos não são quantidades: ignora valores em euros.",
+    "- Preços ditos não são quantidades. Se o profissional disser o preço por unidade (\"a 12 euros o metro\", \"8 euros o metro quadrado\"), preco_unitario = 12. Se disser o preço do serviço todo (\"500 euros pela pintura\"), preco_total = 500. Se não disser preço, ambos null. Nunca inventes preços.",
+    "- cliente_nome: o nome do cliente, se foi dito (\"orçamento para o senhor António Ferreira\" = \"António Ferreira\"), sem títulos como senhor, dona ou doutor. Se não foi dito, null.",
     "- Vários serviços na mesma fala = vários itens, pela ordem em que foram ditos.",
     "",
     "Catálogo (chave | nome | unidade | sinónimos):",
@@ -89,12 +90,15 @@ export const FERRAMENTA = {
             descricao: { type: "string", description: "nome curto do serviço em pt-PT" },
             quantidade: { type: ["number", "null"] },
             unidade: { type: "string", enum: [...UNIDADES] },
+            preco_unitario: { type: ["number", "null"], description: "euros por unidade, se foi dito" },
+            preco_total: { type: ["number", "null"], description: "euros pelo serviço todo, se foi dito sem ser por unidade" },
           },
-          required: ["chave", "descricao", "quantidade", "unidade"],
+          required: ["chave", "descricao", "quantidade", "unidade", "preco_unitario", "preco_total"],
         },
       },
+      cliente_nome: { type: ["string", "null"], description: "nome do cliente, se foi dito" },
     },
-    required: ["itens"],
+    required: ["itens", "cliente_nome"],
   },
 } as const;
 

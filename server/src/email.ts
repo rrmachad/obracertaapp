@@ -32,6 +32,30 @@ function blocoCodigo(codigo: string, link: string): string {
 <a href="${escapar(link)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Entrar</a></td></tr>`;
 }
 
+/** Primeiros passos e «ecrã principal»: vão no email de boas-vindas, depois do código. */
+const PASSOS = [
+  "Toque em <strong>Novo orçamento</strong>.",
+  "Toque em <strong>Falar o trabalho</strong> e diga, por exemplo: «pintar 40 metros de parede a 8 euros o metro, para o senhor António».",
+  "Confira os preços e toque em <strong>Gerar PDF</strong>: o orçamento segue para o WhatsApp do cliente.",
+];
+const PASSOS_TEXTO = [
+  "Toque em «Novo orçamento».",
+  "Toque em «Falar o trabalho» e diga, por exemplo: «pintar 40 metros de parede a 8 euros o metro, para o senhor António».",
+  "Confira os preços e toque em «Gerar PDF»: o orçamento segue para o WhatsApp do cliente.",
+];
+const ECRA_IPHONE = "No iPhone (Safari): toque no botão Partilhar (o quadrado com a seta para cima) e depois em «Adicionar ao ecrã principal».";
+const ECRA_ANDROID = "No Android (Chrome): toque nos três pontos ⋮ no canto e depois em «Adicionar ao ecrã principal» ou «Instalar app».";
+
+function blocoComoUsar(siteUrl: string): string {
+  const app = `${siteUrl}/orcamentos/`;
+  return `<tr><td style="font-size:16px;font-weight:bold;padding-top:8px;">O primeiro orçamento em 3 passos</td></tr>
+<tr><td style="font-size:14px;line-height:1.5;"><ol style="margin:8px 0 0;padding-left:20px;">${PASSOS.map((p) => `<li style="margin-bottom:6px;">${p}</li>`).join("")}</ol></td></tr>
+<tr><td style="font-size:16px;font-weight:bold;padding-top:16px;">Ponha a app no ecrã principal</td></tr>
+<tr><td style="font-size:14px;line-height:1.5;">Abra <a href="${escapar(app)}" style="color:#f97316;">${escapar(app)}</a> no telemóvel e:
+<ul style="margin:8px 0 0;padding-left:20px;"><li style="margin-bottom:6px;">${escapar(ECRA_IPHONE)}</li><li>${escapar(ECRA_ANDROID)}</li></ul>
+Fica com um ícone como as outras apps, sem instalar nada da loja.</td></tr>`;
+}
+
 export function modeloBoasVindas(d: { nome?: string; codigo: string; link: string; siteUrl: string }) {
   const saudacao = d.nome ? `Olá, ${escapar(d.nome)}!` : "Olá!";
   const assunto = "O seu acesso aos Orçamentos por voz está pronto";
@@ -40,9 +64,24 @@ export function modeloBoasVindas(d: { nome?: string; codigo: string; link: strin
     `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Toque em <strong>Entrar</strong> ou introduza o código abaixo.</td></tr>
 ${blocoCodigo(d.codigo, d.link)}
-<tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um novo código.</td></tr>`,
+<tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um novo código.</td></tr>
+${blocoComoUsar(d.siteUrl)}`,
   );
-  const texto = `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.\nCódigo: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}\nPara voltar a entrar: ${d.siteUrl}/orcamentos/entrar\nDúvidas: ${EMAIL_APOIO}`;
+  const texto = [
+    `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.`,
+    `Código: ${d.codigo} (válido durante 1 hora)`,
+    `Entrar: ${d.link}`,
+    `Para voltar a entrar: ${d.siteUrl}/orcamentos/entrar`,
+    "",
+    "O primeiro orçamento em 3 passos:",
+    ...PASSOS_TEXTO.map((p, i) => `${i + 1}. ${p}`),
+    "",
+    `Ponha a app no ecrã principal (abra ${d.siteUrl}/orcamentos/ no telemóvel):`,
+    `- ${ECRA_IPHONE}`,
+    `- ${ECRA_ANDROID}`,
+    "",
+    `Dúvidas: ${EMAIL_APOIO}`,
+  ].join("\n");
   return { assunto, html, texto };
 }
 

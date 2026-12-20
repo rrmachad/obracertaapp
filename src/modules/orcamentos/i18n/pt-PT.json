@@ -264,9 +264,18 @@
     "perguntaIva": {
       "titulo": "Que IVA cobra normalmente?",
       "texto": "Fica como escolha habitual nos próximos orçamentos. Pode mudar em cada orçamento e no Perfil.",
-      "23": { "titulo": "IVA 23 %", "texto": "Regime normal: cobra IVA nas faturas." },
-      "6": { "titulo": "IVA 6 %", "texto": "Reabilitação de habitação (verba 2.27). Material acima de 20 % paga 23 %." },
-      "isento": { "titulo": "Isento (art. 53.º)", "texto": "Regime de isenção: não cobra IVA nas faturas." },
+      "23": {
+        "titulo": "IVA 23 %",
+        "texto": "Regime normal: cobra IVA nas faturas."
+      },
+      "6": {
+        "titulo": "IVA 6 %",
+        "texto": "Reabilitação de habitação (verba 2.27). Material acima de 20 % paga 23 %."
+      },
+      "isento": {
+        "titulo": "Isento (art. 53.º)",
+        "texto": "Regime de isenção: não cobra IVA nas faturas."
+      },
       "rodape": "Na dúvida, confirme com o seu contabilista."
     },
     "fonte": {
@@ -435,7 +444,19 @@
       "guardar": "Guardar perfil",
       "guardado": "Perfil guardado.",
       "erro": "Não foi possível guardar o perfil. Verifique a ligação.",
-      "erroLogo": "Não foi possível enviar a imagem. Use JPG ou PNG até 5 MB."
+      "erroLogo": "Não foi possível enviar a imagem. Use JPG ou PNG até 5 MB.",
+      "pagamento": {
+        "titulo": "Pagamento",
+        "intro": "Aparece no PDF e na mensagem para pedir o sinal quando o cliente aprova. Tudo opcional.",
+        "mbway": "Telemóvel do MB WAY",
+        "mbwayInvalido": "O MB WAY precisa de um telemóvel português: 9 dígitos, a começar por 9.",
+        "iban": "IBAN para transferência",
+        "ibanInvalido": "Este IBAN não parece certo. Confira os números (em Portugal tem 25 caracteres, começa por PT50).",
+        "sinal": "Sinal pedido na adjudicação",
+        "semSinal": "Não peço sinal",
+        "percentagem": "{n}% do total",
+        "sinalAjuda": "O PDF mostra o valor do sinal e o restante a pagar no fim da obra."
+      }
     },
     "voz": {
       "falar": "Falar o trabalho",
@@ -459,13 +480,41 @@
         "sem_acesso": "A sua sessão terminou. Entre de novo para usar a voz.",
         "rede": "Sem ligação à internet. Escreva o serviço abaixo ou tente de novo.",
         "falhou": "Não consegui perceber agora. Tente de novo ou escreva o serviço abaixo."
-      }
+      },
+      "cliente": "Cliente",
+      "trocarCliente": "Trocar o cliente para",
+      "aPreco": "a {preco}",
+      "verba": "preço global",
+      "soCliente": "Pôr o nome do cliente"
+    },
+    "aprovado": {
+      "titulo": "Orçamento aprovado: próximos passos",
+      "pedirSinal": "Pedir o sinal de {n}% pelo WhatsApp",
+      "pedirPagamento": "Pedir o pagamento pelo WhatsApp",
+      "copiar": "Copiar a mensagem para pedir o sinal",
+      "copiado": "Mensagem copiada. Cole-a na conversa com o cliente.",
+      "semDados": "Para pedir o sinal com um toque, ponha o MB WAY ou o IBAN no perfil.",
+      "irPerfil": "Ir ao perfil",
+      "adenda": "+ Trabalho a mais (adenda)"
+    },
+    "adenda": {
+      "tituloNova": "Nova adenda",
+      "tituloNumero": "Adenda n.º {numero}",
+      "ao": "Trabalho a mais do",
+      "original": "orçamento n.º {numero}",
+      "explica": "Ponha só o que não estava no orçamento inicial; o cliente recebe um PDF à parte."
     }
   },
   "legal": {
     "voltar": "← Voltar",
-    "privacidade": { "titulo": "Política de Privacidade" },
-    "termos": { "titulo": "Termos e Condições" },
-    "reembolso": { "titulo": "Política de Reembolso" }
+    "privacidade": {
+      "titulo": "Política de Privacidade"
+    },
+    "termos": {
+      "titulo": "Termos e Condições"
+    },
+    "reembolso": {
+      "titulo": "Política de Reembolso"
+    }
   }
 }

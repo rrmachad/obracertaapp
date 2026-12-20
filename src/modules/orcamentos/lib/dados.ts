@@ -50,7 +50,14 @@ export interface Perfil {
   empresa_logo_url: string;
   iva_regime_padrao: RegimeIva;
   validade_padrao_dias: number;
+  // Pagamento (migração 20261224000000). Indefinido = a coluna ainda não existe: não se mostra nem se grava.
+  pagamento_iban?: string;
+  pagamento_mbway?: string;
+  sinal_percentagem?: number;
 }
+
+/** Campos do perfil que só existem depois da migração do pacote 3. */
+const CAMPOS_PAGAMENTO = { pagamento_iban: "", pagamento_mbway: "", sinal_percentagem: 0 } as const;
 
 export interface Orcamento {
   id?: string;
@@ -73,6 +80,10 @@ export interface Orcamento {
   /** Valor do material incluído (sem IVA), para a regra dos 20% a 6%. Indefinido = coluna ainda não existe. */
   valor_material?: number | null;
   enviado_em?: string | null;
+  /** Orçamento original desta adenda (trabalho a mais). Indefinido = a coluna ainda não existe. */
+  adenda_de?: string | null;
+  /** Número do orçamento original, para o título e o PDF (só na interface). */
+  adenda_numero?: number | null;
   itens: Item[];
 }
 
@@ -202,13 +213,23 @@ export async function obterPerfil(): Promise<Perfil> {
   const uid = await utilizadorAtual();
   const { data, error } = await supabase.from("user_settings").select("*").eq("user_id", uid).maybeSingle();
   if (error) throw error;
-  if (!data) return { ...PERFIL_VAZIO };
+  if (!data) return { ...PERFIL_VAZIO, ...(await colunasPagamentoExistem() ? CAMPOS_PAGAMENTO : {}) };
   const p = { ...PERFIL_VAZIO };
   for (const k of Object.keys(PERFIL_VAZIO) as (keyof Perfil)[]) {
     if (data[k] !== null && data[k] !== undefined) (p as Record<string, unknown>)[k] = data[k];
   }
   p.validade_padrao_dias = Number(p.validade_padrao_dias) || 30;
+  for (const [k, vazio] of Object.entries(CAMPOS_PAGAMENTO)) {
+    if (k in data) (p as Record<string, unknown>)[k] = data[k] ?? vazio;
+  }
+  if (p.sinal_percentagem !== undefined) p.sinal_percentagem = Number(p.sinal_percentagem) || 0;
   return p;
+}
+
+/** Sem linha no perfil ainda: pergunta ao servidor se as colunas de pagamento já existem. */
+async function colunasPagamentoExistem(): Promise<boolean> {
+  const { error } = await supabase.from("user_settings").select("sinal_percentagem").limit(1);
+  return !error;
 }
 
 export async function guardarPerfil(perfil: Perfil): Promise<void> {
@@ -336,8 +357,15 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
     snapshot_profissional: data.snapshot_profissional,
     valor_material: "valor_material" in data ? num(data.valor_material) : undefined,
     enviado_em: data.enviado_em ?? null,
+    ...("adenda_de" in data ? { adenda_de: data.adenda_de ?? null, adenda_numero: await numeroDoOrcamento(data.adenda_de) } : {}),
     itens,
   };
+}
+
+async function numeroDoOrcamento(id: string | null | undefined): Promise<number | null> {
+  if (!id) return null;
+  const { data } = await supabase.from("orcamentos").select("numero").eq("id", id).maybeSingle();
+  return data?.numero ?? null;
 }
 
 /** Linhas que entram no documento: com descrição e quantidade e preço válidos. */
@@ -376,6 +404,7 @@ export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<
     snapshot_profissional: perfil,
     // Só se envia quando a coluna existe (migração 20261223000000) ou o profissional preencheu.
     ...(orc.valor_material !== undefined ? { valor_material: material } : {}),
+    ...(orc.adenda_de ? { adenda_de: orc.adenda_de } : {}),
   };
 
   let id = orc.id;
@@ -439,6 +468,28 @@ export function copiaDoOrcamento(o: Orcamento): Orcamento {
     observacoes: o.observacoes,
     ...(o.valor_material !== undefined ? { valor_material: o.valor_material } : {}),
     itens: o.itens.map((i) => ({ ...i })),
+  };
+}
+
+/**
+ * Adenda (trabalho a mais) a um orçamento: mesmo cliente e condições, sem linhas,
+ * ligada ao original. Tem número próprio, como qualquer orçamento.
+ */
+export function novaAdenda(o: Orcamento): Orcamento {
+  return {
+    cliente_nome: o.cliente_nome,
+    cliente_telefone: o.cliente_telefone,
+    cliente_email: o.cliente_email,
+    local_obra: o.local_obra,
+    estado: "rascunho",
+    validade_dias: o.validade_dias,
+    inclui_material: o.inclui_material,
+    iva_regime: o.iva_regime,
+    observacoes: "",
+    ...(o.valor_material !== undefined ? { valor_material: null } : {}),
+    adenda_de: o.id ?? null,
+    adenda_numero: o.numero ?? null,
+    itens: [],
   };
 }
 

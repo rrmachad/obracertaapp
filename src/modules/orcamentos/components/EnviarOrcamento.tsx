@@ -20,7 +20,7 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
   const [aviso, setAviso] = useState("");
   // Abrir o WhatsApp ou descarregar não garante que o cliente recebeu: pergunta-se antes de marcar «Enviado».
   const [confirmar, setConfirmar] = useState(false);
-  const nome = nomeFicheiroPdf(orcamento.numero, orcamento.cliente_nome);
+  const nome = nomeFicheiroPdf(orcamento.numero, orcamento.cliente_nome, !!orcamento.adenda_de);
   const temTelefone = !!numeroWhatsapp(orcamento.cliente_telefone);
 
   useEffect(() => {
@@ -81,6 +81,8 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
       total: orcamento.total ?? 0,
       valido_ate: orcamento.valido_ate,
       profissional: perfil.empresa_nome,
+      adenda: !!orcamento.adenda_de,
+      adenda_numero: orcamento.adenda_numero,
     });
     // Sem partilha de ficheiros: descarrega o PDF para o profissional anexar na conversa.
     if (!podePartilhar) descarregar();

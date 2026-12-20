@@ -5,6 +5,7 @@ import { calcularTotais, dataEmissao, formatarData, formatarQuantidade, material
 import type { Orcamento, Perfil } from "../lib/dados";
 import { itensValidos } from "../lib/dados";
 import { formatarEuro } from "../lib/moeda";
+import { linhasPagamento } from "../lib/pagamento";
 
 // Caracteres fora do Latin-1 que a WinAnsi (cp1252) inclui.
 const EXTRA_WINANSI = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
@@ -134,7 +135,8 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   doc.setTextColor(...LARANJA);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("ORÇAMENTO", direita, y + 6, { align: "right" });
+  const adenda = !!orc.adenda_de;
+  doc.text(adenda ? "ADENDA" : "ORÇAMENTO", direita, y + 6, { align: "right" });
   doc.setTextColor(...PRETO);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
@@ -142,8 +144,13 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   doc.text(t(`N.º ${orc.numero ?? "—"}`), direita, y + 12, { align: "right" });
   doc.text(t(`Data: ${formatarData(dataDoc)}`), direita, y + 17, { align: "right" });
   if (orc.valido_ate) doc.text(t(`Válido até: ${formatarData(orc.valido_ate)}`), direita, y + 22, { align: "right" });
+  if (adenda && orc.adenda_numero) {
+    doc.setFont("helvetica", "bold");
+    doc.text(t(`Ao orçamento n.º ${orc.adenda_numero}`), direita, y + 27, { align: "right" });
+    doc.setFont("helvetica", "normal");
+  }
 
-  y = Math.max(yc, y + 26, logo ? y + 24 : 0) + 2;
+  y = Math.max(yc, y + (adenda && orc.adenda_numero ? 31 : 26), logo ? y + 24 : 0) + 2;
   doc.setDrawColor(...LARANJA);
   doc.setLineWidth(0.6);
   doc.line(MARGEM, y, direita, y);
@@ -244,6 +251,11 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
 
   // ---- Notas
   const notas = [
+    adenda
+      ? orc.adenda_numero
+        ? `Trabalhos a mais, não incluídos no orçamento n.º ${orc.adenda_numero}.`
+        : "Trabalhos a mais, não incluídos no orçamento inicial."
+      : "",
     orc.inclui_material ? "Inclui material." : "Preços de mão de obra. Não inclui material.",
     orc.valido_ate ? `Orçamento válido até ${formatarData(orc.valido_ate)} (${orc.validade_dias} dias).` : "",
     mencaoIva(orc.iva_regime, totais.materialA23, euro) ?? "",
@@ -256,6 +268,22 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
     quebra(linhas.length * 4.5, false);
     doc.text(linhas, MARGEM, y);
     y += linhas.length * 4.5 + 1;
+  }
+  const pagamento = linhasPagamento(totais.total, perfil);
+  if (pagamento.length) {
+    y += 3;
+    quebra(10 + pagamento.length * 4.5, false);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...PRETO);
+    doc.text("Pagamento", MARGEM, y);
+    y += 5;
+    doc.setFont("helvetica", "normal");
+    for (const p of pagamento) {
+      const linhas = doc.splitTextToSize(t(p), direita - MARGEM) as string[];
+      quebra(linhas.length * 4.5, false);
+      doc.text(linhas, MARGEM, y);
+      y += linhas.length * 4.5;
+    }
   }
   if (orc.observacoes.trim()) {
     y += 3;

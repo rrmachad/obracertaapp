@@ -14,14 +14,14 @@ export function numeroWhatsapp(telefone: string): string {
   return d.length >= 11 && d.length <= 15 ? d : "";
 }
 
-export function nomeFicheiroPdf(numero: number | undefined, cliente: string): string {
+export function nomeFicheiroPdf(numero: number | undefined, cliente: string, adenda = false): string {
   const base = cliente
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^A-Za-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return `Orcamento-${numero ?? "novo"}${base ? `-${base}` : ""}.pdf`;
+  return `${adenda ? "Adenda" : "Orcamento"}-${numero ?? "novo"}${base ? `-${base}` : ""}.pdf`;
 }
 
 export function mensagemWhatsapp(o: {
@@ -30,11 +30,17 @@ export function mensagemWhatsapp(o: {
   total: number;
   valido_ate?: string | null;
   profissional: string;
+  /** Número do orçamento original, quando é uma adenda (trabalho a mais). */
+  adenda_numero?: number | null;
+  adenda?: boolean;
 }): string {
   const ola = o.cliente_nome.trim() ? `Olá ${o.cliente_nome.trim().split(" ")[0]},` : "Olá,";
   const ref = o.numero ? ` n.º ${o.numero}` : "";
   const valor = formatarEuro(o.total).replace(/[\u00a0\u202f]/g, " ");
-  const linhas = [ola, `segue o orçamento${ref} no valor de ${valor}.`];
+  const doc = o.adenda
+    ? `a adenda${ref}${o.adenda_numero ? ` ao orçamento n.º ${o.adenda_numero}` : ""} (trabalhos a mais)`
+    : `o orçamento${ref}`;
+  const linhas = [ola, `segue ${doc} no valor de ${valor}.`];
   if (o.valido_ate) linhas.push(`É válido até ${formatarData(o.valido_ate)}.`);
   linhas.push("Qualquer dúvida, diga.");
   if (o.profissional.trim()) linhas.push(o.profissional.trim());

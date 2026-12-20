@@ -40,5 +40,10 @@ describe("linkWhatsapp e nome do ficheiro", () => {
   it("nome do PDF sem acentos nem espaços", () => {
     expect(nomeFicheiroPdf(12, "Conceição Antunes")).toBe("Orcamento-12-Conceicao-Antunes.pdf");
     expect(nomeFicheiroPdf(undefined, "")).toBe("Orcamento-novo.pdf");
+    expect(nomeFicheiroPdf(13, "Ana", true)).toBe("Adenda-13-Ana.pdf");
+  });
+  it("mensagem da adenda refere o orçamento original", () => {
+    const m = mensagemWhatsapp({ cliente_nome: "Ana Silva", numero: 13, total: 196.8, profissional: "", adenda: true, adenda_numero: 12 });
+    expect(m).toContain("segue a adenda n.º 13 ao orçamento n.º 12 (trabalhos a mais) no valor de 196,80 €.");
   });
 });

@@ -1,4 +1,4 @@
-// Voz: áudio -> transcrição -> serviços do catálogo com quantidade e unidade.
+// Voz: áudio -> transcrição -> serviços do catálogo com quantidade, unidade e preço (se dito) e o nome do cliente.
 // O áudio não é guardado. Os fornecedores ficam atrás de funções para os testes usarem fakes.
 import type { Limitador } from "./limitador.js";
 
@@ -20,6 +20,10 @@ export interface ItemExtraido {
   descricao: string;
   quantidade: number | null;
   unidade: string;
+  /** Preço por unidade, sem IVA, se foi dito (ou calculado do total dito e da quantidade). */
+  preco_unitario: number | null;
+  /** Preço global do serviço dito sem quantidade (ex.: «500 euros pela pintura»). */
+  preco_total: number | null;
 }
 
 export interface DepsVoz {
@@ -36,6 +40,23 @@ export interface DepsVoz {
 export interface RespostaVoz {
   status: number;
   corpo: Record<string, unknown>;
+}
+
+const preco = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/\s/g, "").replace(",", ".")) : NaN;
+  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : null;
+};
+
+const TITULOS = /^(o |a )?(senhor|senhora|sr\.?|sra\.?|dona|dom|d\.|doutor|doutora|dr\.?|dra\.?|engenheiro|engenheira|eng\.?)\s+/i;
+
+/** Nome do cliente dito na fala: sem títulos, até 80 caracteres, só se tiver letras. */
+export function limparCliente(bruto: unknown): string | null {
+  const v = (bruto as { cliente_nome?: unknown } | null)?.cliente_nome;
+  if (typeof v !== "string") return null;
+  let nome = v.replace(/\s+/g, " ").trim();
+  for (let i = 0; i < 2; i++) nome = nome.replace(TITULOS, "");
+  nome = nome.replace(/[^\p{L}\p{M} '.-]/gu, "").trim().slice(0, 80);
+  return /\p{L}{2,}/u.test(nome) ? nome : null;
 }
 
 /** Valida e limpa o que o modelo devolveu: só chaves do catálogo, números positivos, unidades conhecidas. */
@@ -56,7 +77,15 @@ export function limparItens(bruto: unknown, catalogo: ServicoCatalogo[]): ItemEx
     const quantidade = Number.isFinite(q) && q > 0 && q < 100000 ? Math.round(q * 1000) / 1000 : null;
     const unidadeDita = typeof o.unidade === "string" && (UNIDADES as readonly string[]).includes(o.unidade) ? o.unidade : null;
     const unidade = servico ? servico.unidade_padrao : unidadeDita ?? "un";
-    saida.push({ chave, descricao, quantidade, unidade });
+    let preco_unitario = preco(o.preco_unitario);
+    let preco_total = preco(o.preco_total);
+    // Total dito com quantidade: passa a preço por unidade (ao cêntimo).
+    if (preco_unitario === null && preco_total !== null && quantidade !== null) {
+      preco_unitario = Math.round((preco_total / quantidade) * 100) / 100;
+      preco_total = null;
+    }
+    if (preco_unitario !== null) preco_total = null;
+    saida.push({ chave, descricao, quantidade, unidade, preco_unitario, preco_total });
   }
   return saida;
 }
@@ -92,16 +121,18 @@ export async function interpretarVoz(
     deps.log(`voz: transcrição falhou (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
     return { status: 502, corpo: { ok: false, erro: "transcricao" } };
   }
-  if (!texto) return { status: 200, corpo: { ok: true, texto: "", itens: [] } };
+  if (!texto) return { status: 200, corpo: { ok: true, texto: "", itens: [], cliente_nome: null } };
 
   try {
     const catalogo = await deps.catalogo();
-    const itens = limparItens(await deps.extrair(texto, catalogo), catalogo);
+    const bruto = await deps.extrair(texto, catalogo);
+    const itens = limparItens(bruto, catalogo);
+    const cliente_nome = limparCliente(bruto);
     deps.log(`voz: ${itens.length} item(ns) em ${deps.agora() - t0} ms`);
-    return { status: 200, corpo: { ok: true, texto, itens } };
+    return { status: 200, corpo: { ok: true, texto, itens, cliente_nome } };
   } catch (e) {
     deps.log(`voz: extração falhou (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
     // A transcrição serve na mesma: o profissional vê o texto e escolhe à mão.
-    return { status: 200, corpo: { ok: true, texto, itens: [], aviso: "extracao" } };
+    return { status: 200, corpo: { ok: true, texto, itens: [], cliente_nome: null, aviso: "extracao" } };
   }
 }

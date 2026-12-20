@@ -180,6 +180,18 @@ test("email de boas-vindas escapa o nome e mostra o código", () => {
   assert.ok(m.texto.includes("Dúvidas: apoio.obracerta@gmail.com"));
 });
 
+test("email de boas-vindas ensina o primeiro orçamento e a pôr a app no ecrã principal", () => {
+  const m = modeloBoasVindas({ codigo: "123456", link: "https://a.b/", siteUrl: "https://obracerta.pro" });
+  for (const corpo of [m.html, m.texto]) {
+    assert.ok(corpo.includes("Falar o trabalho"));
+    assert.ok(corpo.includes("Gerar PDF"));
+    assert.ok(corpo.includes("Adicionar ao ecrã principal"));
+    assert.ok(corpo.includes("Instalar app"));
+    assert.ok(corpo.includes("https://obracerta.pro/orcamentos/"));
+  }
+  assert.match(m.texto, /^1\. Toque em «Novo orçamento»\.$/m);
+});
+
 test("config: lista os nomes em falta sem imprimir valores", () => {
   assert.throws(() => lerConfig({ SUPABASE_URL: "https://x" }), /SUPABASE_SECRET_KEY.*RESEND_API_KEY/);
   const c = lerConfig({

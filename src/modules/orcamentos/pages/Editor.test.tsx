@@ -43,13 +43,14 @@ const obterOrc = vi.fn();
 const apagar = vi.fn(async (_id: string) => {});
 const guardarPerfil = vi.fn(async (_p: unknown) => {});
 let nomePerfil = "João Obras";
+let perfilExtra: Record<string, unknown> = {};
 
 vi.mock("../lib/dados", async (original) => {
   const real = await original<typeof import("../lib/dados")>();
   return {
     ...real,
     carregarCatalogo: () => Promise.resolve(catalogo),
-    obterPerfil: () => Promise.resolve({ ...real.PERFIL_VAZIO, empresa_nome: nomePerfil }),
+    obterPerfil: () => Promise.resolve({ ...real.PERFIL_VAZIO, empresa_nome: nomePerfil, ...perfilExtra }),
     guardarPerfil: (p: unknown) => guardarPerfil(p),
     nomeDaConta: () => Promise.resolve("Rui Conta"),
     guardarOrcamento: (o: Orcamento) => guardar(o),
@@ -78,6 +79,7 @@ describe("Editor de orçamento", () => {
   beforeEach(() => {
     localStorage.setItem("oc.ivaPerguntado", "1");
     guardar.mockReset();
+    perfilExtra = {};
     guardarPerfil.mockClear();
     nomePerfil = "João Obras";
   });
@@ -241,5 +243,71 @@ describe("Editor de orçamento", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Gerar PDF" }));
     expect(screen.getByRole("alert").textContent).toMatch(/pelo menos um serviço/);
     expect(guardar).not.toHaveBeenCalled();
+  });
+
+  const aprovado = async (extra: Partial<Orcamento> = {}) => ({
+    ...(await import("../lib/dados")).novoOrcamento((await import("../lib/dados")).PERFIL_VAZIO),
+    id: "o12",
+    numero: 12,
+    cliente_nome: "António Ferreira",
+    cliente_telefone: "912000000",
+    estado: "aprovado" as const,
+    adenda_de: null,
+    itens: [
+      { servico_id: "s1", servico_chave: "reboco_interior", descricao: "Reboco interior", quantidade: 100, unidade: "m²", preco_unitario: 10, nivel_preco: "proprio" as const, preco_min_ref: 9.5, preco_justo_ref: 13.5, preco_premium_ref: 15 },
+    ],
+    ...extra,
+  });
+  const abrirEm = (url: string) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it("aprovado: pede o sinal pelo WhatsApp com o valor e o MB WAY", async () => {
+    perfilExtra = { pagamento_iban: "", pagamento_mbway: "912345678", sinal_percentagem: 30 };
+    obterOrc.mockResolvedValue(await aprovado());
+    abrirEm("/o/o12");
+    const link = (await screen.findByTestId("pedir-sinal")) as HTMLAnchorElement;
+    expect(link.textContent).toBe("Pedir o sinal de 30% pelo WhatsApp");
+    const texto = decodeURIComponent(link.href.split("?text=")[1]);
+    expect(link.href).toContain("https://wa.me/351912000000");
+    expect(texto).toContain("obrigado por aprovar o orçamento n.º 12.");
+    expect(texto).toContain("peço o sinal de 30%: 369,00 €."); // 1000 + 23 % = 1230 × 30 %
+    expect(texto).toContain("MB WAY para o 912 345 678");
+    expect(screen.getByTestId("criar-adenda")).toHaveAttribute("href", "/o/novo?adenda=o12");
+  });
+
+  it("aprovado sem dados de pagamento manda ao perfil; sem a migração não mostra nada", async () => {
+    perfilExtra = { pagamento_iban: "", pagamento_mbway: "", sinal_percentagem: 0 };
+    obterOrc.mockResolvedValue(await aprovado());
+    const { unmount } = abrirEm("/o/o12");
+    expect(await screen.findByText(/ponha o MB WAY ou o IBAN no perfil/)).toBeInTheDocument();
+    unmount();
+    perfilExtra = {};
+    const { adenda_de: _semColuna, ...antigo } = await aprovado();
+    obterOrc.mockResolvedValue(antigo);
+    abrirEm("/o/o12");
+    expect(await screen.findByText("Orçamento n.º 12")).toBeInTheDocument();
+    expect(screen.queryByTestId("pos-aprovacao")).toBeNull();
+  });
+
+  it("adenda: mesmo cliente, sem linhas, ligada ao original e gravada com adenda_de", async () => {
+    obterOrc.mockResolvedValue(await aprovado({ iva_regime: "6" }));
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o13", numero: 13 }));
+    abrirEm("/o/novo?adenda=o12");
+    expect(await screen.findByText("Nova adenda")).toBeInTheDocument();
+    expect(screen.getByTestId("adenda-de").textContent).toMatch(/Trabalho a mais do orçamento n.º 12/);
+    expect((screen.getByLabelText("Nome do cliente") as HTMLInputElement).value).toBe("António Ferreira");
+    expect(screen.queryByPlaceholderText("Quantidade")).toBeNull(); // sem linhas copiadas
+    expect(screen.getByRole("radio", { name: "IVA 6 %" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(await screen.findByRole("button", { name: /Reboco interior/ }));
+    fireEvent.change(screen.getByPlaceholderText("Quantidade"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalled());
+    expect(guardar.mock.calls[0][0]).toMatchObject({ adenda_de: "o12", estado: "rascunho", cliente_nome: "António Ferreira" });
   });
 });

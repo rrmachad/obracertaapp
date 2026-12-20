@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { t } from "../i18n/t";
 import { REGIMES_IVA } from "../lib/calculo";
 import { enviarLogotipo, guardarPerfil, obterPerfil, type Perfil as TipoPerfil } from "../lib/dados";
+import { formatarIban, ibanValido, limparIban, limparMbway, mbwayValido, SINAIS } from "../lib/pagamento";
 
 const campo = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
 
 const Perfil = () => {
   const [perfil, setPerfil] = useState<TipoPerfil | null>(null);
-  const [estado, setEstado] = useState<"" | "a_guardar" | "guardado" | "erro" | "erro_logo" | "a_enviar_logo">("");
+  const [estado, setEstado] = useState<"" | "a_guardar" | "guardado" | "erro" | "erro_logo" | "a_enviar_logo" | "erro_iban" | "erro_mbway">("");
 
   useEffect(() => {
     obterPerfil().then(setPerfil, () => setEstado("erro"));
@@ -23,9 +24,19 @@ const Perfil = () => {
 
   async function aoGuardar(ev: FormEvent) {
     ev.preventDefault();
+    const p = { ...perfil! };
+    if (p.pagamento_iban !== undefined) {
+      p.pagamento_iban = limparIban(p.pagamento_iban);
+      if (p.pagamento_iban && !ibanValido(p.pagamento_iban)) return setEstado("erro_iban");
+    }
+    if (p.pagamento_mbway !== undefined) {
+      p.pagamento_mbway = limparMbway(p.pagamento_mbway);
+      if (p.pagamento_mbway && !mbwayValido(p.pagamento_mbway)) return setEstado("erro_mbway");
+    }
     setEstado("a_guardar");
     try {
-      await guardarPerfil(perfil!);
+      await guardarPerfil(p);
+      setPerfil(p);
       setEstado("guardado");
     } catch {
       setEstado("erro");
@@ -107,6 +118,48 @@ const Perfil = () => {
           ))}
         </select>
       </label>
+
+      {perfil.pagamento_iban !== undefined && (
+        <fieldset className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="perfil-pagamento">
+          <legend className="px-1 text-sm font-semibold">{t("orc.perfil.pagamento.titulo")}</legend>
+          <p className="text-xs text-muted-foreground">{t("orc.perfil.pagamento.intro")}</p>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t("orc.perfil.pagamento.mbway")}</span>
+            <input
+              className={campo}
+              type="tel"
+              inputMode="tel"
+              placeholder="912 345 678"
+              value={perfil.pagamento_mbway ?? ""}
+              onChange={(e) => mudar({ pagamento_mbway: e.target.value })}
+            />
+          </label>
+          {estado === "erro_mbway" && <p className="text-sm text-destructive" role="alert">{t("orc.perfil.pagamento.mbwayInvalido")}</p>}
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t("orc.perfil.pagamento.iban")}</span>
+            <input
+              className={campo}
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="PT50 0000 0000 0000 0000 0000 0"
+              value={perfil.pagamento_iban ? formatarIban(perfil.pagamento_iban) : ""}
+              onChange={(e) => mudar({ pagamento_iban: limparIban(e.target.value).slice(0, 34) })}
+            />
+          </label>
+          {estado === "erro_iban" && <p className="text-sm text-destructive" role="alert">{t("orc.perfil.pagamento.ibanInvalido")}</p>}
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t("orc.perfil.pagamento.sinal")}</span>
+            <select className={campo} value={perfil.sinal_percentagem ?? 0} onChange={(e) => mudar({ sinal_percentagem: Number(e.target.value) })}>
+              {[...new Set([...SINAIS, perfil.sinal_percentagem ?? 0])].sort((a, b) => a - b).map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? t("orc.perfil.pagamento.semSinal") : t("orc.perfil.pagamento.percentagem", { n })}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-muted-foreground">{t("orc.perfil.pagamento.sinalAjuda")}</span>
+          </label>
+        </fieldset>
+      )}
 
       {estado === "guardado" && <p className="rounded-lg bg-green-100 p-2 text-sm text-green-800">{t("orc.perfil.guardado")}</p>}
       {(estado === "erro" || estado === "erro_logo") && (
