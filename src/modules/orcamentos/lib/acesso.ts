@@ -1,8 +1,8 @@
 import { supabase } from "./supabase";
 
 export const CHAVE_PRODUTO = "orcamento_voz";
-// Checkout da Hotmart. Vazio = os botões de compra mostram "em breve" (produto ainda não aprovado).
-export const URL_COMPRA = "";
+// Checkout da Hotmart (produto 9109377, oferta «Preço base», 14,90 €). Vazio = botões em "em breve".
+export const URL_COMPRA = "https://pay.hotmart.com/O108726626T";
 // Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
 export const PRECO = 14.9;
 // Dias de garantia (reembolso pedido na Hotmart). Usado na página de vendas.
@@ -16,6 +16,11 @@ export const URL_REEMBOLSO = "/reembolso";
 // Mini VSL do hero: ficheiros servidos pelo VPS a partir de public/ (ex.: "/video/obra-certa-vsl.mp4").
 // Vazio = mostra a demonstração animada do telemóvel no lugar do vídeo.
 export const VIDEO_HERO = { mp4: "", poster: "" };
+
+/** Link de compra com a origem da visita atual (UTM/src/sck). */
+export function linkCompra(): string {
+  return urlCompraComOrigem(URL_COMPRA, typeof window === "undefined" ? "" : window.location.search);
+}
 
 /** Leva as UTM/src/sck da página até ao checkout da Hotmart (a CashFlow precisa delas). */
 export function urlCompraComOrigem(base: string, pesquisa: string): string {

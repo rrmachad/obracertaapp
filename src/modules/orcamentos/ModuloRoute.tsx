@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Navigate } from "react-router-dom";
 import { t } from "./i18n/t";
-import { obterEstadoAcesso, URL_COMPRA, type EstadoAcesso } from "./lib/acesso";
+import { linkCompra, obterEstadoAcesso, URL_COMPRA, type EstadoAcesso } from "./lib/acesso";
 import { supabase } from "./lib/supabase";
 
 type Estado = EstadoAcesso | "a_verificar" | "erro";
@@ -67,7 +67,7 @@ const ModuloRoute = ({
       <p className="text-muted-foreground">{t("acesso.semAcessoTexto")}</p>
       {URL_COMPRA && (
         <a
-          href={URL_COMPRA}
+          href={linkCompra()}
           className="flex h-12 w-full items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
         >
           {t("acesso.comprar")}

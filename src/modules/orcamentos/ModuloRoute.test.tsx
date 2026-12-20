@@ -9,6 +9,7 @@ vi.mock("./lib/acesso", () => ({
     return resultado;
   },
   URL_COMPRA: "",
+  linkCompra: () => "",
 }));
 vi.mock("./lib/supabase", () => ({ supabase: { auth: { signOut: vi.fn() } } }));
 

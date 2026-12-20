@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { t } from "../../i18n/t";
-import { URL_COMPRA } from "../../lib/acesso";
+import { linkCompra, URL_COMPRA } from "../../lib/acesso";
 
 // Barra de compra fixa no fundo (telemóvel). Só aparece depois de a hero sair do ecrã
 // e esconde-se quando o cartão da oferta ou o CTA final já estão à vista.
@@ -42,7 +42,7 @@ const BarraFixa = ({ preco }: { preco: string }) => {
         </p>
         {URL_COMPRA ? (
           <a
-            href={URL_COMPRA}
+            href={linkCompra()}
             className="ml-auto flex min-h-12 items-center justify-center rounded-xl bg-[#f97316] px-4 text-center text-[14px] font-black leading-tight text-[#111315] shadow-[0_4px_0_#b45309] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#facc15]"
           >
             {t("vendas.barra.cta")}
