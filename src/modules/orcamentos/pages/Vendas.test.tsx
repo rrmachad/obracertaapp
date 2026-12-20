@@ -72,7 +72,7 @@ describe("Vendas", () => {
     }
     expect(screen.getByRole("link", { name: /apoio\.obracerta@gmail\.com/ }).getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
     const video = screen.getByTestId("video-hero");
-    expect(video.getAttribute("src")).toBe("/video/obra-certa-vsl.mp4");
+    expect(video.getAttribute("src")).toBe("/video/obra-certa-vsl-v004.mp4");
     expect(video.getAttribute("poster")).toBe("/video/obra-certa-vsl-capa.jpg");
     // Sem script de rastreio configurado não há aviso de cookies nem scripts de terceiros.
     expect(screen.queryByRole("dialog")).toBeNull();
