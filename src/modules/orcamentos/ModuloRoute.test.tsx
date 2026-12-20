@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 let resultado: string = "ok";
 vi.mock("./lib/acesso", () => ({
-  obterEstadoAcesso: async () => {
+  obterDireitos: async () => {
     if (resultado === "rede") throw new Error("rede");
-    return resultado;
+    return resultado === "ok" ? { estado: "ok", direitos: { orcamento: true, diario: null } } : { estado: resultado };
   },
   URL_COMPRA: "",
   linkCompra: () => "",

@@ -2,16 +2,18 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useMemo,
   useState,
   type ComponentType,
   type ReactNode,
 } from "react";
 import { Navigate } from "react-router-dom";
 import { t } from "./i18n/t";
-import { linkCompra, obterEstadoAcesso, URL_COMPRA, type EstadoAcesso } from "./lib/acesso";
+import { linkCompra, obterDireitos, URL_COMPRA, type Direitos } from "./lib/acesso";
+import { DireitosContexto } from "./lib/direitos";
 import { supabase } from "./lib/supabase";
 
-type Estado = EstadoAcesso | "a_verificar" | "erro";
+type Estado = "sem_sessao" | "sem_acesso" | "ok" | "a_verificar" | "erro";
 
 // Exige sessão e direito de acesso ativo. Sem sessão mostra `semSessao` (a página de vendas) ou envia para /entrar.
 // `moldura` envolve todos os estados exceto `semSessao` (que traz o seu próprio ecrã inteiro).
@@ -25,15 +27,41 @@ const ModuloRoute = ({
   moldura?: ComponentType<{ children?: ReactNode }>;
 }) => {
   const [estado, setEstado] = useState<Estado>("a_verificar");
+  const [direitos, setDireitos] = useState<Direitos | null>(null);
+
+  const aplicar = useCallback((r: Awaited<ReturnType<typeof obterDireitos>>) => {
+    if (r.estado === "ok") setDireitos(r.direitos);
+    setEstado(r.estado);
+  }, []);
 
   const verificar = useCallback(() => {
     setEstado("a_verificar");
-    obterEstadoAcesso().then(setEstado, () => setEstado("erro"));
-  }, []);
+    obterDireitos().then(aplicar, () => setEstado("erro"));
+  }, [aplicar]);
+
+  // Relê em silêncio ao voltar ao separador (ex.: comprou o Diário no checkout e voltou).
+  // Uma falha de rede aqui não muda nada: fica o que já se sabia.
+  const reler = useCallback(() => {
+    obterDireitos().then(aplicar, () => {});
+  }, [aplicar]);
 
   useEffect(() => {
     verificar();
   }, [verificar]);
+
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") reler();
+    };
+    window.addEventListener("focus", reler);
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      window.removeEventListener("focus", reler);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [reler]);
+
+  const valor = useMemo(() => (direitos ? { direitos, reler } : null), [direitos, reler]);
 
   if (estado === "a_verificar")
     return (
@@ -43,7 +71,12 @@ const ModuloRoute = ({
     );
   if (estado === "sem_sessao")
     return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
-  if (estado === "ok") return <Moldura>{children}</Moldura>;
+  if (estado === "ok" && valor)
+    return (
+      <DireitosContexto.Provider value={valor}>
+        <Moldura>{children}</Moldura>
+      </DireitosContexto.Provider>
+    );
 
   if (estado === "erro") {
     return (
