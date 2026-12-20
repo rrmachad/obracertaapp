@@ -59,7 +59,7 @@ PORT=3000 node deploy/servidor.mjs
 
 Pasta `server/` (Node 22, TypeScript, só depende de `@supabase/supabase-js`). Recebe os webhooks de compra, cria a conta, concede o acesso e envia o email com o código de 6 dígitos.
 
-Rotas (prefixo `/api/orcamentos`): `POST /compra/hotmart`, `POST /compra/generico` (desligada sem `GENERICO_SEGREDO`), `POST /acesso/codigo`, `POST /voz/interpretar` (desligada sem as chaves de voz; corpo = áudio, `Authorization: Bearer <sessão>`), `GET /saude` (diz `voz: true/false`).
+Rotas (prefixo `/api/orcamentos`): `POST /compra/hotmart`, `POST /compra/generico` (desligada sem `GENERICO_SEGREDO`), `POST /acesso/codigo`, `POST /voz/interpretar` (desligada sem as chaves de voz; corpo = áudio, `Authorization: Bearer <sessão>`), `GET /saude` (diz `voz: true/false`). `GET /compra/referencia` (`Authorization: Bearer <sessão>`): devolve a referência assinada da conta, para pôr no `sck` dos links de compra dentro da app; a 2.ª compra cai nessa conta mesmo com outro email no checkout. O segredo deriva de `SUPABASE_SECRET_KEY` (sem variável nova).
 
 Testes locais (não tocam em nenhum serviço real):
 

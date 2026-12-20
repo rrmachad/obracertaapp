@@ -1,4 +1,5 @@
 import { mascararEmail } from "../seguranca.js";
+import { lerReferencia } from "./referencia.js";
 import type { EventoCompra } from "./tipos.js";
 
 export type EstadoAcesso = "refunded" | "chargeback" | "cancelled";
@@ -17,6 +18,8 @@ export interface Repositorio {
   /** checkout_products: (plataforma, id externo) -> product_key */
   chaveDoProduto(plataforma: string, idExterno: string): Promise<string | null>;
   utilizadorIdPorEmail(email: string): Promise<string | null>;
+  /** Email da conta (null se não existir). */
+  emailDoUtilizador(userId: string): Promise<string | null>;
   /** Cria conta confirmada, escopo orcamentos, perfil e subscrição free sem trial. */
   criarContaDeCompra(dados: { email: string; nome: string; telefone?: string }): Promise<string>;
   concederAcesso(dados: {
@@ -29,12 +32,16 @@ export interface Repositorio {
   /** Marca como revogados todos os acessos de um pedido; devolve quantos mudaram. */
   revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso): Promise<number>;
   temAcessoAtivo(email: string, productKey: string): Promise<boolean>;
+  /** A conta já tem algum acesso ativo vindo de OUTRO pedido? (= isto é uma compra adicional) */
+  temOutroAcessoAtivo(userId: string, plataforma: string, pedido: string): Promise<boolean>;
   gerarCodigoAcesso(email: string): Promise<CodigoAcesso>;
 }
 
 export interface EnviadorEmail {
   enviarBoasVindas(d: { para: string; nome?: string; codigo: string; link: string }): Promise<void>;
   enviarCodigo(d: { para: string; codigo: string; link: string }): Promise<void>;
+  /** Compra adicional numa conta que já tem acesso: sem código (a pessoa já sabe entrar). */
+  enviarProdutoAdicionado(d: { para: string; nome?: string; produtos: string[] }): Promise<void>;
 }
 
 export interface DepsNucleo {
@@ -44,6 +51,8 @@ export interface DepsNucleo {
   log: (linha: string) => void;
   /** Confirmação junto da plataforma (Hotmart: API de vendas). Omitir quando o canal já é autenticado. */
   confirmar?: (e: EventoCompra) => Promise<{ ok: boolean; motivo?: string }>;
+  /** Segredo das referências de conta no link de compra. Ausente = só se procura por email. */
+  segredoReferencia?: string;
 }
 
 export type Resultado =
@@ -114,22 +123,41 @@ export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promis
       return terminar({ resultado: "produto_nao_mapeado", http: 200, detalhe: motivo });
     }
 
-    let userId = await repo.utilizadorIdPorEmail(e.email);
+    // 1.º a referência assinada do link (compra feita de dentro da app), depois o email do checkout.
+    let userId: string | null = null;
+    let emailConta = e.email;
+    const porReferencia = lerReferencia(e.referencia, deps.segredoReferencia);
+    if (porReferencia) {
+      const em = await repo.emailDoUtilizador(porReferencia);
+      if (em) {
+        userId = porReferencia;
+        emailConta = em;
+      }
+    }
+    if (!userId) userId = await repo.utilizadorIdPorEmail(e.email);
     if (!userId) {
       userId = await repo.criarContaDeCompra({ email: e.email, nome: nomeParaConta(e), telefone: e.telefone });
     }
     for (const productKey of chaves) {
-      await repo.concederAcesso({ userId, email: e.email, productKey, plataforma: e.plataforma, pedido: e.pedido });
+      await repo.concederAcesso({ userId, email: emailConta, productKey, plataforma: e.plataforma, pedido: e.pedido });
     }
-    // Pedido já reembolsado/contestado: o acesso não reabre, por isso também não se envia código.
+    // Pedido já reembolsado/contestado: o acesso não reabre, por isso também não se envia email.
     let algumAtivo = false;
-    for (const productKey of chaves) algumAtivo ||= await repo.temAcessoAtivo(e.email, productKey);
+    for (const productKey of chaves) algumAtivo ||= await repo.temAcessoAtivo(emailConta, productKey);
     if (!algumAtivo) {
       await repo.marcarProcessado(e.plataforma, e.event_id);
       return terminar({ resultado: "registado", http: 200 });
     }
-    const { codigo, link } = await repo.gerarCodigoAcesso(e.email);
-    await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo, link });
+    // Compra adicional (a conta já tinha acesso por outro pedido): «produto adicionado», sem código novo.
+    // Decide-se pelos acessos e não por «conta acabada de criar», para uma nova tentativa da 1.ª compra
+    // (ex.: o email falhou depois de criar a conta) continuar a mandar o código.
+    if (await repo.temOutroAcessoAtivo(userId, e.plataforma, e.pedido)) {
+      await deps.email.enviarProdutoAdicionado({ para: emailConta, nome: e.nome, produtos: [...chaves] });
+      await repo.marcarProcessado(e.plataforma, e.event_id);
+      return terminar({ resultado: "concedido", http: 200, detalhe: "produto_adicionado" });
+    }
+    const { codigo, link } = await repo.gerarCodigoAcesso(emailConta);
+    await deps.email.enviarBoasVindas({ para: emailConta, nome: e.nome, codigo, link });
     await repo.marcarProcessado(e.plataforma, e.event_id);
     return terminar({ resultado: "concedido", http: 200 });
   } catch (err) {

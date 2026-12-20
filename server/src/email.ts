@@ -58,6 +58,31 @@ ${blocoCodigo(d.codigo, d.link)}`,
   return { assunto, html, texto };
 }
 
+/** Nome público de cada produto (chave de checkout_products). */
+export const NOMES_PRODUTO: Record<string, string> = {
+  orcamento_voz: "Orçamentos por voz",
+  diario_obra: "Diário de Obra",
+  diario_obra_lite: "Diário Essencial",
+};
+
+export function modeloProdutoAdicionado(d: { nome?: string; produtos: string[]; siteUrl: string }) {
+  const nomes = d.produtos.map((k) => NOMES_PRODUTO[k] ?? k);
+  const lista = nomes.join(" e ");
+  const saudacao = d.nome ? `Olá, ${escapar(d.nome)}!` : "Olá!";
+  const assunto = `${lista}: já está na sua conta`;
+  const entrar = `${d.siteUrl}/orcamentos/`;
+  const html = moldura(
+    assunto,
+    `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
+<tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Juntámos <strong>${escapar(lista)}</strong> à conta que já tem no Obra Certa, com este email. Não precisa de código novo: entre como de costume.</td></tr>
+<tr><td align="center" style="padding:16px 0;">
+<a href="${escapar(entrar)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Abrir o Obra Certa</a></td></tr>
+<tr><td style="font-size:14px;line-height:1.5;">Se a sessão tiver terminado, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um código.</td></tr>`,
+  );
+  const texto = `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} Juntámos ${lista} à sua conta no Obra Certa. Não precisa de código novo.\nAbrir: ${entrar}\nSe a sessão tiver terminado: ${d.siteUrl}/orcamentos/entrar\nDúvidas: ${EMAIL_APOIO}`;
+  return { assunto, html, texto };
+}
+
 export interface OpcoesResend {
   apiKey: string;
   siteUrl: string;
@@ -80,5 +105,6 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
   return {
     enviarBoasVindas: (d) => enviar(d.para, modeloBoasVindas({ ...d, siteUrl: o.siteUrl })),
     enviarCodigo: (d) => enviar(d.para, modeloCodigo(d)),
+    enviarProdutoAdicionado: (d) => enviar(d.para, modeloProdutoAdicionado({ ...d, siteUrl: o.siteUrl })),
   };
 }

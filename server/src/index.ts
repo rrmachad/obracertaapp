@@ -5,6 +5,8 @@ import { criarRepositorioSupabase } from "./supabaseAdmin.js";
 import { criarEnviadorResend } from "./email.js";
 import { criarHotmartApi } from "./compras/adaptadores/hotmartApi.js";
 import { Limitador } from "./limitador.js";
+import { segredoDeReferencia } from "./compras/referencia.js";
+import { createClient } from "@supabase/supabase-js";
 import { criarAcessoSupabase, criarExtratorApiMart, criarTranscritorElevenLabs } from "./vozFornecedores.js";
 
 let config;
@@ -19,6 +21,12 @@ const log = (linha: string) => console.log(`${new Date().toISOString()} ${linha}
 const repo = criarRepositorioSupabase(config.supabaseUrl, config.supabaseSecretKey, config.siteUrl);
 const email = criarEnviadorResend({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
 const agoraMs = () => Date.now();
+const segredoReferencia = segredoDeReferencia(config.supabaseSecretKey);
+const sbAuth = createClient(config.supabaseUrl, config.supabaseSecretKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const utilizadorDoToken = async (token: string) => {
+  const { data, error } = await sbAuth.auth.getUser(token);
+  return error || !data.user ? null : data.user.id;
+};
 
 const acessoVoz = config.voz ? criarAcessoSupabase(config.supabaseUrl, config.supabaseSecretKey) : null;
 const voz =
@@ -36,7 +44,8 @@ const voz =
 
 const manipular = criarManipulador({
   acesso: { repo, email, limitador: new Limitador(), agora: agoraMs, log },
-  nucleo: { repo, email, agora: () => new Date(), log },
+  nucleo: { repo, email, agora: () => new Date(), log, segredoReferencia },
+  referencia: { utilizadorDoToken, segredo: segredoReferencia },
   hottok: config.hotmartHottok,
   hotmartApi: criarHotmartApi({
     clientId: config.hotmartClientId,
