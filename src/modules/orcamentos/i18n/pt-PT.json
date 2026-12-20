@@ -270,6 +270,7 @@
     "lista": {
       "titulo": "Os seus orçamentos",
       "perfil": "Perfil",
+      "mensagens": "Mensagens",
       "novo": "Novo orçamento",
       "perfilTitulo": "Ponha o seu nome no orçamento.",
       "perfilTexto": "Complete o perfil (nome, NIF, contacto, logótipo) →",
@@ -352,7 +353,26 @@
       "semTelefone": "Sem telemóvel do cliente: descarregue o PDF e envie-o pela app que quiser.",
       "fechar": "Fechar",
       "erroPdf": "Não foi possível criar o PDF. Tente de novo.",
-      "partilhaFalhou": "A partilha não funcionou neste telemóvel. Descarregue o PDF e envie-o pelo WhatsApp."
+      "partilhaFalhou": "A partilha não funcionou neste telemóvel. Descarregue o PDF e envie-o pelo WhatsApp.",
+      "mensagens": "Mensagens prontas para este cliente →"
+    },
+    "mensagens": {
+      "titulo": "Mensagens que fecham obra",
+      "voltar": "← Voltar",
+      "intro": "16 mensagens prontas para WhatsApp, do primeiro contacto ao pagamento. Copie ou envie e troque o que está entre [ ].",
+      "preenchidas": "Preenchidas com o orçamento n.º {numero} de {cliente}. O que falta está entre [ ].",
+      "erro": "Não foi possível abrir o orçamento. As mensagens aparecem sem preencher.",
+      "indice": "Grupos de mensagens",
+      "numero": "Mensagem {n}",
+      "quando": "Quando usar:",
+      "atencao": "Atenção:",
+      "sugestoes": "O que costuma variar:",
+      "trocar": "Troque o que está entre [ ] antes de enviar.",
+      "copiar": "Copiar",
+      "copiado": "Copiado ✓",
+      "copiarFalhou": "Não copiou",
+      "whatsapp": "Enviar no WhatsApp",
+      "porque": "Porque funciona"
     },
     "perfil": {
       "titulo": "O seu perfil",
@@ -401,20 +421,9 @@
   },
   "legal": {
     "voltar": "← Voltar",
-    "emPreparacao": "Texto em preparação. Se tiver alguma dúvida, escreva-nos para {email}.",
-    "privacidade": {
-      "titulo": "Política de privacidade",
-      "resumo": "Tratamos os dados mínimos para lhe dar acesso ao Obra Certa: o seu email, os dados que escreve nos orçamentos e o seu perfil. O áudio que grava para a voz é enviado para transcrição e não fica guardado."
-    },
-    "termos": {
-      "titulo": "Termos de utilização",
-      "resumo": "O Obra Certa ajuda a fazer orçamentos de obra. Os preços de referência são indicativos: o preço final é sempre decidido por si."
-    },
-    "reembolso": {
-      "titulo": "Reembolso e garantia",
-      "resumo": "Tem {dias} dias para pedir o reembolso na Hotmart. Devolvemos os {preco} na totalidade, sem perguntas."
-    },
-    "contacto": "Contacto de apoio:"
+    "privacidade": { "titulo": "Política de Privacidade" },
+    "termos": { "titulo": "Termos e Condições" },
+    "reembolso": { "titulo": "Política de Reembolso" }
   },
   "cookies": {
     "texto": "Usamos cookies de marketing para medir os anúncios. Só os ativamos se aceitar.",

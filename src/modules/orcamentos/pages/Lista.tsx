@@ -34,11 +34,16 @@ const Lista = () => {
 
   return (
     <section className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("orc.lista.titulo")}</h1>
-        <Link to="/perfil" className="rounded-lg border border-border px-3 py-2 text-sm font-medium">
-          {t("orc.lista.perfil")}
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <Link to="/mensagens" className="rounded-lg border border-border px-3 py-2 text-sm font-medium">
+            {t("orc.lista.mensagens")}
+          </Link>
+          <Link to="/perfil" className="rounded-lg border border-border px-3 py-2 text-sm font-medium">
+            {t("orc.lista.perfil")}
+          </Link>
+        </div>
       </div>
 
       <Link to="/o/novo" className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground shadow">

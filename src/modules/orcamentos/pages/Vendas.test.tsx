@@ -65,13 +65,15 @@ describe("Vendas", () => {
     expect(document.querySelectorAll("details")).toHaveLength(8);
   });
 
-  it("rodapé com privacidade, termos e reembolso; sem vídeo mostra a demonstração", () => {
+  it("rodapé com privacidade, termos e reembolso; o hero mostra a mini VSL", () => {
     renderizar();
     for (const [nome, href] of [["Privacidade", "/privacidade"], ["Termos", "/termos"], ["Reembolso", "/reembolso"]]) {
       expect(screen.getByRole("link", { name: nome }).getAttribute("href")).toBe(href);
     }
     expect(screen.getByRole("link", { name: /apoio\.obracerta@gmail\.com/ }).getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
-    expect(document.querySelector("video")).toBeNull();
+    const video = screen.getByTestId("video-hero");
+    expect(video.getAttribute("src")).toBe("/video/obra-certa-vsl.mp4");
+    expect(video.getAttribute("poster")).toBe("/video/obra-certa-vsl-capa.jpg");
     // Sem script de rastreio configurado não há aviso de cookies nem scripts de terceiros.
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.head.querySelector("script[data-rastreio]")).toBeNull();

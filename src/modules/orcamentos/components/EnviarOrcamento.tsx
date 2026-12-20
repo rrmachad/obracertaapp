@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { t } from "../i18n/t";
 import { mudarEstado, type Orcamento, type Perfil } from "../lib/dados";
 import { formatarEuro } from "../lib/moeda";
@@ -115,6 +116,11 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
             {ficheiro ? t("orc.enviar.descarregar") : t("orc.enviar.aPreparar")}
           </button>
           {!podePartilhar && !temTelefone && <p className="text-xs text-muted-foreground">{t("orc.enviar.semTelefone")}</p>}
+          {orcamento.id && (
+            <Link to={`/mensagens?o=${orcamento.id}`} className="flex h-11 w-full items-center justify-center text-sm font-semibold text-primary underline underline-offset-2">
+              {t("orc.enviar.mensagens")}
+            </Link>
+          )}
           <button type="button" onClick={aoFechar} className="h-11 w-full text-sm font-medium text-muted-foreground">
             {t("orc.enviar.fechar")}
           </button>

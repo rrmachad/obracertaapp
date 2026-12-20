@@ -70,13 +70,16 @@ describe("VideoHero", () => {
 
 describe("páginas legais", () => {
   it.each([
-    ["/orcamentos/privacidade", "Política de privacidade"],
-    ["/orcamentos/termos", "Termos de utilização"],
-    ["/orcamentos/reembolso", "Reembolso e garantia"],
-  ])("%s abre sem sessão", async (caminho, titulo) => {
+    ["/orcamentos/privacidade", "Política de Privacidade", "D. M. S. ARRIAL LTDA"],
+    ["/orcamentos/termos", "Termos e Condições", "Preços de referência"],
+    ["/orcamentos/reembolso", "Política de Reembolso", "Garantia de 30 dias"],
+  ])("%s abre sem sessão, com o texto final", async (caminho, titulo, trecho) => {
     window.history.pushState({}, "", caminho);
     render(<App />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(titulo);
-    expect(screen.getByRole("link", { name: "apoio.obracerta@gmail.com" }).getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
+    expect(document.body.textContent).toContain(trecho);
+    expect(document.body.textContent).not.toContain("em preparação");
+    expect(document.body.textContent).not.toContain("Notas para o dono");
+    expect(screen.getAllByRole("link", { name: "apoio.obracerta@gmail.com" })[0].getAttribute("href")).toBe("mailto:apoio.obracerta@gmail.com");
   });
 });

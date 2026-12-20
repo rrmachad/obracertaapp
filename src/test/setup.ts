@@ -13,3 +13,6 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// O jsdom não implementa scrollTo (as páginas legais sobem ao topo ao abrir).
+window.scrollTo = () => {};
