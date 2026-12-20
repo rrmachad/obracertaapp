@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "../i18n/t";
-import { linkCompraDiario, URL_COMPRA_DIARIO, URL_COMPRA_DIARIO_LITE } from "../lib/acesso";
+import { linkCompraDiario, PRECO_DIARIO, PRECO_DIARIO_LITE, URL_COMPRA_DIARIO, URL_COMPRA_DIARIO_LITE } from "../lib/acesso";
+import { formatarEuro } from "../lib/moeda";
 
 /** Abre o checkout com a referência da conta (U7), para a compra cair nesta conta. */
 export const BotaoCompra = ({ base, children, principal = true }: { base: string; children: string; principal?: boolean }) => {
@@ -43,7 +44,7 @@ const OfertaDiario = () => (
     <div className="rounded-xl border-2 border-primary bg-card p-4 space-y-3">
       <div className="flex items-baseline justify-between">
         <p className="font-bold">{t("diario.oferta.completo")}</p>
-        <p className="text-xl font-bold">{t("diario.oferta.precoCompleto")}</p>
+        <p className="text-xl font-bold">{formatarEuro(PRECO_DIARIO)}</p>
       </div>
       <p className="text-sm text-muted-foreground">{t("diario.oferta.completoTexto")}</p>
       <BotaoCompra base={URL_COMPRA_DIARIO}>{t("diario.oferta.comprarCompleto")}</BotaoCompra>
@@ -51,7 +52,7 @@ const OfertaDiario = () => (
     <div className="rounded-xl border border-border bg-card p-4 space-y-3">
       <div className="flex items-baseline justify-between">
         <p className="font-bold">{t("diario.oferta.essencial")}</p>
-        <p className="text-xl font-bold">{t("diario.oferta.precoEssencial")}</p>
+        <p className="text-xl font-bold">{formatarEuro(PRECO_DIARIO_LITE)}</p>
       </div>
       <p className="text-sm text-muted-foreground">{t("diario.oferta.essencialTexto")}</p>
       <BotaoCompra base={URL_COMPRA_DIARIO_LITE} principal={false}>

@@ -6,6 +6,9 @@ export const CHAVE_DIARIO_LITE = "diario_obra_lite";
 // Checkouts da Hotmart do Diário (upsell ~29 € e downsell 9 €). Vazio = oferta sem botão de compra.
 export const URL_COMPRA_DIARIO = "";
 export const URL_COMPRA_DIARIO_LITE = "";
+/** Preços do Diário com IVA (aprovados pelo dono a 20/12/2026). Mudam só aqui. */
+export const PRECO_DIARIO = 29.9;
+export const PRECO_DIARIO_LITE = 9.9;
 // Checkout da Hotmart (produto 9109377, oferta «Preço base», 14,90 €). Vazio = botões em "em breve".
 export const URL_COMPRA = "https://pay.hotmart.com/O108726626T";
 // Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
