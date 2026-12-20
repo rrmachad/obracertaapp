@@ -35,6 +35,11 @@ def legais(caminho: Path) -> dict[str, str]:
             linhas[0] = f"*Última atualização: {m.group(1).strip()}*"
         corpo = "\n".join(linhas).strip()
         corpo = re.sub(r"\n-{3,}\s*$", "", corpo).strip()
+        # A app não tem link público do orçamento (o PDF segue como ficheiro): tira a linha da tabela
+        # e a menção ao link na conservação, até o .md do cofre ser alinhado (pedido do Orquestrador, 19/12).
+        corpo = "\n".join(l for l in corpo.split("\n") if not (l.startswith("|") and "obracerta.pro/o/" in l))
+        corpo = corpo.replace("**PDF e link do orçamento:**", "**PDF do orçamento:**")
+        assert "obracerta.pro/o/" not in corpo, chave
         assert "Notas para o dono" not in corpo and not re.search(r"^## ", corpo, flags=re.M), chave
         saida[chave] = corpo
     return saida
