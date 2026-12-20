@@ -1,5 +1,4 @@
 import { format } from "date-fns";
-import { compressImageToBlob } from "@/lib/imageCompression";
 import { supabase } from "./supabase";
 
 // Dados do Diário no módulo (tabelas obras e diario_log, as mesmas do app do Brasil).
@@ -147,6 +146,7 @@ export async function guardarRegisto(
 
 /** Comprime e envia a fotografia para diario-fotos/<obra_id>/… (regra de pastas do U1). */
 export async function enviarFoto(obraId: string, ficheiro: File): Promise<string> {
+  const { compressImageToBlob } = await import("@/lib/imageCompression");
   const blob = await compressImageToBlob(ficheiro);
   const caminho = `${obraId}/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.jpg`;
   const { error } = await supabase.storage
@@ -154,4 +154,26 @@ export async function enviarFoto(obraId: string, ficheiro: File): Promise<string
     .upload(caminho, blob, { contentType: "image/jpeg", cacheControl: "3600" });
   if (error) erroDaBase(error);
   return supabase.storage.from("diario-fotos").getPublicUrl(caminho).data.publicUrl;
+}
+
+/** Nome da obra a partir do orçamento: cliente e local, como o profissional os escreveu. */
+export function nomeObraDoOrcamento(o: { cliente_nome: string; local_obra: string; numero?: number }): string {
+  const partes = [o.cliente_nome.trim(), o.local_obra.trim()].filter(Boolean);
+  const nome = partes.length ? partes.join(" · ") : `Orçamento n.º ${o.numero ?? ""}`.trim();
+  return nome.slice(0, 120);
+}
+
+/**
+ * U8 · «Começar a obra»: cria a obra do Diário e liga-a ao orçamento aprovado.
+ * Se a ligação falhar (ex.: migração ainda não aplicada), a obra fica criada na mesma.
+ */
+export async function comecarObraDoOrcamento(o: {
+  id: string;
+  cliente_nome: string;
+  local_obra: string;
+  numero?: number;
+}): Promise<Obra> {
+  const obra = await criarObra({ nome: nomeObraDoOrcamento(o), endereco: o.local_obra });
+  await supabase.from("orcamentos").update({ obra_id: obra.id }).eq("id", o.id);
+  return obra;
 }

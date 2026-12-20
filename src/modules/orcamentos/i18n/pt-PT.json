@@ -259,6 +259,16 @@
     }
   },
   "orc": {
+    "ponte": {
+      "titulo": "Orçamento aprovado: começar a obra?",
+      "texto": "Abra o Diário desta obra com o nome do cliente e a morada já preenchidos.",
+      "comecar": "Começar a obra no Diário",
+      "ligadaTitulo": "Este orçamento já tem a obra no Diário.",
+      "abrir": "Abrir a obra",
+      "semDiario": "Com o Diário de Obra regista cada dia, com fotografias, e envia o PDF ao cliente.",
+      "conhecer": "Conhecer o Diário de Obra",
+      "verObras": "Ver as minhas obras"
+    },
     "voltarLista": "Orçamentos",
     "estado": {
       "rascunho": "Rascunho",

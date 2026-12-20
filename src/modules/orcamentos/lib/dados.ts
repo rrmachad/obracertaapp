@@ -68,6 +68,8 @@ export interface Orcamento {
   total?: number;
   created_at?: string;
   snapshot_profissional?: Perfil | null;
+  /** Obra do Diário começada a partir deste orçamento (U8). */
+  obra_id?: string | null;
   itens: Item[];
 }
 
@@ -322,6 +324,7 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
     total: Number(data.total),
     created_at: data.created_at,
     snapshot_profissional: data.snapshot_profissional,
+    obra_id: data.obra_id ?? null,
     itens,
   };
 }

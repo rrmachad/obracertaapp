@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
+import PonteObra from "../components/PonteObra";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
 import { calcularTotais, MENCAO_IVA, REGIMES_IVA } from "../lib/calculo";
@@ -204,6 +205,8 @@ const Editor = () => {
       </div>
 
       <h1 className="text-2xl font-bold">{orc.numero ? t("orc.editor.tituloNumero", { numero: orc.numero }) : t("orc.editor.tituloNovo")}</h1>
+
+      <PonteObra orc={orc} />
 
       <section className="space-y-2" aria-labelledby="sec-cliente">
         <h2 id="sec-cliente" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
