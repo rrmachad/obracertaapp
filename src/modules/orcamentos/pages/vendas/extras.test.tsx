@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { urlCompraComOrigem } from "../../lib/acesso";
-import { _reporRastreio, injetarRastreio } from "../../lib/rastreio";
+import { _reporRastreio, injetarRastreio, SCRIPT_RASTREIO } from "../../lib/rastreio";
 import App from "../../App";
 import AvisoCookies from "./AvisoCookies";
 import VideoHero from "./VideoHero";
@@ -16,16 +16,22 @@ afterEach(() => {
 });
 
 describe("urlCompraComOrigem", () => {
-  it("leva as UTM até ao checkout sem apagar o que o link já tem", () => {
-    expect(urlCompraComOrigem("https://pay.hotmart.com/X1?off=a", "?utm_source=fb&src=ad1&off=b")).toBe(
-      "https://pay.hotmart.com/X1?off=a&utm_source=fb&src=ad1",
+  it("leva só as UTM e o sck até ao checkout (sem src/xcod, que são da CashFlow)", () => {
+    expect(urlCompraComOrigem("https://pay.hotmart.com/X1?off=a", "?utm_source=fb&src=ad1&xcod=z&off=b&sck=s1&fbclid=f")).toBe(
+      "https://pay.hotmart.com/X1?off=a&utm_source=fb&sck=s1",
     );
+    expect(urlCompraComOrigem("https://pay.hotmart.com/X1", "?src=ad1&xcod=z")).toBe("https://pay.hotmart.com/X1");
     expect(urlCompraComOrigem("https://pay.hotmart.com/X1", "")).toBe("https://pay.hotmart.com/X1");
     expect(urlCompraComOrigem("", "?a=1")).toBe("");
   });
 });
 
 describe("rastreio com consentimento", () => {
+  it("o código configurado é um só script da CashFlow, sem fbq nem pixel", () => {
+    expect((SCRIPT_RASTREIO.match(/<script\b/gi) ?? []).length).toBeLessThanOrEqual(1);
+    expect(SCRIPT_RASTREIO).not.toMatch(/fbq|connect\.facebook\.net|fbevents|<noscript/i);
+  });
+
   it("injeta os scripts no head uma só vez", () => {
     expect(injetarRastreio(SCRIPT)).toBe(2);
     expect(injetarRastreio(SCRIPT)).toBe(0);

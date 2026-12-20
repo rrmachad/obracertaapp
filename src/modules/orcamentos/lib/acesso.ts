@@ -17,17 +17,22 @@ export const URL_REEMBOLSO = "/reembolso";
 // Vazio = mostra a demonstração animada do telemóvel no lugar do vídeo.
 export const VIDEO_HERO = { mp4: "/video/obra-certa-vsl-v004.mp4", poster: "/video/obra-certa-vsl-capa.jpg" };
 
-/** Link de compra com a origem da visita atual (UTM/src/sck). */
+/** Link de compra com a origem da visita atual (só UTM e sck). */
 export function linkCompra(): string {
   return urlCompraComOrigem(URL_COMPRA, typeof window === "undefined" ? "" : window.location.search);
 }
 
-/** Leva as UTM/src/sck da página até ao checkout da Hotmart (a CashFlow precisa delas). */
+// Só estes parâmetros seguem para o checkout. `src` e `xcod` ficam de fora de propósito: a CashFlow
+// decora o link no clique e grava o rastro nesses campos; se o link já levar `sck` E `src`, ela
+// assume que outra ferramenta decorou e não grava nada.
+const PARAMETROS_CHECKOUT = /^(utm_(source|medium|campaign|content|term|id)|sck)$/;
+
+/** Leva as UTM e o sck da página até ao checkout da Hotmart, sem `src`/`xcod`. */
 export function urlCompraComOrigem(base: string, pesquisa: string): string {
   if (!base || !pesquisa || pesquisa === "?") return base;
   const url = new URL(base);
   new URLSearchParams(pesquisa).forEach((valor, chave) => {
-    if (!url.searchParams.has(chave)) url.searchParams.set(chave, valor);
+    if (PARAMETROS_CHECKOUT.test(chave) && !url.searchParams.has(chave)) url.searchParams.set(chave, valor);
   });
   return url.toString();
 }

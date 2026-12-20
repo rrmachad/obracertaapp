@@ -34,8 +34,8 @@ describe("Vendas", () => {
     expect(document.title).toBe("Orçamentos por voz para obras — Obra Certa");
   });
 
-  it("os botões de compra levam ao checkout da Hotmart com as UTM da visita", () => {
-    window.history.pushState({}, "", "/?utm_source=fb&utm_campaign=c1&src=ad7&sck=x9");
+  it("os botões de compra levam ao checkout da Hotmart com as UTM e o sck, sem src/xcod", () => {
+    window.history.pushState({}, "", "/?utm_source=fb&utm_campaign=c1&src=ad7&xcod=q&sck=x9");
     renderizar();
     expect(screen.queryByText("Vendas abrem em breve")).toBeNull();
     const ctas = screen.getAllByRole("link", { name: new RegExp(t("vendas.cta").slice(0, 12), "i") });
@@ -48,7 +48,8 @@ describe("Vendas", () => {
       const u = new URL(h!);
       expect(u.origin + u.pathname).toBe("https://pay.hotmart.com/O108726626T");
       expect(u.searchParams.get("utm_source")).toBe("fb");
-      expect(u.searchParams.get("src")).toBe("ad7");
+      expect(u.searchParams.get("src")).toBeNull();
+      expect(u.searchParams.get("xcod")).toBeNull();
       expect(u.searchParams.get("sck")).toBe("x9");
     }
     window.history.pushState({}, "", "/");
