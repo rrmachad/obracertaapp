@@ -16,7 +16,12 @@ const catalogo: Servico[] = [
     ordem: 1,
     nota: null,
     preco_minimo_deslocacao: null,
-    precos: { preco_min: 9.5, preco_justo: 13.5, preco_premium: 15 },
+    precos: {
+      preco_min: 9.5,
+      preco_justo: 13.5,
+      preco_premium: 15,
+      fonte: { n: 6, sites: [{ nome: "zaask.pt", url: "https://www.zaask.pt/quanto-custa/reboco" }], data: "2026-11-30", confianca: "media" },
+    },
   },
   {
     id: "s2",
@@ -114,6 +119,19 @@ describe("Editor de orçamento", () => {
     expect(enviado.iva_regime).toBe("isento");
     expect(enviado.itens[0]).toMatchObject({ quantidade: 40, preco_unitario: 15, nivel_preco: "premium" });
     expect(await screen.findByText("Orçamento n.º 1 pronto")).toBeInTheDocument();
+  });
+
+  it("cada preço de referência mostra a fonte e a data, com os sites", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    const resumo = screen.getByRole("button", { name: /Fonte: 6 fontes · novembro de 2026/ });
+    expect(screen.queryByRole("link", { name: "zaask.pt" })).toBeNull();
+    fireEvent.click(resumo);
+    expect(screen.getByText(/recolhidos em 6 fontes em Portugal, em novembro de 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Confiança média/)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "zaask.pt" });
+    expect(link.getAttribute("href")).toBe("https://www.zaask.pt/quanto-custa/reboco");
+    expect(link.getAttribute("rel")).toContain("noopener");
   });
 
   it("serviço sem preço de referência pede o preço próprio", async () => {

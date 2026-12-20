@@ -1,6 +1,7 @@
 // Acesso ao Supabase do módulo: catálogo, orçamentos e perfil do profissional.
 // O RLS garante que cada utilizador só vê o que é seu e que o catálogo exige o direito de acesso.
 import { calcularTotais, dataValidade, MENCAO_IVA, totalLinha, TAXA_IVA, type NivelPreco, type RegimeIva } from "./calculo";
+import { lerFonte, type FontePreco } from "./fontes";
 import { supabase } from "./supabase";
 
 export type EstadoOrcamento = "rascunho" | "enviado" | "aprovado" | "recusado";
@@ -18,7 +19,7 @@ export interface Servico {
   nota: string | null;
   preco_minimo_deslocacao: number | null;
   /** Só existe quando a tabela tem confiança suficiente (mostrar_precos). */
-  precos: { preco_min: number; preco_justo: number; preco_premium: number } | null;
+  precos: { preco_min: number; preco_justo: number; preco_premium: number; fonte?: FontePreco | null } | null;
 }
 
 export interface Item {
@@ -96,7 +97,10 @@ export function carregarCatalogo(): Promise<Servico[]> {
           .select("id, chave, nome, sinonimos, categoria, unidade_padrao, lancamento, ordem, nota, preco_minimo_deslocacao")
           .eq("ativo", true)
           .order("ordem"),
-        supabase.from("precos_ref").select("servico_id, preco_min, preco_justo, preco_premium").eq("mostrar_precos", true),
+        supabase
+          .from("precos_ref")
+          .select("servico_id, preco_min, preco_justo, preco_premium, n_fontes, fontes, data_referencia, confianca")
+          .eq("mostrar_precos", true),
       ]);
       if (servicos.error) throw servicos.error;
       if (precos.error) throw precos.error;
@@ -106,6 +110,7 @@ export function carregarCatalogo(): Promise<Servico[]> {
           preco_min: Number(p.preco_min),
           preco_justo: Number(p.preco_justo),
           preco_premium: Number(p.preco_premium),
+          fonte: lerFonte(p),
         });
       }
       return (servicos.data ?? []).map((s) => ({

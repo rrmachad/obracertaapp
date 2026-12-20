@@ -2,6 +2,7 @@ import { useState } from "react";
 import { t } from "../i18n/t";
 import { abaixoDoMinimo, formatarQuantidade, lerNumero, precoDoNivel, totalLinha, type NivelPreco } from "../lib/calculo";
 import type { Item } from "../lib/dados";
+import { mesAno, type FontePreco } from "../lib/fontes";
 import { formatarEuro } from "../lib/moeda";
 
 const UNIDADES = ["m²", "m", "un", "hora", "dia", "vg"];
@@ -16,9 +17,12 @@ interface Props {
   aoMudar: (item: Item) => void;
   aoRemover: () => void;
   aoAcrescentarDeslocacao?: (valor: number) => void;
+  /** Fonte e data dos preços de referência deste serviço (do catálogo). */
+  fonte?: FontePreco | null;
 }
 
-const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao }: Props) => {
+const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte }: Props) => {
+  const [fonteAberta, setFonteAberta] = useState(false);
   const [qtdTexto, setQtdTexto] = useState(textoNumero(item.quantidade));
   const [precoTexto, setPrecoTexto] = useState(item.nivel_preco === "proprio" ? textoNumero(item.preco_unitario) : "");
   const temRef = item.preco_min_ref !== null && item.preco_justo_ref !== null && item.preco_premium_ref !== null;
@@ -113,6 +117,38 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
               </button>
             );
           })}
+        </div>
+      )}
+
+      {temRef && fonte && (
+        <div className="mt-2 text-xs text-muted-foreground" data-testid={`fonte-${indice}`}>
+          <button
+            type="button"
+            onClick={() => setFonteAberta((a) => !a)}
+            aria-expanded={fonteAberta}
+            className="underline-offset-2 hover:underline"
+          >
+            {t("orc.fonte.resumo", { n: fonte.n, data: mesAno(fonte.data) })} {fonteAberta ? "▴" : "▾"}
+          </button>
+          {fonteAberta && (
+            <div className="mt-1 rounded-lg bg-muted/60 p-2">
+              <p>
+                {t("orc.fonte.explicacao", { n: fonte.n, data: mesAno(fonte.data) })}{" "}
+                {fonte.confianca !== "sem fonte" && t(`orc.fonte.confianca.${fonte.confianca}`)}
+              </p>
+              {fonte.sites.length > 0 && (
+                <ul className="mt-1 space-y-0.5">
+                  {fonte.sites.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                        {s.nome}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 

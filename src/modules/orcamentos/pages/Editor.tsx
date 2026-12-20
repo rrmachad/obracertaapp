@@ -34,6 +34,15 @@ const comChave = (i: Item): ItemUi => ({ ...i, chaveUi: `i${++contador}` });
 const VALIDADES = [15, 30, 60, 90];
 const campo = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
 
+/** Fonte e data só quando os preços da linha são os da tabela atual (um orçamento antigo pode ter outros). */
+function fonteDaLinha(item: Item, porId: Map<string, Servico>) {
+  const p = item.servico_id ? porId.get(item.servico_id)?.precos : null;
+  if (!p?.fonte) return null;
+  return p.preco_min === item.preco_min_ref && p.preco_justo === item.preco_justo_ref && p.preco_premium === item.preco_premium_ref
+    ? p.fonte
+    : null;
+}
+
 const Editor = () => {
   // Um só caminho (/o/novo e /o/<id>) para o ecrã não ser desmontado quando o orçamento novo é gravado.
   const { id: parametro } = useParams();
@@ -238,6 +247,7 @@ const Editor = () => {
                 aoMudar={(novo) => setItens((l) => l.map((x) => (x.chaveUi === item.chaveUi ? { ...x, ...novo } : x)))}
                 aoRemover={() => setItens((l) => l.filter((x) => x.chaveUi !== item.chaveUi))}
                 aoAcrescentarDeslocacao={acrescentarDeslocacao}
+                fonte={fonteDaLinha(item, porId)}
               />
             ))}
           </ul>
