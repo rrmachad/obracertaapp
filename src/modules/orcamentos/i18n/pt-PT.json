@@ -251,6 +251,24 @@
     }
   },
   "orc": {
+    "seguimento": {
+      "titulo": "Sem resposta ({n})",
+      "aoFimDe": "lembrar ao fim de",
+      "diasRotulo": "Dias sem resposta até lembrar",
+      "dias": "{n} dias",
+      "nenhum": "Nenhum orçamento enviado está à espera há {n} dias ou mais.",
+      "enviadoHa": "Enviado há {n} dias · n.º {numero} · {total}",
+      "lembrar": "Lembrar",
+      "mensagem": "Mensagem"
+    },
+    "perguntaIva": {
+      "titulo": "Que IVA cobra normalmente?",
+      "texto": "Fica como escolha habitual nos próximos orçamentos. Pode mudar em cada orçamento e no Perfil.",
+      "23": { "titulo": "IVA 23 %", "texto": "Regime normal: cobra IVA nas faturas." },
+      "6": { "titulo": "IVA 6 %", "texto": "Reabilitação de habitação (verba 2.27). Material acima de 20 % paga 23 %." },
+      "isento": { "titulo": "Isento (art. 53.º)", "texto": "Regime de isenção: não cobra IVA nas faturas." },
+      "rodape": "Na dúvida, confirme com o seu contabilista."
+    },
     "fonte": {
       "resumo": "Fonte: {n} fontes · {data}",
       "explicacao": "Preços de mão de obra recolhidos em {n} fontes em Portugal, em {data}. Sem IVA e sem material.",
@@ -342,10 +360,18 @@
       "incompletos": "Há {n} serviço(s) sem quantidade ou preço. Complete ou remova.",
       "erroGuardar": "Não foi possível guardar. Verifique a ligação e tente de novo.",
       "totalComIva": "Total com IVA {taxa} % ({iva})",
+      "maisAcoes": "Mais ações",
+      "duplicar": "Duplicar",
+      "apagar": "Apagar",
+      "apagarPergunta": "Apagar o orçamento n.º {numero}? Não dá para desfazer.",
+      "apagarSim": "Sim, apagar",
+      "apagarNao": "Não",
+      "erroApagar": "Não consegui apagar. Verifique a internet e tente de novo.",
+      "tituloCopia": "Novo orçamento (cópia)",
       "totalComIvaMisto": "Total com IVA 6 % e 23 % ({iva})",
       "valorMaterial": "Valor do material incluído (sem IVA)",
-      "valorMaterialAjuda": "A 6 %, o material que passe de 20 % do valor da obra paga IVA a 23 %. Deixe vazio se for pouco.",
-      "materialA23": "O material passa de 20 % do valor da obra: {valor} pagam IVA a 23 %.",
+      "valorMaterialAjuda": "A 6 %, o material que passe de 20 % do valor da obra paga IVA a 23 %. Deixe vazio se for pouco.",
+      "materialA23": "O material passa de 20 % do valor da obra: {valor} pagam IVA a 23 %.",
       "totalIsento": "Total (isento de IVA)",
       "gerarEnviar": "Gerar PDF",
       "aGuardar": "A guardar…",

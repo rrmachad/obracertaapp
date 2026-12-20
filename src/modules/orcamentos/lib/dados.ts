@@ -83,6 +83,9 @@ export interface ResumoOrcamento {
   estado: EstadoOrcamento;
   total: number;
   created_at: string;
+  enviado_em?: string | null;
+  cliente_telefone?: string | null;
+  valido_ate?: string | null;
 }
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -281,7 +284,7 @@ export function novoOrcamento(perfil: Perfil): Orcamento {
 export async function listarOrcamentos(): Promise<ResumoOrcamento[]> {
   const { data, error } = await supabase
     .from("orcamentos")
-    .select("id, numero, cliente_nome, estado, total, created_at")
+    .select("id, numero, cliente_nome, estado, total, created_at, enviado_em, cliente_telefone, valido_ate")
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw error;
@@ -417,6 +420,26 @@ export async function mudarEstado(id: string, estado: EstadoOrcamento): Promise<
     estado === "enviado" ? { enviado_em: agora } : estado === "aprovado" || estado === "recusado" ? { decidido_em: agora } : {};
   const { error } = await supabase.from("orcamentos").update({ estado, ...extra }).eq("id", id);
   if (error) throw error;
+}
+
+/**
+ * Cópia para um orçamento parecido: mesmas linhas e condições, cliente em branco,
+ * de novo em rascunho e sem número, datas nem valores gravados.
+ */
+export function copiaDoOrcamento(o: Orcamento): Orcamento {
+  return {
+    cliente_nome: "",
+    cliente_telefone: "",
+    cliente_email: "",
+    local_obra: "",
+    estado: "rascunho",
+    validade_dias: o.validade_dias,
+    inclui_material: o.inclui_material,
+    iva_regime: o.iva_regime,
+    observacoes: o.observacoes,
+    ...(o.valor_material !== undefined ? { valor_material: o.valor_material } : {}),
+    itens: o.itens.map((i) => ({ ...i })),
+  };
 }
 
 export async function apagarOrcamento(id: string): Promise<void> {

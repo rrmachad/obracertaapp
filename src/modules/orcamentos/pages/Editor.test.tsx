@@ -39,6 +39,8 @@ const catalogo: Servico[] = [
 ];
 
 const guardar = vi.fn();
+const obterOrc = vi.fn();
+const apagar = vi.fn(async (_id: string) => {});
 const guardarPerfil = vi.fn(async (_p: unknown) => {});
 let nomePerfil = "João Obras";
 
@@ -52,6 +54,8 @@ vi.mock("../lib/dados", async (original) => {
     nomeDaConta: () => Promise.resolve("Rui Conta"),
     guardarOrcamento: (o: Orcamento) => guardar(o),
     mudarEstado: () => Promise.resolve(),
+    obterOrcamento: (id: string) => obterOrc(id),
+    apagarOrcamento: (id: string) => apagar(id),
   };
 });
 vi.mock("../pdf/orcamentoPdf", () => ({
@@ -72,6 +76,7 @@ const abrir = () =>
 
 describe("Editor de orçamento", () => {
   beforeEach(() => {
+    localStorage.setItem("oc.ivaPerguntado", "1");
     guardar.mockReset();
     guardarPerfil.mockClear();
     nomePerfil = "João Obras";
@@ -149,6 +154,75 @@ describe("Editor de orçamento", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
     await waitFor(() => expect(guardar).toHaveBeenCalledTimes(1));
     expect((guardar.mock.calls[0][0] as Orcamento).valor_material).toBe(600);
+  });
+
+  it("no 1.º orçamento pergunta o IVA habitual, aplica-o e grava-o no perfil", async () => {
+    localStorage.removeItem("oc.ivaPerguntado");
+    abrir();
+    expect(await screen.findByText("Que IVA cobra normalmente?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Isento \(art\. 53\.º\)/ }));
+    expect(screen.queryByText("Que IVA cobra normalmente?")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Isento" })).toHaveAttribute("aria-checked", "true");
+    expect(guardarPerfil).toHaveBeenCalledWith(expect.objectContaining({ iva_regime_padrao: "isento" }));
+    expect(localStorage.getItem("oc.ivaPerguntado")).toBe("1");
+  });
+
+  it("não volta a perguntar o IVA depois de respondido", async () => {
+    abrir();
+    await screen.findByRole("button", { name: "Reboco interior" });
+    expect(screen.queryByText("Que IVA cobra normalmente?")).toBeNull();
+  });
+
+  it("duplicar: abre um novo com as mesmas linhas e condições, cliente em branco", async () => {
+    obterOrc.mockResolvedValue({
+      ...(await import("../lib/dados")).novoOrcamento((await import("../lib/dados")).PERFIL_VAZIO),
+      id: "o9",
+      numero: 9,
+      cliente_nome: "Ana",
+      cliente_telefone: "912000000",
+      estado: "aprovado",
+      iva_regime: "6",
+      observacoes: "Andaime por conta do cliente.",
+      itens: [
+        { servico_id: "s1", servico_chave: "reboco_interior", descricao: "Reboco interior", quantidade: 40, unidade: "m²", preco_unitario: 13.5, nivel_preco: "justo", preco_min_ref: 9.5, preco_justo_ref: 13.5, preco_premium_ref: 15 },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={["/o/novo?de=o9"]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Novo orçamento (cópia)")).toBeInTheDocument();
+    expect(obterOrc).toHaveBeenCalledWith("o9");
+    expect((screen.getByLabelText("Nome do cliente") as HTMLInputElement).value).toBe("");
+    expect(screen.getByText("Reboco interior")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "IVA 6 %" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("mais-acoes")).toBeNull();
+  });
+
+  it("apagar pede confirmação e só depois apaga", async () => {
+    obterOrc.mockResolvedValue({
+      ...(await import("../lib/dados")).novoOrcamento((await import("../lib/dados")).PERFIL_VAZIO),
+      id: "o9",
+      numero: 9,
+      itens: [],
+    });
+    render(
+      <MemoryRouter initialEntries={["/o/o9"]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+          <Route path="/" element={<p>lista</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Apagar" }));
+    expect(apagar).not.toHaveBeenCalled();
+    expect(screen.getByText("Apagar o orçamento n.º 9? Não dá para desfazer.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sim, apagar" }));
+    await waitFor(() => expect(apagar).toHaveBeenCalledWith("o9"));
+    expect(await screen.findByText("lista")).toBeInTheDocument();
   });
 
   it("serviço sem preço de referência pede o preço próprio", async () => {

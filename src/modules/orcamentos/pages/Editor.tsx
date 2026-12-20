@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
+import PerguntaIva from "../components/PerguntaIva";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
-import { calcularTotais, lerNumero, materialParaIva, mencaoIva, REGIMES_IVA } from "../lib/calculo";
+import { calcularTotais, lerNumero, materialParaIva, mencaoIva, REGIMES_IVA, type RegimeIva } from "../lib/calculo";
 import {
+  apagarOrcamento,
   carregarCatalogo,
+  copiaDoOrcamento,
   ESTADOS,
   guardarOrcamento,
   guardarPerfil,
@@ -25,6 +28,7 @@ import {
   type Perfil,
   type Servico,
 } from "../lib/dados";
+import { ivaJaPerguntado, marcarIvaPerguntado } from "../lib/ivaPerguntado";
 import { formatarEuro } from "../lib/moeda";
 
 type ItemUi = Item & { chaveUi: string };
@@ -48,6 +52,11 @@ const Editor = () => {
   const { id: parametro } = useParams();
   const id = parametro && parametro !== "novo" ? parametro : undefined;
   const navegar = useNavigate();
+  // /o/novo?de=<id>: novo orçamento a partir de outro (Duplicar).
+  const [pesquisa] = useSearchParams();
+  const de = id ? null : pesquisa.get("de");
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const [aApagar, setAApagar] = useState(false);
   const acabadoDeGravar = useRef<string | null>(null);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [catalogo, setCatalogo] = useState<Servico[]>([]);
@@ -62,6 +71,7 @@ const Editor = () => {
   // O PDF leva o nome do profissional no topo: se o perfil ainda não o tem, pede-se antes do primeiro PDF.
   const [pedirNome, setPedirNome] = useState(false);
   const [nomeNovo, setNomeNovo] = useState("");
+  const [perguntarIva, setPerguntarIva] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -73,12 +83,14 @@ const Editor = () => {
     (async () => {
       try {
         const p = await obterPerfil();
-        const o = id ? await obterOrcamento(id) : novoOrcamento(p);
+        const o = id ? await obterOrcamento(id) : de ? copiaDoOrcamento(await obterOrcamento(de)) : novoOrcamento(p);
         if (!ativo) return;
         setPerfil(p);
         setOrc(o);
         setItens(o.itens.map(comChave));
         setMaisCliente(!!(o.cliente_email || o.local_obra));
+        // Quem nunca escolheu (ficou no 23% por omissão) responde uma vez, no primeiro orçamento novo.
+        if (!id && !de && p.iva_regime_padrao === "23" && !ivaJaPerguntado()) setPerguntarIva(true);
       } catch {
         if (ativo) setErro(t("orc.editor.erroCarregar"));
       }
@@ -86,7 +98,7 @@ const Editor = () => {
     return () => {
       ativo = false;
     };
-  }, [id]);
+  }, [id, de]);
 
   // Completa o mínimo de deslocação nas linhas já gravadas (vem do catálogo).
   const porId = useMemo(() => new Map(catalogo.map((s) => [s.id, s])), [catalogo]);
@@ -159,6 +171,30 @@ const Editor = () => {
     }
   }
 
+  async function apagar() {
+    if (!orc?.id) return;
+    setAApagar(true);
+    try {
+      await apagarOrcamento(orc.id);
+      navegar("/", { replace: true });
+    } catch {
+      setErro(t("orc.editor.erroApagar"));
+      setAApagar(false);
+      setConfirmarApagar(false);
+    }
+  }
+
+  function escolherIva(r: RegimeIva) {
+    marcarIvaPerguntado();
+    setPerguntarIva(false);
+    mudar({ iva_regime: r });
+    if (perfil && r !== perfil.iva_regime_padrao) {
+      const novo = { ...perfil, iva_regime_padrao: r };
+      setPerfil(novo);
+      guardarPerfil(novo).catch(() => {});
+    }
+  }
+
   async function confirmarNome() {
     if (!perfil) return;
     const nome = nomeNovo.trim();
@@ -216,7 +252,7 @@ const Editor = () => {
         )}
       </div>
 
-      <h1 className="text-2xl font-bold">{orc.numero ? t("orc.editor.tituloNumero", { numero: orc.numero }) : t("orc.editor.tituloNovo")}</h1>
+      <h1 className="text-2xl font-bold">{orc.numero ? t("orc.editor.tituloNumero", { numero: orc.numero }) : de ? t("orc.editor.tituloCopia") : t("orc.editor.tituloNovo")}</h1>
 
       <section className="space-y-2" aria-labelledby="sec-cliente">
         <h2 id="sec-cliente" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -342,6 +378,48 @@ const Editor = () => {
         </label>
       </section>
 
+      {orc.id && (
+        <section className="space-y-2" aria-label={t("orc.editor.maisAcoes")} data-testid="mais-acoes">
+          <div className="grid grid-cols-2 gap-2">
+            <Link to={`/o/novo?de=${orc.id}`} className="flex h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold">
+              {t("orc.editor.duplicar")}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setConfirmarApagar(true)}
+              className="h-11 rounded-lg border border-destructive/40 text-sm font-semibold text-destructive"
+            >
+              {t("orc.editor.apagar")}
+            </button>
+          </div>
+          {confirmarApagar && (
+            <div
+              ref={(el) => el?.scrollIntoView?.({ block: "center", behavior: "smooth" })}
+              className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+              role="alertdialog"
+              aria-labelledby="apagar-titulo"
+            >
+              <p id="apagar-titulo" className="text-sm font-semibold">
+                {t("orc.editor.apagarPergunta", { numero: orc.numero ?? "" })}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void apagar()}
+                  disabled={aApagar}
+                  className="h-11 flex-1 rounded-lg bg-destructive text-sm font-bold text-destructive-foreground disabled:opacity-60"
+                >
+                  {t("orc.editor.apagarSim")}
+                </button>
+                <button type="button" onClick={() => setConfirmarApagar(false)} className="h-11 flex-1 rounded-lg border border-border text-sm font-medium">
+                  {t("orc.editor.apagarNao")}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {erro && (
         <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
           {erro}
@@ -367,6 +445,8 @@ const Editor = () => {
           </button>
         </div>
       </div>
+
+      {perguntarIva && <PerguntaIva aoEscolher={escolherIva} />}
 
       {pedirNome && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/50" role="dialog" aria-modal="true" aria-labelledby="titulo-nome">
