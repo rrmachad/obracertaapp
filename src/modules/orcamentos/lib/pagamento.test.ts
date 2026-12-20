@@ -55,7 +55,7 @@ describe("linhasPagamento", () => {
   });
   it("sinal, restante, MB WAY e IBAN", () => {
     const l = linhasPagamento(1635.9, { sinal_percentagem: 30, pagamento_mbway: "912345678", pagamento_iban: IBAN });
-    expect(l[0]).toMatch(/^Sinal de adjudicação \(30%\): 490,77 €/);
+    expect(l[0]).toMatch(/^Sinal \(30%\): 490,77 €, a pagar na adjudicação\.$/);
     expect(l[1]).toMatch(/^Restante \(70%\): 1[\u00a0\u202f ]?145,13 €, no fim da obra\.$/);
     expect(l[2]).toBe("MB WAY: 912 345 678");
     expect(l[3]).toBe("Transferência bancária, IBAN: PT50 0002 0123 1234 5678 9015 4");

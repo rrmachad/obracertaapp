@@ -69,7 +69,7 @@ describe("desenhar", () => {
     desenhar(doc, orc(2), { ...perfil, sinal_percentagem: 30, pagamento_mbway: "912345678", pagamento_iban: "PT50000201231234567890154" });
     const bruto = doc.output();
     expect(bruto).toContain("Pagamento");
-    expect(bruto).toContain("Sinal de adjudica");
+    expect(bruto).toContain("a pagar na adjudica");
     expect(bruto).toContain("MB WAY: 912 345 678");
     expect(bruto).toContain("PT50 0002 0123 1234 5678 9015 4");
   });

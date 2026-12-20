@@ -70,7 +70,7 @@ export function linhasPagamento(total: number, p: DadosPagamento): string[] {
   const pct = p.sinal_percentagem ?? 0;
   if (pct > 0 && total > 0) {
     const { sinal, restante } = calcularSinal(total, pct);
-    linhas.push(`Sinal de adjudicação (${pct}%): ${euro(sinal)}, a pagar na aceitação do orçamento.`);
+    linhas.push(`Sinal (${pct}%): ${euro(sinal)}, a pagar na adjudicação.`);
     if (pct < 100) linhas.push(`Restante (${100 - pct}%): ${euro(restante)}, no fim da obra.`);
   }
   if (p.pagamento_mbway?.trim()) linhas.push(`MB WAY: ${formatarMbway(p.pagamento_mbway)}`);

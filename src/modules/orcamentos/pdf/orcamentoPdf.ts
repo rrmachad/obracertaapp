@@ -257,7 +257,7 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
         : "Trabalhos a mais, não incluídos no orçamento inicial."
       : "",
     orc.inclui_material ? "Inclui material." : "Preços de mão de obra. Não inclui material.",
-    orc.valido_ate ? `Orçamento válido até ${formatarData(orc.valido_ate)} (${orc.validade_dias} dias).` : "",
+    orc.valido_ate ? `${adenda ? "Adenda válida" : "Orçamento válido"} até ${formatarData(orc.valido_ate)} (${orc.validade_dias} dias).` : "",
     mencaoIva(orc.iva_regime, totais.materialA23, euro) ?? "",
   ].filter(Boolean);
   doc.setFont("helvetica", "normal");
