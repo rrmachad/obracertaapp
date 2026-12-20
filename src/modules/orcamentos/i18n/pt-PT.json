@@ -101,7 +101,7 @@
     },
     "demo": {
       "titulo": "É isto que o seu cliente recebe.",
-      "legenda": "Exemplo ilustrativo. Os preços de referência são de mão de obra, sem IVA e sem material.",
+      "legenda": "Exemplo ilustrativo. Na app, cada preço de referência mostra a fonte e a data (mão de obra, sem IVA e sem material).",
       "pdfRotulo": "O orçamento em PDF",
       "zapRotulo": "A mensagem no WhatsApp"
     },
@@ -125,7 +125,7 @@
       "r1Titulo": "Orçamentos por voz",
       "r1": "fale o serviço e a medida; o orçamento monta-se sozinho.",
       "r2Titulo": "Tabela de preços de referência para Portugal",
-      "r2": "mínimo, justo e premium, recolhidos em Portugal em novembro de 2026.",
+      "r2": "mínimo, justo e premium, com a fonte e a data à vista em cada preço.",
       "r3Titulo": "PDF profissional com a sua marca",
       "r3": "nome, NIF, contacto, validade e nota «não inclui material».",
       "r4Titulo": "Envio para o WhatsApp do cliente",
@@ -168,7 +168,7 @@
       "p5": "Percebe o meu sotaque?",
       "r5": "Fala de forma natural, como fala com um colega. Se alguma palavra sair mal, corrige com um toque, ou escreve.",
       "p6": "Os preços servem para a minha zona?",
-      "r6": "São referências de mão de obra para Portugal, recolhidas em novembro de 2026. A decisão final é sempre sua: pode usar o seu próprio preço.",
+      "r6": "São referências de mão de obra para Portugal, com a fonte e a data à vista em cada preço. A decisão final é sempre sua: pode usar o seu próprio preço.",
       "p7": "O orçamento substitui a fatura?",
       "r7": "Não. É o orçamento para o cliente aprovar. A fatura continua a sair do seu programa de faturação certificado.",
       "p8": "E se não gostar?",
