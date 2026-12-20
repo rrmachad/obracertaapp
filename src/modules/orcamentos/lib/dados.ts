@@ -1,6 +1,7 @@
 // Acesso ao Supabase do módulo: catálogo, orçamentos e perfil do profissional.
 // O RLS garante que cada utilizador só vê o que é seu e que o catálogo exige o direito de acesso.
-import { calcularTotais, dataValidade, MENCAO_IVA, totalLinha, TAXA_IVA, type NivelPreco, type RegimeIva } from "./calculo";
+import { calcularTotais, dataEmissao, dataValidade, materialParaIva, mencaoIva, totalLinha, TAXA_IVA, type NivelPreco, type RegimeIva } from "./calculo";
+import { formatarEuro } from "./moeda";
 import { lerFonte, type FontePreco } from "./fontes";
 import { supabase } from "./supabase";
 
@@ -69,6 +70,9 @@ export interface Orcamento {
   total?: number;
   created_at?: string;
   snapshot_profissional?: Perfil | null;
+  /** Valor do material incluído (sem IVA), para a regra dos 20% a 6%. Indefinido = coluna ainda não existe. */
+  valor_material?: number | null;
+  enviado_em?: string | null;
   itens: Item[];
 }
 
@@ -327,6 +331,8 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
     total: Number(data.total),
     created_at: data.created_at,
     snapshot_profissional: data.snapshot_profissional,
+    valor_material: "valor_material" in data ? num(data.valor_material) : undefined,
+    enviado_em: data.enviado_em ?? null,
     itens,
   };
 }
@@ -344,8 +350,10 @@ export function itensValidos(itens: Item[]): Item[] {
  */
 export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<Orcamento> {
   const itens = itensValidos(orc.itens);
-  const totais = calcularTotais(itens, orc.iva_regime);
-  const criadoEm = orc.created_at ? new Date(orc.created_at) : new Date();
+  const material = materialParaIva(orc);
+  const totais = calcularTotais(itens, orc.iva_regime, material);
+  // A validade conta da emissão (envio), não da criação do rascunho.
+  const emissao = new Date(`${dataEmissao(orc)}T12:00:00`);
   const cabecalho = {
     cliente_nome: orc.cliente_nome.trim(),
     cliente_telefone: orc.cliente_telefone.trim() || null,
@@ -353,16 +361,18 @@ export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<
     local_obra: orc.local_obra.trim() || null,
     estado: orc.estado,
     validade_dias: orc.validade_dias,
-    valido_ate: dataValidade(criadoEm, orc.validade_dias),
+    valido_ate: dataValidade(emissao, orc.validade_dias),
     inclui_material: orc.inclui_material,
     iva_regime: orc.iva_regime,
     iva_taxa: TAXA_IVA[orc.iva_regime],
-    iva_mencao: MENCAO_IVA[orc.iva_regime],
+    iva_mencao: mencaoIva(orc.iva_regime, totais.materialA23, formatarEuro),
     subtotal: totais.subtotal,
     iva_valor: totais.iva,
     total: totais.total,
     observacoes: orc.observacoes.trim() || null,
     snapshot_profissional: perfil,
+    // Só se envia quando a coluna existe (migração 20261223000000) ou o profissional preencheu.
+    ...(orc.valor_material !== undefined ? { valor_material: material } : {}),
   };
 
   let id = orc.id;

@@ -134,6 +134,23 @@ describe("Editor de orçamento", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
+  it("a 6 % com material: o que passa de 20 % paga 23 % e vai gravado", async () => {
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o1", numero: 1, total: 0, valido_ate: "2027-01-18" }));
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    fireEvent.change(screen.getByPlaceholderText("Quantidade"), { target: { value: "100" } }); // 1350 €
+    fireEvent.click(screen.getByRole("radio", { name: "IVA 6 %" }));
+    expect(screen.queryByTestId("valor-material")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.change(screen.getByLabelText("Valor do material incluído (sem IVA)"), { target: { value: "600" } });
+    // limite 270 €, excesso 330 € a 23 % (75,90) + 1020 € a 6 % (61,20) = 137,10
+    expect(semEspacos(screen.getByTestId("total").textContent)).toMatch(/^1.?487,10 €$/);
+    expect(screen.getByTestId("aviso-material-23").textContent).toContain("330,00");
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledTimes(1));
+    expect((guardar.mock.calls[0][0] as Orcamento).valor_material).toBe(600);
+  });
+
   it("serviço sem preço de referência pede o preço próprio", async () => {
     abrir();
     fireEvent.change(await screen.findByPlaceholderText(/Procurar serviço/), { target: { value: "agua" } });

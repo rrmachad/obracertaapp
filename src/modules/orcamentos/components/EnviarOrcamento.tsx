@@ -18,6 +18,8 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
   const [ficheiro, setFicheiro] = useState<File | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
+  // Abrir o WhatsApp ou descarregar não garante que o cliente recebeu: pergunta-se antes de marcar «Enviado».
+  const [confirmar, setConfirmar] = useState(false);
   const nome = nomeFicheiroPdf(orcamento.numero, orcamento.cliente_nome);
   const temTelefone = !!numeroWhatsapp(orcamento.cliente_telefone);
 
@@ -55,6 +57,11 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
     }
   }
 
+  function descarregarEPerguntar() {
+    descarregar();
+    if (orcamento.estado === "rascunho") setConfirmar(true);
+  }
+
   function descarregar() {
     if (!ficheiro) return;
     const url = URL.createObjectURL(ficheiro);
@@ -78,7 +85,7 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
     // Sem partilha de ficheiros: descarrega o PDF para o profissional anexar na conversa.
     if (!podePartilhar) descarregar();
     window.open(linkWhatsapp(orcamento.cliente_telefone, msg), "_blank", "noopener");
-    marcarEnviado();
+    if (orcamento.estado === "rascunho") setConfirmar(true);
   }
 
   return (
@@ -93,6 +100,27 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
 
         {erro && <p className="mt-3 rounded-lg bg-destructive/10 p-2 text-sm text-destructive">{erro}</p>}
         {aviso && <p className="mt-3 rounded-lg bg-accent/20 p-2 text-sm">{aviso}</p>}
+
+        {confirmar && (
+          <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 p-3" data-testid="confirmar-enviado">
+            <p className="text-sm font-semibold">{t("orc.enviar.confirmarTitulo")}</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmar(false);
+                  marcarEnviado();
+                }}
+                className="h-11 flex-1 rounded-lg bg-primary text-sm font-bold text-primary-foreground"
+              >
+                {t("orc.enviar.confirmarSim")}
+              </button>
+              <button type="button" onClick={() => setConfirmar(false)} className="h-11 flex-1 rounded-lg border border-border text-sm font-medium">
+                {t("orc.enviar.confirmarNao")}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 space-y-2">
           {podePartilhar && (
@@ -112,7 +140,7 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
               {t(podePartilhar ? "orc.enviar.whatsappTexto" : "orc.enviar.whatsappDescarregar")}
             </button>
           )}
-          <button type="button" onClick={descarregar} disabled={!ficheiro} className="h-12 w-full rounded-lg border border-border font-semibold disabled:opacity-50">
+          <button type="button" onClick={descarregarEPerguntar} disabled={!ficheiro} className="h-12 w-full rounded-lg border border-border font-semibold disabled:opacity-50">
             {ficheiro ? t("orc.enviar.descarregar") : t("orc.enviar.aPreparar")}
           </button>
           {!podePartilhar && !temTelefone && <p className="text-xs text-muted-foreground">{t("orc.enviar.semTelefone")}</p>}

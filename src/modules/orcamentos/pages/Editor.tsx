@@ -5,7 +5,7 @@ import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
-import { calcularTotais, MENCAO_IVA, REGIMES_IVA } from "../lib/calculo";
+import { calcularTotais, lerNumero, materialParaIva, mencaoIva, REGIMES_IVA } from "../lib/calculo";
 import {
   carregarCatalogo,
   ESTADOS,
@@ -95,7 +95,11 @@ const Editor = () => {
     [itens, porId],
   );
 
-  const totais = useMemo(() => calcularTotais(itensValidos(itens), orc?.iva_regime ?? "23"), [itens, orc?.iva_regime]);
+  const totais = useMemo(
+    () => calcularTotais(itensValidos(itens), orc?.iva_regime ?? "23", orc ? materialParaIva(orc) : null),
+    [itens, orc],
+  );
+  const [materialTexto, setMaterialTexto] = useState("");
   const temReferencias = itens.some((i) => i.preco_justo_ref !== null);
 
   const mudar = useCallback((parcial: Partial<Orcamento>) => setOrc((o) => (o ? { ...o, ...parcial } : o)), []);
@@ -282,7 +286,11 @@ const Editor = () => {
               </button>
             ))}
           </div>
-          {MENCAO_IVA[orc.iva_regime] && <p className="mt-1 text-xs text-muted-foreground">{t("orc.editor.mencaoNoPdf", { mencao: MENCAO_IVA[orc.iva_regime]! })}</p>}
+          {mencaoIva(orc.iva_regime, totais.materialA23, formatarEuro) && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("orc.editor.mencaoNoPdf", { mencao: mencaoIva(orc.iva_regime, totais.materialA23, formatarEuro)! })}
+            </p>
+          )}
         </div>
 
         <label className="block">
@@ -304,6 +312,30 @@ const Editor = () => {
           </span>
         </label>
 
+        {orc.inclui_material && orc.iva_regime === "6" && (
+          <label className="block rounded-lg border border-border bg-card p-3" data-testid="valor-material">
+            <span className="block text-sm font-medium">{t("orc.editor.valorMaterial")}</span>
+            <span className="block text-xs text-muted-foreground">{t("orc.editor.valorMaterialAjuda")}</span>
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              className={`${campo} mt-2`}
+              aria-label={t("orc.editor.valorMaterial")}
+              value={materialTexto || (orc.valor_material ? String(orc.valor_material).replace(".", ",") : "")}
+              onChange={(e) => {
+                setMaterialTexto(e.target.value);
+                const v = lerNumero(e.target.value);
+                mudar({ valor_material: Number.isFinite(v) && v > 0 ? v : null });
+              }}
+            />
+            {totais.materialA23 > 0 && (
+              <span className="mt-2 block rounded-md bg-accent/20 p-2 text-xs" data-testid="aviso-material-23">
+                {t("orc.editor.materialA23", { valor: formatarEuro(totais.materialA23) })}
+              </span>
+            )}
+          </label>
+        )}
+
         <label className="block">
           <span className="mb-1 block text-sm font-medium">{t("orc.editor.observacoes")}</span>
           <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-base" placeholder={t("orc.editor.observacoesPlaceholder")} value={orc.observacoes} onChange={(e) => mudar({ observacoes: e.target.value })} />
@@ -320,7 +352,11 @@ const Editor = () => {
         <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-xs text-muted-foreground">
-              {orc.iva_regime === "isento" ? t("orc.editor.totalIsento") : t("orc.editor.totalComIva", { taxa: totais.taxa, iva: formatarEuro(totais.iva) })}
+              {orc.iva_regime === "isento"
+                ? t("orc.editor.totalIsento")
+                : totais.materialA23 > 0
+                  ? t("orc.editor.totalComIvaMisto", { iva: formatarEuro(totais.iva) })
+                  : t("orc.editor.totalComIva", { taxa: totais.taxa, iva: formatarEuro(totais.iva) })}
             </p>
             <p className="truncate text-xl font-bold" data-testid="total">
               {formatarEuro(totais.total)}

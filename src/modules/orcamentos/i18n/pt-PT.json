@@ -342,6 +342,10 @@
       "incompletos": "Há {n} serviço(s) sem quantidade ou preço. Complete ou remova.",
       "erroGuardar": "Não foi possível guardar. Verifique a ligação e tente de novo.",
       "totalComIva": "Total com IVA {taxa} % ({iva})",
+      "totalComIvaMisto": "Total com IVA 6 % e 23 % ({iva})",
+      "valorMaterial": "Valor do material incluído (sem IVA)",
+      "valorMaterialAjuda": "A 6 %, o material que passe de 20 % do valor da obra paga IVA a 23 %. Deixe vazio se for pouco.",
+      "materialA23": "O material passa de 20 % do valor da obra: {valor} pagam IVA a 23 %.",
       "totalIsento": "Total (isento de IVA)",
       "gerarEnviar": "Gerar PDF",
       "aGuardar": "A guardar…",
@@ -354,6 +358,9 @@
       }
     },
     "enviar": {
+      "confirmarTitulo": "Já enviou o orçamento ao cliente?",
+      "confirmarSim": "Sim, marcar como enviado",
+      "confirmarNao": "Ainda não",
       "titulo": "Orçamento n.º {numero} pronto",
       "partilhar": "Enviar PDF (WhatsApp…)",
       "whatsappTexto": "Abrir conversa do cliente no WhatsApp",

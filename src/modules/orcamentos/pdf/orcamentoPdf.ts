@@ -1,7 +1,7 @@
 // PDF do orçamento (A4, jsPDF com a Helvetica de base, codificação WinAnsi).
 // A WinAnsi tem «€», acentos portugueses, «²», «º», «—» e aspas; o resto é trocado por texto seguro.
 import type { jsPDF as JsPDF } from "jspdf";
-import { calcularTotais, formatarData, formatarQuantidade, MENCAO_IVA, totalLinha } from "../lib/calculo";
+import { calcularTotais, dataEmissao, formatarData, formatarQuantidade, materialParaIva, mencaoIva, totalLinha } from "../lib/calculo";
 import type { Orcamento, Perfil } from "../lib/dados";
 import { itensValidos } from "../lib/dados";
 import { formatarEuro } from "../lib/moeda";
@@ -87,7 +87,7 @@ export async function gerarPdfOrcamento(orc: Orcamento, perfil: Perfil, opcoes: 
 /** Exposto para testes: desenha no documento e devolve o número de páginas. */
 export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: OpcoesPdf = {}): number {
   const itens = itensValidos(orc.itens);
-  const totais = calcularTotais(itens, orc.iva_regime);
+  const totais = calcularTotais(itens, orc.iva_regime, materialParaIva(orc));
   const t = (s: string) => textoPdf(s);
   const direita = LARGURA - MARGEM;
   let y = MARGEM;
@@ -138,7 +138,7 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   doc.setTextColor(...PRETO);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  const dataDoc = orc.created_at ? orc.created_at.slice(0, 10) : isoHoje(opcoes.hoje);
+  const dataDoc = dataEmissao(orc, opcoes.hoje);
   doc.text(t(`N.º ${orc.numero ?? "—"}`), direita, y + 12, { align: "right" });
   doc.text(t(`Data: ${formatarData(dataDoc)}`), direita, y + 17, { align: "right" });
   if (orc.valido_ate) doc.text(t(`Válido até: ${formatarData(orc.valido_ate)}`), direita, y + 22, { align: "right" });
@@ -235,7 +235,10 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
     y += forte ? 8 : 6;
   };
   linhaTotal("Subtotal (sem IVA)", euro(totais.subtotal));
-  linhaTotal(orc.iva_regime === "isento" ? "IVA (isento)" : `IVA (${totais.taxa}%)`, euro(totais.iva));
+  linhaTotal(
+    orc.iva_regime === "isento" ? "IVA (isento)" : totais.materialA23 > 0 ? `IVA (${totais.taxa}% e 23%)` : `IVA (${totais.taxa}%)`,
+    euro(totais.iva),
+  );
   linhaTotal("Total", euro(totais.total), true);
   y += 4;
 
@@ -243,7 +246,7 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   const notas = [
     orc.inclui_material ? "Inclui material." : "Preços de mão de obra. Não inclui material.",
     orc.valido_ate ? `Orçamento válido até ${formatarData(orc.valido_ate)} (${orc.validade_dias} dias).` : "",
-    MENCAO_IVA[orc.iva_regime] ?? "",
+    mencaoIva(orc.iva_regime, totais.materialA23, euro) ?? "",
   ].filter(Boolean);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
@@ -281,8 +284,3 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   return total;
 }
 
-function isoHoje(hoje = new Date()): string {
-  const mm = String(hoje.getMonth() + 1).padStart(2, "0");
-  const dd = String(hoje.getDate()).padStart(2, "0");
-  return `${hoje.getFullYear()}-${mm}-${dd}`;
-}
