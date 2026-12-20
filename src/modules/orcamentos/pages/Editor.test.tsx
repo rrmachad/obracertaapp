@@ -34,13 +34,17 @@ const catalogo: Servico[] = [
 ];
 
 const guardar = vi.fn();
+const guardarPerfil = vi.fn(async (_p: unknown) => {});
+let nomePerfil = "João Obras";
 
 vi.mock("../lib/dados", async (original) => {
   const real = await original<typeof import("../lib/dados")>();
   return {
     ...real,
     carregarCatalogo: () => Promise.resolve(catalogo),
-    obterPerfil: () => Promise.resolve({ ...real.PERFIL_VAZIO, empresa_nome: "João Obras" }),
+    obterPerfil: () => Promise.resolve({ ...real.PERFIL_VAZIO, empresa_nome: nomePerfil }),
+    guardarPerfil: (p: unknown) => guardarPerfil(p),
+    nomeDaConta: () => Promise.resolve("Rui Conta"),
     guardarOrcamento: (o: Orcamento) => guardar(o),
     mudarEstado: () => Promise.resolve(),
   };
@@ -62,7 +66,27 @@ const abrir = () =>
   );
 
 describe("Editor de orçamento", () => {
-  beforeEach(() => guardar.mockReset());
+  beforeEach(() => {
+    guardar.mockReset();
+    guardarPerfil.mockClear();
+    nomePerfil = "João Obras";
+  });
+
+  it("sem nome no perfil, pede-o (sugerindo o da conta) antes do primeiro PDF e grava-o", async () => {
+    nomePerfil = "";
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o1", numero: 1, total: 664.2, valido_ate: "2027-01-18" }));
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    fireEvent.change(screen.getByPlaceholderText("Quantidade"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    const campo = await screen.findByLabelText("Nome ou empresa");
+    await waitFor(() => expect((campo as HTMLInputElement).value).toBe("Rui Conta"));
+    expect(guardar).not.toHaveBeenCalled();
+    fireEvent.change(campo, { target: { value: "Pinturas Silva" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar e gerar PDF" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledTimes(1));
+    expect(guardarPerfil).toHaveBeenCalledWith(expect.objectContaining({ empresa_nome: "Pinturas Silva" }));
+  });
 
   it("faz um orçamento: serviço, quantidade, preço justo, IVA 23 % e gravar", async () => {
     guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o1", numero: 1, total: 664.2, valido_ate: "2027-01-18" }));

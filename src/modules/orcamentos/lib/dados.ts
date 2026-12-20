@@ -175,6 +175,17 @@ async function utilizadorAtual(): Promise<string> {
   return id;
 }
 
+/** Nome guardado na conta (por exemplo, o nome do comprador na Hotmart), para sugerir no perfil. */
+export async function nomeDaConta(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const m = (data.session?.user.user_metadata ?? {}) as Record<string, unknown>;
+  for (const k of ["empresa_nome", "full_name", "name", "nome"]) {
+    const v = m[k];
+    if (typeof v === "string" && v.trim()) return v.trim().slice(0, 80);
+  }
+  return "";
+}
+
 export async function obterPerfil(): Promise<Perfil> {
   const uid = await utilizadorAtual();
   const { data, error } = await supabase.from("user_settings").select("*").eq("user_id", uid).maybeSingle();

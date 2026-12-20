@@ -10,10 +10,12 @@ import {
   carregarCatalogo,
   ESTADOS,
   guardarOrcamento,
+  guardarPerfil,
   itemDoServico,
   itemLivre,
   itensValidos,
   mudarEstado,
+  nomeDaConta,
   novoOrcamento,
   obterOrcamento,
   obterPerfil,
@@ -48,6 +50,9 @@ const Editor = () => {
   const [aGuardar, setAGuardar] = useState(false);
   const [guardado, setGuardado] = useState<Orcamento | null>(null);
   const [erroCatalogo, setErroCatalogo] = useState(false);
+  // O PDF leva o nome do profissional no topo: se o perfil ainda não o tem, pede-se antes do primeiro PDF.
+  const [pedirNome, setPedirNome] = useState(false);
+  const [nomeNovo, setNomeNovo] = useState("");
 
   useEffect(() => {
     let ativo = true;
@@ -107,8 +112,8 @@ const Editor = () => {
     acrescentar({ ...base, quantidade: 1, nivel_preco: "proprio", preco_unitario: valor });
   };
 
-  async function guardarEEnviar() {
-    if (!orc || !perfil) return;
+  async function guardarEEnviar(perfilAtual: Perfil | null = perfil) {
+    if (!orc || !perfilAtual) return;
     if (itensValidos(itens).length === 0) {
       setErro(t("orc.editor.semItens"));
       return;
@@ -118,10 +123,15 @@ const Editor = () => {
       setErro(t("orc.editor.incompletos", { n: incompletos }));
       return;
     }
+    if (!perfilAtual.empresa_nome.trim()) {
+      if (!nomeNovo) void nomeDaConta().then((n) => n && setNomeNovo((atual) => atual || n));
+      setPedirNome(true);
+      return;
+    }
     setErro("");
     setAGuardar(true);
     try {
-      const gravado = await guardarOrcamento({ ...orc, itens }, perfil);
+      const gravado = await guardarOrcamento({ ...orc, itens }, perfilAtual);
       setOrc(gravado);
       setItens(gravado.itens.map(comChave));
       setGuardado(gravado);
@@ -134,6 +144,25 @@ const Editor = () => {
     } finally {
       setAGuardar(false);
     }
+  }
+
+  async function confirmarNome() {
+    if (!perfil) return;
+    const nome = nomeNovo.trim();
+    if (!nome) return;
+    const novo = { ...perfil, empresa_nome: nome };
+    setAGuardar(true);
+    try {
+      await guardarPerfil(novo);
+      setPerfil(novo);
+      setPedirNome(false);
+    } catch {
+      setErro(t("orc.editor.erroGuardar"));
+      setAGuardar(false);
+      return;
+    }
+    setAGuardar(false);
+    await guardarEEnviar(novo);
   }
 
   async function trocarEstado(estado: EstadoOrcamento) {
@@ -287,11 +316,44 @@ const Editor = () => {
               {formatarEuro(totais.total)}
             </p>
           </div>
-          <button type="button" onClick={guardarEEnviar} disabled={aGuardar} className="h-12 shrink-0 rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-60">
+          <button type="button" onClick={() => void guardarEEnviar()} disabled={aGuardar} className="h-12 shrink-0 rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-60">
             {aGuardar ? t("orc.editor.aGuardar") : t("orc.editor.gerarEnviar")}
           </button>
         </div>
       </div>
+
+      {pedirNome && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/50" role="dialog" aria-modal="true" aria-labelledby="titulo-nome">
+          <form
+            className="w-full space-y-3 rounded-t-2xl bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void confirmarNome();
+            }}
+          >
+            <h2 id="titulo-nome" className="text-lg font-bold">
+              {t("orc.editor.nome.titulo")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("orc.editor.nome.texto")}</p>
+            <input
+              autoFocus
+              value={nomeNovo}
+              onChange={(e) => setNomeNovo(e.target.value)}
+              placeholder={t("orc.editor.nome.exemplo")}
+              aria-label={t("orc.perfil.nome")}
+              autoComplete="organization"
+              maxLength={80}
+              className={campo}
+            />
+            <button type="submit" disabled={!nomeNovo.trim() || aGuardar} className="h-12 w-full rounded-lg bg-primary font-bold text-primary-foreground disabled:opacity-50">
+              {t("orc.editor.nome.continuar")}
+            </button>
+            <button type="button" onClick={() => setPedirNome(false)} className="h-11 w-full text-sm font-medium text-muted-foreground">
+              {t("orc.editor.nome.voltar")}
+            </button>
+          </form>
+        </div>
+      )}
 
       {guardado && (
         <EnviarOrcamento

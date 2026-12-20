@@ -333,7 +333,14 @@
       "totalComIva": "Total com IVA {taxa} % ({iva})",
       "totalIsento": "Total (isento de IVA)",
       "gerarEnviar": "Gerar PDF",
-      "aGuardar": "A guardar…"
+      "aGuardar": "A guardar…",
+      "nome": {
+        "titulo": "Que nome aparece no orçamento?",
+        "texto": "O seu nome ou o da empresa vai no topo do PDF que o cliente recebe. Só se pede uma vez; NIF e logótipo pode juntar depois no Perfil.",
+        "exemplo": "Ex.: João Gonçalves Remodelações",
+        "continuar": "Guardar e gerar PDF",
+        "voltar": "Voltar ao orçamento"
+      }
     },
     "enviar": {
       "titulo": "Orçamento n.º {numero} pronto",
