@@ -21,9 +21,11 @@ interface Props {
   fonte?: FontePreco | null;
   /** Com a Calculadora de Materiais e um serviço que ela conhece: botão «Ver materiais». */
   aoVerMateriais?: () => void;
+  /** Sem a Calculadora: o botão mostra o cadeado e abre o ecrã fechado com «Desbloquear». */
+  materiaisBloqueado?: boolean;
 }
 
-const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte, aoVerMateriais }: Props) => {
+const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte, aoVerMateriais, materiaisBloqueado }: Props) => {
   const [fonteAberta, setFonteAberta] = useState(false);
   const [qtdTexto, setQtdTexto] = useState(textoNumero(item.quantidade));
   const [precoTexto, setPrecoTexto] = useState(item.nivel_preco === "proprio" ? textoNumero(item.preco_unitario) : "");
@@ -196,7 +198,7 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
 
       {aoVerMateriais && (
         <button type="button" onClick={aoVerMateriais} className="mt-2 text-sm font-semibold text-primary" data-testid={`ver-materiais-${indice}`}>
-          🧱 {t("orc.materiais.verMateriais")}
+          {materiaisBloqueado ? "🔒" : "🧱"} {t("orc.materiais.verMateriais")}
         </button>
       )}
 

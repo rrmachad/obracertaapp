@@ -84,24 +84,3 @@ export async function linkDoExtra(chave: ChaveExtra): Promise<string | null> {
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }
-
-/** Rendimentos da Calculadora de Materiais (tabela materiais_ref; só lê quem tem o direito «materiais»). */
-export async function obterMateriaisRef(): Promise<import("./materiais").LinhaMaterial[]> {
-  const { data, error } = await supabase
-    .from("materiais_ref")
-    .select(
-      "trabalho, chave, nome, calculo, consumo, unidade, embalagem_qtd, embalagem_nome, quebra_pct, lado_min_cm, lado_max_cm, fonte, fonte_url, data_referencia, nota, ordem",
-    )
-    .order("trabalho")
-    .order("ordem");
-  if (error) throw error;
-  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-  return (data ?? []).map((l) => ({
-    ...l,
-    consumo: Number(l.consumo),
-    embalagem_qtd: num(l.embalagem_qtd),
-    quebra_pct: num(l.quebra_pct),
-    lado_min_cm: num(l.lado_min_cm),
-    lado_max_cm: num(l.lado_max_cm),
-  })) as import("./materiais").LinhaMaterial[];
-}

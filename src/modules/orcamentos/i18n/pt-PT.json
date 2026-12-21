@@ -523,41 +523,111 @@
       }
     },
     "materiais": {
+      "menu": "Materiais",
       "titulo": "Calculadora de Materiais",
-      "subtitulo": "Ponha a área e os dados do trabalho; sai a lista do que comprar.",
-      "voltar": "Voltar ao orçamento",
+      "subtitulo": "Ponha a medida e veja quanto material comprar.",
       "verMateriais": "Ver materiais",
-      "trabalho": "Trabalho",
-      "area": "Área (m²)",
-      "demaos": "Demãos",
-      "espessura": "Espessura (cm)",
-      "formato": "Formato da peça",
-      "ladoA": "Comprimento (cm)",
-      "ladoB": "Largura (cm)",
-      "junta": "Junta (mm)",
-      "espessuraPeca": "Espessura da peça (mm)",
-      "m2Caixa": "m² por caixa (vem na caixa, opcional)",
-      "comprar": "O que comprar",
-      "comQuebra": "inclui {n}% de quebra",
-      "semQuebra": "sem quebra (não há fonte para a quebra)",
-      "fonte": "Fonte:",
-      "faltaFormato": "Ponha o formato da peça para calcular a cola e as juntas.",
-      "semDados": "Ainda não há rendimentos com fonte para este trabalho.",
-      "erro": "Não foi possível carregar os rendimentos. Tente outra vez daqui a pouco.",
-      "aviso": "Quantidades de referência; confirme na ficha técnica do produto que usa.",
-      "semAcessoTitulo": "A Calculadora de Materiais é um extra",
-      "semAcessoTexto": "Esta conta não tem a Calculadora de Materiais. Se a comprou com outro email, entre com esse email.",
-      "trabalhos": {
-        "pintura_interior": "Pintura interior",
-        "pintura_exterior": "Pintura exterior",
-        "reboco": "Reboco",
-        "betonilha": "Betonilha",
-        "ceramica_pavimento": "Cerâmica no chão",
-        "ceramica_parede": "Azulejo na parede",
-        "pladur": "Pladur (gesso cartonado)",
-        "impermeabilizacao": "Impermeabilização"
+      "fechar": "Fechar a calculadora",
+      "servico": {
+        "label": "Que trabalho vai fazer?",
+        "placeholder": "Escolha o serviço"
       },
-      "fechar": "Fechar a calculadora"
+      "servicos": {
+        "pintura_interior_paredes": "Pintura interior de paredes",
+        "pintura_teto": "Pintura de tetos",
+        "barramento_parede": "Preparação e barramento de paredes",
+        "estuque_projetado": "Estuque / gesso projetado",
+        "gesso_cartonado_teto": "Teto falso de pladur",
+        "reboco_interior": "Reboco interior",
+        "reboco_exterior": "Reboco exterior / fachada",
+        "ceramico_pavimento": "Assentamento de cerâmico em pavimento",
+        "azulejo_parede": "Assentamento de azulejo em parede",
+        "impermeabilizacao_terraco": "Impermeabilização de terraço / varanda",
+        "pavimento_flutuante": "Colocação de pavimento flutuante / laminado",
+        "autonivelante": "Autonivelante"
+      },
+      "campo": {
+        "area": {
+          "label": "Área (m²)",
+          "ajuda": "Paredes: comprimento × altura de cada parede, somados, sem portas e janelas grandes. Chão ou teto: comprimento × largura."
+        },
+        "demaos": {
+          "label": "Número de demãos"
+        },
+        "lata": {
+          "label": "Tamanho da lata (L)",
+          "ajuda": "Veja na lata quantos litros leva."
+        },
+        "espessura": {
+          "label": "Espessura ({unidade})",
+          "ajuda": "A espessura média da camada que vai aplicar.",
+          "ajudaReboco": "A espessura total, mesmo que vá em mais de uma camada. A ficha pede 1 a 2 cm por camada."
+        },
+        "talocha": {
+          "label": "Talocha (dentes)",
+          "ajuda": "6 mm ou 9 mm."
+        },
+        "colagem": {
+          "label": "Colagem",
+          "ajuda": "Simples (cola só no chão ou na parede) ou dupla (também na peça).",
+          "simples": "Simples",
+          "dupla": "Dupla"
+        },
+        "formato": {
+          "label": "Formato da peça (cm)",
+          "ajuda": "Por exemplo 30 × 60.",
+          "comprimento": "Comprimento da peça (cm)",
+          "largura": "Largura da peça (cm)"
+        },
+        "junta": {
+          "label": "Largura da junta (mm)",
+          "ajuda": "Por exemplo 2 ou 3 mm."
+        },
+        "espessuraPeca": {
+          "label": "Espessura da peça (mm)",
+          "ajuda": "Veja na caixa do cerâmico."
+        },
+        "caixa": {
+          "label": "m² por caixa",
+          "ajuda": "Veja na caixa do cerâmico ou do flutuante."
+        },
+        "escolher": "Escolher"
+      },
+      "botao": {
+        "calcular": "Calcular"
+      },
+      "erro": {
+        "campo": "Preencha este campo para calcular."
+      },
+      "resultado": {
+        "titulo": "O que comprar",
+        "linha": "{quantidade} {unidade} de {material}",
+        "quebra": "Inclui {percentagem}% de quebra.",
+        "semQuebra": "Sem quebra incluída: junte uma margem à sua medida.",
+        "camadas": "Aplicar em {n} camadas.",
+        "camadasReboco": "Aplicar em {n} camadas de 1 a 2 cm.",
+        "caixasSemQuebra": "Caixas sem quebra: junte as peças que se perdem nos cortes.",
+        "fonte": "Rendimento: {fonte}, {data}.",
+        "fonteCaixa": "Caixas pelos m² por caixa que indicou.",
+        "aviso": "Quantidades de referência. Confirme na ficha técnica do produto que vai usar: o rendimento muda de marca para marca e com o estado da parede.",
+        "semPreco": "Os preços do material mudam de loja para loja, por isso a calculadora não os mostra."
+      },
+      "acao": {
+        "copiar": "Copiar lista",
+        "copiado": "Lista copiada.",
+        "whatsapp": "Enviar pelo WhatsApp",
+        "novo": "Novo cálculo"
+      },
+      "partilha": {
+        "cabecalho": "Material para {servico}, {medida}:",
+        "quebra": "Inclui {percentagem}% de quebra.",
+        "semQuebra": "Sem quebra incluída.",
+        "rodape": "Quantidades de referência; confirmar na ficha técnica."
+      },
+      "bloqueado": {
+        "titulo": "Calculadora de Materiais",
+        "texto": "Esta parte não está incluída no seu acesso."
+      }
     }
   },
   "legal": {

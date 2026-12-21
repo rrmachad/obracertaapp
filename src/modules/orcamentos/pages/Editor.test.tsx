@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Orcamento, Servico } from "../lib/dados";
+import { URL_COMPRA_EXTRA } from "../lib/extras";
 import Editor from "./Editor";
 
 const catalogo: Servico[] = [
@@ -60,12 +61,10 @@ vi.mock("../lib/dados", async (original) => {
   };
 });
 let extras = new Set<string>();
-vi.mock("../lib/extras", () => ({
+vi.mock("../lib/extras", async (original) => ({
+  ...(await original<typeof import("../lib/extras")>()),
   listarExtras: () => Promise.resolve(extras),
-  obterMateriaisRef: () =>
-    Promise.resolve([
-      { trabalho: "reboco", chave: "argamassa", nome: "Argamassa de reboco", calculo: "area_cm", consumo: 14, unidade: "kg", embalagem_qtd: 25, embalagem_nome: "saco de 25 kg", quebra_pct: null, lado_min_cm: null, lado_max_cm: null, fonte: "Ficha técnica de teste", fonte_url: null, data_referencia: "2026-12-01", nota: null, ordem: 1 },
-    ]),
+  emailDaConta: () => Promise.resolve("paulo@exemplo.pt"),
 }));
 vi.mock("../pdf/orcamentoPdf", () => ({
   carregarImagem: () => Promise.resolve(null),
@@ -339,26 +338,42 @@ describe("Editor · ver materiais (Calculadora de Materiais)", () => {
       </MemoryRouter>,
     );
 
-  it("sem a Calculadora: a linha não tem o botão", async () => {
+  it("sem a Calculadora e sem link de compra: a linha não tem o botão", async () => {
     extras = new Set();
+    URL_COMPRA_EXTRA.materiais = "";
     await comReboco();
     abrirO9();
     await screen.findByText("Reboco interior");
     expect(screen.queryByTestId("ver-materiais-0")).toBeNull();
   });
 
-  it("com a Calculadora: abre o painel com o trabalho e a área da linha, sem sair do orçamento", async () => {
+  it("sem a Calculadora, com link: «🔒 Ver materiais» abre o ecrã fechado com «Desbloquear»", async () => {
+    extras = new Set();
+    URL_COMPRA_EXTRA.materiais = "https://pay.hotmart.com/TESTE00000?checkoutMode=10";
+    await comReboco();
+    abrirO9();
+    const botao = await screen.findByTestId("ver-materiais-0");
+    expect(botao.textContent).toContain("🔒");
+    fireEvent.click(botao);
+    const painel = await screen.findByTestId("painel-materiais");
+    expect(await within(painel).findByTestId("materiais-sem-acesso")).toBeInTheDocument();
+    expect(await within(painel).findByTestId("desbloquear-materiais")).toBeInTheDocument();
+  });
+
+  it("com a Calculadora: abre o painel com o serviço e a área da linha, sem sair do orçamento", async () => {
     extras = new Set(["materiais"]);
     await comReboco();
     abrirO9();
-    fireEvent.click(await screen.findByTestId("ver-materiais-0"));
+    const botao = await screen.findByTestId("ver-materiais-0");
+    expect(botao.textContent).toContain("🧱");
+    fireEvent.click(botao);
     const painel = await screen.findByTestId("painel-materiais");
-    expect((within(painel).getByLabelText("Área (m²)") as HTMLInputElement).value).toBe("40");
-    const linha = await within(painel).findByTestId("material-argamassa");
-    // 40 m² × 14 kg × 1,5 cm = 840 kg → 34 sacos de 25 kg
-    expect(linha.textContent).toContain("34 × saco de 25 kg");
-    expect(linha.textContent).toContain("sem quebra");
-    expect(linha.textContent).toContain("Ficha técnica de teste · dezembro de 2026");
+    expect(((await within(painel).findByLabelText(/^Área \(m²\)/)) as HTMLInputElement).value).toBe("40");
+    expect((within(painel).getByLabelText("Que trabalho vai fazer?") as HTMLSelectElement).value).toBe("reboco_interior");
+    fireEvent.change(within(painel).getByLabelText(/^Espessura \(cm\)/), { target: { value: "2" } });
+    fireEvent.click(within(painel).getByRole("button", { name: "Calcular" }));
+    // 40 × 2 × 15 = 1200 kg → 48 sacos de 25 kg
+    expect((await within(painel).findByTestId("material-reboco")).textContent).toContain("48 sacos de 25 kg de reboco");
     fireEvent.click(within(painel).getByRole("button", { name: "Fechar a calculadora" }));
     expect(screen.queryByTestId("painel-materiais")).toBeNull();
     expect(screen.getByText("Reboco interior")).toBeInTheDocument();

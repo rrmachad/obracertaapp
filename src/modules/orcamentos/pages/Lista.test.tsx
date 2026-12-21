@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResumoOrcamento } from "../lib/dados";
@@ -140,5 +140,23 @@ describe("Lista · extras do checkout", () => {
     expect(await screen.findByRole("button", { name: "Descarregar" })).toBeTruthy();
     expect(screen.queryByTestId("aguardar-clientes")).toBeNull();
     expect(localStorage.getItem("oc.compraPendente.clientes")).toBeNull();
+  });
+
+  it("Calculadora: com ela, «Abrir» leva a /materiais; sem ela e com link, cadeado e «Desbloquear · 7,90 €»", async () => {
+    URL_COMPRA_EXTRA.clientes = "";
+    URL_COMPRA_EXTRA.materiais = "https://pay.hotmart.com/TESTE00000";
+    montar();
+    const fechada = await screen.findByTestId("extra-materiais");
+    expect(fechada.textContent).toContain("🔒");
+    expect((await within(fechada).findByTestId("desbloquear-materiais")).textContent).toMatch(/7,90/);
+    expect(screen.queryByTestId("extra-clientes")).toBeNull();
+    URL_COMPRA_EXTRA.materiais = "";
+  });
+
+  it("Calculadora comprada: «Abrir» leva a /materiais", async () => {
+    extras = new Set(["materiais"]);
+    montar();
+    const aberta = await screen.findByTestId("extra-materiais");
+    expect(within(aberta).getByRole("link", { name: "Abrir" })).toHaveAttribute("href", "/materiais");
   });
 });

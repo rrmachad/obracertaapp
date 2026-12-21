@@ -1,70 +1,98 @@
 import { describe, expect, it } from "vitest";
-import { calcularMateriais, consumoJuntas, TRABALHOS, trabalhoDoServico, type LinhaMaterial } from "./materiais";
+import { calcular, camposEmFalta, SERVICOS, SERVICOS_ATIVOS, servicoDaCalculadora } from "./materiais";
+import { textoExato, textoFonte, textoLinha, textoPartilha } from "./materiaisTexto";
 
-const linha = (p: Partial<LinhaMaterial>): LinhaMaterial => ({
-  trabalho: "pintura_interior", chave: "x", nome: "X", calculo: "area", consumo: 1, unidade: "L",
-  embalagem_qtd: null, embalagem_nome: null, quebra_pct: null, lado_min_cm: null, lado_max_cm: null,
-  fonte: "Ficha técnica X", fonte_url: null, data_referencia: "2026-12-01", nota: null, ordem: 0, ...p,
-});
-const T = (c: string) => TRABALHOS.find((t) => t.chave === c)!;
+const S = (c: string) => SERVICOS.find((s) => s.chave === c)!;
 
-describe("calcularMateriais", () => {
-  it("pintura: área × consumo × demãos, com quebra e latas para cima", () => {
-    const r = calcularMateriais(T("pintura_interior"), { area: 100, demaos: 2 }, [
-      linha({ chave: "tinta", calculo: "area_demao", consumo: 0.1, embalagem_qtd: 15, embalagem_nome: "lata de 15 L", quebra_pct: 5 }),
+describe("serviços da calculadora", () => {
+  it("só os 10 serviços com ficha lida estão ativos; flutuante e autonivelante ficam escondidos", () => {
+    expect(SERVICOS_ATIVOS.map((s) => s.chave)).toEqual([
+      "pintura_interior_paredes", "pintura_teto", "barramento_parede", "estuque_projetado", "gesso_cartonado_teto",
+      "reboco_interior", "reboco_exterior", "ceramico_pavimento", "azulejo_parede", "impermeabilizacao_terraco",
     ]);
-    expect(r[0]).toMatchObject({ quantidade: 21, unidade: "L", embalagens: 2, quebra_pct: 5 });
-  });
-
-  it("sem demãos indicadas usa as do trabalho (2)", () => {
-    const r = calcularMateriais(T("pintura_interior"), { area: 50 }, [linha({ calculo: "area_demao", consumo: 0.1 })]);
-    expect(r[0]!.quantidade).toBe(10);
-  });
-
-  it("reboco: área × consumo × espessura em cm, em sacos", () => {
-    const r = calcularMateriais(T("reboco"), { area: 40, espessuraCm: 2 }, [
-      linha({ trabalho: "reboco", calculo: "area_cm", consumo: 14, unidade: "kg", embalagem_qtd: 25, embalagem_nome: "saco de 25 kg" }),
-    ]);
-    expect(r[0]).toMatchObject({ quantidade: 1120, embalagens: 45 });
-  });
-
-  it("sem quebra na tabela: quebra_pct fica null (a app diz que sai sem quebra)", () => {
-    const r = calcularMateriais(T("pladur"), { area: 10 }, [linha({ trabalho: "pladur", consumo: 30, unidade: "un", embalagem_qtd: 1000 })]);
-    expect(r[0]).toMatchObject({ quantidade: 300, embalagens: 1, quebra_pct: null });
-  });
-
-  it("juntas: fórmula com lados, junta e espessura (30×30 cm, 3 mm, 9 mm, 1,6 → 0,288 kg/m²)", () => {
-    expect(consumoJuntas({ ladoA: 30, ladoB: 30, juntaMm: 3, espessuraMm: 9 }, 1.6)).toBeCloseTo(0.288, 3);
-  });
-
-  it("cerâmica: caixas pelos m² por caixa; cola escolhida pelo lado maior; juntas só com formato", () => {
-    const linhas = [
-      linha({ trabalho: "ceramica_pavimento", chave: "pecas", calculo: "pecas", unidade: "m²", quebra_pct: 10 }),
-      linha({ trabalho: "ceramica_pavimento", chave: "cola_p", consumo: 4, unidade: "kg", lado_min_cm: 0, lado_max_cm: 30, embalagem_qtd: 25, ordem: 1 }),
-      linha({ trabalho: "ceramica_pavimento", chave: "cola_g", consumo: 6, unidade: "kg", lado_min_cm: 30.01, lado_max_cm: 999, embalagem_qtd: 25, ordem: 2 }),
-      linha({ trabalho: "ceramica_pavimento", chave: "juntas", calculo: "juntas", consumo: 1.6, unidade: "kg", embalagem_qtd: 5, ordem: 3 }),
-    ];
-    const grande = calcularMateriais(T("ceramica_pavimento"), { area: 20, formato: { ladoA: 60, ladoB: 60, juntaMm: 2, espessuraMm: 10, m2Caixa: 1.44 } }, linhas);
-    expect(grande.map((r) => r.chave)).toEqual(["pecas", "cola_g", "juntas"]);
-    expect(grande[0]).toMatchObject({ quantidade: 22, embalagens: 16 });
-    expect(grande[1]).toMatchObject({ quantidade: 120, embalagens: 5 });
-    const semFormato = calcularMateriais(T("ceramica_pavimento"), { area: 20 }, linhas);
-    expect(semFormato.map((r) => r.chave)).toEqual(["pecas"]);
-    expect(semFormato[0]!.embalagens).toBeNull();
-  });
-
-  it("ignora linhas de outros trabalhos e área vazia", () => {
-    expect(calcularMateriais(T("reboco"), { area: 10 }, [linha({ trabalho: "pladur" })])).toEqual([]);
-    expect(calcularMateriais(T("pladur"), { area: 0 }, [linha({ trabalho: "pladur" })])).toEqual([]);
+    expect(servicoDaCalculadora("pavimento_flutuante")).toBeNull();
+    expect(servicoDaCalculadora("betonilha_regularizacao")).toBeNull();
+    expect(servicoDaCalculadora("pintura_fachada")).toBeNull();
+    expect(servicoDaCalculadora("reboco_exterior")?.formula).toBe("reboco");
   });
 });
 
-describe("trabalhoDoServico", () => {
-  it("liga os serviços do catálogo aos 8 trabalhos", () => {
-    expect(TRABALHOS).toHaveLength(8);
-    expect(trabalhoDoServico("reboco_exterior")?.chave).toBe("reboco");
-    expect(trabalhoDoServico("azulejo_parede")?.chave).toBe("ceramica_parede");
-    expect(trabalhoDoServico("ponto_luz")).toBeNull();
-    expect(trabalhoDoServico(null)).toBeNull();
+describe("calcular (fórmulas da tabela §A do Espião)", () => {
+  it("pintura: L = área × demãos / 13; latas para cima com o tamanho escrito; sem lata, só litros", () => {
+    const r = calcular(S("pintura_interior_paredes"), { area: 100, demaos: 2, lata: 15 })!;
+    expect(r.linhas[0]!.quantidade).toBeCloseTo(15.385, 2);
+    expect(textoLinha(r.linhas[0]!)).toBe("2 latas de 15 L de tinta plástica");
+    expect(textoExato(r.linhas[0]!)).toBe("(1,03 latas)");
+    expect(r.quebraPct).toBeNull();
+    const semLata = calcular(S("pintura_teto"), { area: 100, demaos: 2 })!;
+    expect(textoLinha(semLata.linhas[0]!)).toBe("15,4 L de tinta plástica");
+    expect(textoExato(semLata.linhas[0]!)).toBe("");
+  });
+
+  it("barramento 0,85 kg/m²/mm em sacos de 20 kg; estuque 0,8 em sacos de 17 kg", () => {
+    const b = calcular(S("barramento_parede"), { area: 50, espessuraMm: 2 })!.linhas[0]!;
+    expect(b.quantidade).toBe(85);
+    expect(textoLinha(b)).toBe("5 sacos de 20 kg de massa de barrar");
+    const e = calcular(S("estuque_projetado"), { area: 60, espessuraMm: 10 })!.linhas[0]!;
+    expect(e.quantidade).toBe(480);
+    expect(textoLinha(e)).toBe("29 sacos de 17 kg de gesso projetado");
+  });
+
+  it("teto de pladur: placa, pasta e fita por m², com 5% de quebra incluídos", () => {
+    const r = calcular(S("gesso_cartonado_teto"), { area: 20 })!;
+    expect(r.linhas.map(textoLinha)).toEqual(["21 m² de placa de gesso cartonado", "8,4 kg de pasta de juntas", "37,8 m de fita de juntas"]);
+    expect(r.quebraPct).toBe(5);
+  });
+
+  it("reboco: kg = área × cm × 15; camadas = ceil(cm / 2), mínimo 1; acima de 2 cm não é erro", () => {
+    const r = calcular(S("reboco_interior"), { area: 40, espessuraCm: 3 })!;
+    expect(r.linhas[0]!.quantidade).toBe(1800);
+    expect(textoLinha(r.linhas[0]!)).toBe("72 sacos de 25 kg de reboco");
+    expect(r.camadas).toBe(2);
+    expect(r.camadasReboco).toBe(true);
+    expect(calcular(S("reboco_exterior"), { area: 10, espessuraCm: 1.5 })!.camadas).toBe(1);
+  });
+
+  it("cerâmica: caixas = ceil(área ÷ m² por caixa) sem quebra; cola pela talocha e colagem; juntas pela fórmula", () => {
+    const r = calcular(S("ceramico_pavimento"), { area: 24, talocha: 9, colagem: "dupla", ladoA: 60, ladoB: 60, junta: 3, espessuraPeca: 9, m2Caixa: 1.44 })!;
+    expect(r.linhas.map(textoLinha)).toEqual([
+      "17 caixas de cerâmico",
+      "8 sacos de 25 kg de cimento-cola",
+      "1 saco de 5 kg de argamassa de juntas",
+    ]);
+    // juntas: 0,16 × 3 × 9 × 120 / 3600 = 0,144 kg/m² × 24 = 3,456 kg
+    expect(r.linhas[2]!.quantidade).toBeCloseTo(3.456, 3);
+    expect(r.caixasSemQuebra).toBe(true);
+    expect(r.quebraPct).toBeNull();
+    expect(textoFonte(r.linhas[0]!)).toBe("Caixas pelos m² por caixa que indicou.");
+    expect(textoFonte(r.linhas[1]!)).toBe("Rendimento: weber.col classic, dezembro de 2026.");
+    const simples6 = calcular(S("azulejo_parede"), { area: 10, talocha: 6, colagem: "simples", ladoA: 30, ladoB: 30, junta: 3, espessuraPeca: 9, m2Caixa: 1.5 })!;
+    expect(simples6.linhas[1]!.quantidade).toBe(50);
+  });
+
+  it("impermeabilização: 3,5 kg/m² em sacos de 20 kg, 3 camadas", () => {
+    const r = calcular(S("impermeabilizacao_terraco"), { area: 30 })!;
+    expect(textoLinha(r.linhas[0]!)).toBe("6 sacos de 20 kg de impermeabilizante");
+    expect(r.camadas).toBe(3);
+  });
+
+  it("escondidos mas prontos: flutuante (caixas) e autonivelante (1,6 kg/m²/mm)", () => {
+    expect(textoLinha(calcular(S("pavimento_flutuante"), { area: 20, m2Caixa: 2.22 })!.linhas[0]!)).toBe("10 caixas de pavimento flutuante");
+    expect(calcular(S("autonivelante"), { area: 10, espessuraMm: 5 })!.linhas[0]!.quantidade).toBe(80);
+  });
+
+  it("campos obrigatórios em falta: não calcula e diz quais (a lata é opcional)", () => {
+    expect(camposEmFalta(S("pintura_teto"), { area: 10, demaos: 2 })).toEqual([]);
+    expect(camposEmFalta(S("ceramico_pavimento"), { area: 10 })).toEqual(["talocha", "colagem", "formato", "junta", "espessuraPeca", "m2Caixa"]);
+    expect(calcular(S("reboco_interior"), { area: 10 })).toBeNull();
+  });
+});
+
+describe("textoPartilha", () => {
+  it("lista para copiar ou mandar pelo WhatsApp", () => {
+    const r = calcular(S("gesso_cartonado_teto"), { area: 20 })!;
+    expect(textoPartilha("Teto falso de pladur", 20, r)).toBe(
+      "Material para Teto falso de pladur, 20 m²:\n- 21 m² de placa de gesso cartonado\n- 8,4 kg de pasta de juntas\n- 37,8 m de fita de juntas\nInclui 5% de quebra.\nQuantidades de referência; confirmar na ficha técnica.",
+    );
   });
 });

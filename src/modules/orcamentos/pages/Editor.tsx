@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import CalculadoraMateriais from "../components/CalculadoraMateriais";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
@@ -8,7 +13,14 @@ import PerguntaIva from "../components/PerguntaIva";
 import PosAprovacao from "../components/PosAprovacao";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
-import { calcularTotais, lerNumero, materialParaIva, mencaoIva, REGIMES_IVA, type RegimeIva } from "../lib/calculo";
+import {
+  calcularTotais,
+  lerNumero,
+  materialParaIva,
+  mencaoIva,
+  REGIMES_IVA,
+  type RegimeIva,
+} from "../lib/calculo";
 import {
   apagarOrcamento,
   carregarCatalogo,
@@ -31,9 +43,10 @@ import {
   type Perfil,
   type Servico,
 } from "../lib/dados";
-import { listarExtras } from "../lib/extras";
+import { URL_COMPRA_EXTRA } from "../lib/extras";
 import { ivaJaPerguntado, marcarIvaPerguntado } from "../lib/ivaPerguntado";
-import { trabalhoDoServico } from "../lib/materiais";
+import { servicoDaCalculadora } from "../lib/materiais";
+import { useExtras } from "../lib/useExtras";
 import { formatarEuro } from "../lib/moeda";
 
 type ItemUi = Item & { chaveUi: string };
@@ -41,13 +54,16 @@ let contador = 0;
 const comChave = (i: Item): ItemUi => ({ ...i, chaveUi: `i${++contador}` });
 
 const VALIDADES = [15, 30, 60, 90];
-const campo = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
+const campo =
+  "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
 
 /** Fonte e data só quando os preços da linha são os da tabela atual (um orçamento antigo pode ter outros). */
 function fonteDaLinha(item: Item, porId: Map<string, Servico>) {
   const p = item.servico_id ? porId.get(item.servico_id)?.precos : null;
   if (!p?.fonte) return null;
-  return p.preco_min === item.preco_min_ref && p.preco_justo === item.preco_justo_ref && p.preco_premium === item.preco_premium_ref
+  return p.preco_min === item.preco_min_ref &&
+    p.preco_justo === item.preco_justo_ref &&
+    p.preco_premium === item.preco_premium_ref
     ? p.fonte
     : null;
 }
@@ -79,17 +95,16 @@ const Editor = () => {
   const [pedirNome, setPedirNome] = useState(false);
   const [nomeNovo, setNomeNovo] = useState("");
   const [perguntarIva, setPerguntarIva] = useState(false);
-  // Calculadora de Materiais (order bump): botão «Ver materiais» nas linhas e painel por cima do orçamento.
-  const [temMateriais, setTemMateriais] = useState(false);
-  const [painelMateriais, setPainelMateriais] = useState<{ trabalho: string; area: string } | null>(null);
-
-  useEffect(() => {
-    let ativo = true;
-    listarExtras().then((s) => ativo && setTemMateriais(s.has("materiais")), () => {});
-    return () => {
-      ativo = false;
-    };
-  }, []);
+  // Calculadora de Materiais (order bump): «Ver materiais» nas linhas e painel por cima do orçamento.
+  // Sem o extra (e com link de compra): «🔒 Ver materiais», que abre o painel fechado com «Desbloquear».
+  const { extras } = useExtras();
+  const temMateriais = !!extras?.has("materiais");
+  const mostrarMateriais =
+    temMateriais || (!!extras && !!URL_COMPRA_EXTRA.materiais);
+  const [painelMateriais, setPainelMateriais] = useState<{
+    servico: string;
+    area: string;
+  } | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -114,7 +129,14 @@ const Editor = () => {
         setItens(o.itens.map(comChave));
         setMaisCliente(!!(o.cliente_email || o.local_obra));
         // Quem nunca escolheu (ficou no 23% por omissão) responde uma vez, no primeiro orçamento novo.
-        if (!id && !de && !adenda && p.iva_regime_padrao === "23" && !ivaJaPerguntado()) setPerguntarIva(true);
+        if (
+          !id &&
+          !de &&
+          !adenda &&
+          p.iva_regime_padrao === "23" &&
+          !ivaJaPerguntado()
+        )
+          setPerguntarIva(true);
       } catch {
         if (ativo) setErro(t("orc.editor.erroCarregar"));
       }
@@ -125,20 +147,41 @@ const Editor = () => {
   }, [id, de, adenda]);
 
   // Completa o mínimo de deslocação nas linhas já gravadas (vem do catálogo).
-  const porId = useMemo(() => new Map(catalogo.map((s) => [s.id, s])), [catalogo]);
+  const porId = useMemo(
+    () => new Map(catalogo.map((s) => [s.id, s])),
+    [catalogo],
+  );
   const itensComMinimo = useMemo(
-    () => itens.map((i) => (i.servico_id && i.minimo_deslocacao === undefined ? { ...i, minimo_deslocacao: porId.get(i.servico_id)?.preco_minimo_deslocacao } : i)),
+    () =>
+      itens.map((i) =>
+        i.servico_id && i.minimo_deslocacao === undefined
+          ? {
+              ...i,
+              minimo_deslocacao: porId.get(i.servico_id)
+                ?.preco_minimo_deslocacao,
+            }
+          : i,
+      ),
     [itens, porId],
   );
 
   const totais = useMemo(
-    () => calcularTotais(itensValidos(itens), orc?.iva_regime ?? "23", orc ? materialParaIva(orc) : null),
+    () =>
+      calcularTotais(
+        itensValidos(itens),
+        orc?.iva_regime ?? "23",
+        orc ? materialParaIva(orc) : null,
+      ),
     [itens, orc],
   );
   const [materialTexto, setMaterialTexto] = useState("");
   const temReferencias = itens.some((i) => i.preco_justo_ref !== null);
 
-  const mudar = useCallback((parcial: Partial<Orcamento>) => setOrc((o) => (o ? { ...o, ...parcial } : o)), []);
+  const mudar = useCallback(
+    (parcial: Partial<Orcamento>) =>
+      setOrc((o) => (o ? { ...o, ...parcial } : o)),
+    [],
+  );
 
   const acrescentar = (i: Item) => {
     const novo = comChave(i);
@@ -153,14 +196,24 @@ const Editor = () => {
     const comUi = novos.map(comChave);
     setItens((l) => [...l, ...comUi]);
     // Foca a primeira linha sem quantidade (ou a última) para completar logo.
-    setUltimo((comUi.find((i) => !Number.isFinite(i.quantidade)) ?? comUi[comUi.length - 1])?.chaveUi ?? null);
+    setUltimo(
+      (
+        comUi.find((i) => !Number.isFinite(i.quantidade)) ??
+        comUi[comUi.length - 1]
+      )?.chaveUi ?? null,
+    );
     setErro("");
   };
 
   const acrescentarDeslocacao = (valor: number) => {
     const s = catalogo.find((c) => c.chave === "deslocacao");
     const base = s ? itemDoServico(s) : itemLivre(t("orc.editor.deslocacao"));
-    acrescentar({ ...base, quantidade: 1, nivel_preco: "proprio", preco_unitario: valor });
+    acrescentar({
+      ...base,
+      quantidade: 1,
+      nivel_preco: "proprio",
+      preco_unitario: valor,
+    });
   };
 
   async function guardarEEnviar(perfilAtual: Perfil | null = perfil) {
@@ -175,7 +228,8 @@ const Editor = () => {
       return;
     }
     if (!perfilAtual.empresa_nome.trim()) {
-      if (!nomeNovo) void nomeDaConta().then((n) => n && setNomeNovo((atual) => atual || n));
+      if (!nomeNovo)
+        void nomeDaConta().then((n) => n && setNomeNovo((atual) => atual || n));
       setPedirNome(true);
       return;
     }
@@ -253,14 +307,26 @@ const Editor = () => {
   }
 
   if (!orc || !perfil) {
-    return <p className="text-muted-foreground">{erro || t("orc.editor.aCarregar")}</p>;
+    return (
+      <p className="text-muted-foreground">
+        {erro || t("orc.editor.aCarregar")}
+      </p>
+    );
   }
 
   return (
     <div className="space-y-6 pb-32">
       {painelMateriais && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/40" role="dialog" aria-modal="true" aria-labelledby="titulo-painel-materiais">
-          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-background p-4" data-testid="painel-materiais">
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/40"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-painel-materiais"
+        >
+          <div
+            className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-background p-4"
+            data-testid="painel-materiais"
+          >
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 id="titulo-painel-materiais" className="text-xl font-bold">
                 {t("orc.materiais.titulo")}
@@ -274,7 +340,10 @@ const Editor = () => {
                 ×
               </button>
             </div>
-            <CalculadoraMateriais trabalhoInicial={painelMateriais.trabalho} areaInicial={painelMateriais.area} />
+            <CalculadoraMateriais
+              servicoInicial={painelMateriais.servico}
+              areaInicial={painelMateriais.area}
+            />
           </div>
         </div>
       )}
@@ -310,11 +379,17 @@ const Editor = () => {
               : t("orc.editor.tituloNovo")}
       </h1>
       {orc.adenda_de && (
-        <p className="-mt-4 text-sm text-muted-foreground" data-testid="adenda-de">
+        <p
+          className="-mt-4 text-sm text-muted-foreground"
+          data-testid="adenda-de"
+        >
           {orc.adenda_numero ? (
             <>
               {t("orc.adenda.ao")}{" "}
-              <Link to={`/o/${orc.adenda_de}`} className="font-semibold text-primary">
+              <Link
+                to={`/o/${orc.adenda_de}`}
+                className="font-semibold text-primary"
+              >
                 {t("orc.adenda.original", { numero: orc.adenda_numero })}
               </Link>
               . {t("orc.adenda.explica")}
@@ -325,28 +400,69 @@ const Editor = () => {
         </p>
       )}
 
-      {orc.id && orc.estado === "aprovado" && <PosAprovacao orcamento={orc} perfil={perfil} total={totais.total} />}
+      {orc.id && orc.estado === "aprovado" && (
+        <PosAprovacao orcamento={orc} perfil={perfil} total={totais.total} />
+      )}
 
       <section className="space-y-2" aria-labelledby="sec-cliente">
-        <h2 id="sec-cliente" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2
+          id="sec-cliente"
+          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        >
           {t("orc.editor.cliente")}
         </h2>
-        <input className={campo} placeholder={t("orc.editor.clienteNome")} aria-label={t("orc.editor.clienteNome")} value={orc.cliente_nome} onChange={(e) => mudar({ cliente_nome: e.target.value })} autoComplete="off" />
-        <input className={campo} type="tel" inputMode="tel" placeholder={t("orc.editor.clienteTelefone")} aria-label={t("orc.editor.clienteTelefone")} value={orc.cliente_telefone} onChange={(e) => mudar({ cliente_telefone: e.target.value })} autoComplete="off" />
+        <input
+          className={campo}
+          placeholder={t("orc.editor.clienteNome")}
+          aria-label={t("orc.editor.clienteNome")}
+          value={orc.cliente_nome}
+          onChange={(e) => mudar({ cliente_nome: e.target.value })}
+          autoComplete="off"
+        />
+        <input
+          className={campo}
+          type="tel"
+          inputMode="tel"
+          placeholder={t("orc.editor.clienteTelefone")}
+          aria-label={t("orc.editor.clienteTelefone")}
+          value={orc.cliente_telefone}
+          onChange={(e) => mudar({ cliente_telefone: e.target.value })}
+          autoComplete="off"
+        />
         {maisCliente ? (
           <>
-            <input className={campo} type="email" placeholder={t("orc.editor.clienteEmail")} aria-label={t("orc.editor.clienteEmail")} value={orc.cliente_email} onChange={(e) => mudar({ cliente_email: e.target.value })} />
-            <input className={campo} placeholder={t("orc.editor.localObra")} aria-label={t("orc.editor.localObra")} value={orc.local_obra} onChange={(e) => mudar({ local_obra: e.target.value })} />
+            <input
+              className={campo}
+              type="email"
+              placeholder={t("orc.editor.clienteEmail")}
+              aria-label={t("orc.editor.clienteEmail")}
+              value={orc.cliente_email}
+              onChange={(e) => mudar({ cliente_email: e.target.value })}
+            />
+            <input
+              className={campo}
+              placeholder={t("orc.editor.localObra")}
+              aria-label={t("orc.editor.localObra")}
+              value={orc.local_obra}
+              onChange={(e) => mudar({ local_obra: e.target.value })}
+            />
           </>
         ) : (
-          <button type="button" onClick={() => setMaisCliente(true)} className="text-sm font-medium text-primary">
+          <button
+            type="button"
+            onClick={() => setMaisCliente(true)}
+            className="text-sm font-medium text-primary"
+          >
             + {t("orc.editor.maisCliente")}
           </button>
         )}
       </section>
 
       <section className="space-y-3" aria-labelledby="sec-servicos">
-        <h2 id="sec-servicos" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2
+          id="sec-servicos"
+          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        >
           {t("orc.editor.servicos")}
         </h2>
         {itens.length > 0 && (
@@ -357,16 +473,30 @@ const Editor = () => {
                 item={item}
                 indice={i}
                 focarQuantidade={item.chaveUi === ultimo}
-                aoMudar={(novo) => setItens((l) => l.map((x) => (x.chaveUi === item.chaveUi ? { ...x, ...novo } : x)))}
-                aoRemover={() => setItens((l) => l.filter((x) => x.chaveUi !== item.chaveUi))}
+                aoMudar={(novo) =>
+                  setItens((l) =>
+                    l.map((x) =>
+                      x.chaveUi === item.chaveUi ? { ...x, ...novo } : x,
+                    ),
+                  )
+                }
+                aoRemover={() =>
+                  setItens((l) => l.filter((x) => x.chaveUi !== item.chaveUi))
+                }
                 aoAcrescentarDeslocacao={acrescentarDeslocacao}
                 fonte={fonteDaLinha(item, porId)}
+                materiaisBloqueado={!temMateriais}
                 aoVerMateriais={
-                  temMateriais && trabalhoDoServico(item.servico_chave)
+                  mostrarMateriais && servicoDaCalculadora(item.servico_chave)
                     ? () =>
                         setPainelMateriais({
-                          trabalho: trabalhoDoServico(item.servico_chave)!.chave,
-                          area: item.unidade === "m²" && Number.isFinite(item.quantidade) ? String(item.quantidade).replace(".", ",") : "",
+                          servico: servicoDaCalculadora(item.servico_chave)!
+                            .chave,
+                          area:
+                            item.unidade === "m²" &&
+                            Number.isFinite(item.quantidade)
+                              ? String(item.quantidade).replace(".", ",")
+                              : "",
                         })
                     : undefined
                 }
@@ -374,23 +504,46 @@ const Editor = () => {
             ))}
           </ul>
         )}
-        {erroCatalogo && <p className="text-sm text-destructive">{t("orc.editor.erroCatalogo")}</p>}
-        <FalarServicos catalogo={catalogo} clienteAtual={orc.cliente_nome} aoAcrescentar={acrescentarVarios} />
-        <ProcurarServico catalogo={catalogo} mostrarAtalhos={itens.length === 0} aoEscolher={(s) => acrescentar(itemDoServico(s))} aoLivre={(d) => acrescentar(itemLivre(d))} />
+        {erroCatalogo && (
+          <p className="text-sm text-destructive">
+            {t("orc.editor.erroCatalogo")}
+          </p>
+        )}
+        <FalarServicos
+          catalogo={catalogo}
+          clienteAtual={orc.cliente_nome}
+          aoAcrescentar={acrescentarVarios}
+        />
+        <ProcurarServico
+          catalogo={catalogo}
+          mostrarAtalhos={itens.length === 0}
+          aoEscolher={(s) => acrescentar(itemDoServico(s))}
+          aoLivre={(d) => acrescentar(itemLivre(d))}
+        />
         {temReferencias && (
-          <p className="rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid="aviso-referencia">
+          <p
+            className="rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground"
+            data-testid="aviso-referencia"
+          >
             {t("orc.editor.avisoReferencia")}
           </p>
         )}
       </section>
 
       <section className="space-y-3" aria-labelledby="sec-condicoes">
-        <h2 id="sec-condicoes" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2
+          id="sec-condicoes"
+          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        >
           {t("orc.editor.condicoes")}
         </h2>
         <div>
           <p className="mb-1 text-sm font-medium">{t("orc.editor.iva")}</p>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("orc.editor.iva")}>
+          <div
+            className="grid grid-cols-3 gap-2"
+            role="radiogroup"
+            aria-label={t("orc.editor.iva")}
+          >
             {REGIMES_IVA.map((r) => (
               <button
                 key={r}
@@ -406,64 +559,122 @@ const Editor = () => {
           </div>
           {mencaoIva(orc.iva_regime, totais.materialA23, formatarEuro) && (
             <p className="mt-1 text-xs text-muted-foreground">
-              {t("orc.editor.mencaoNoPdf", { mencao: mencaoIva(orc.iva_regime, totais.materialA23, formatarEuro)! })}
+              {t("orc.editor.mencaoNoPdf", {
+                mencao: mencaoIva(
+                  orc.iva_regime,
+                  totais.materialA23,
+                  formatarEuro,
+                )!,
+              })}
             </p>
           )}
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t("orc.editor.validade")}</span>
-          <select className={campo} value={orc.validade_dias} onChange={(e) => mudar({ validade_dias: Number(e.target.value) })}>
-            {[...new Set([...VALIDADES, orc.validade_dias])].sort((a, b) => a - b).map((d) => (
-              <option key={d} value={d}>
-                {t("orc.editor.dias", { n: d })}
-              </option>
-            ))}
+          <span className="mb-1 block text-sm font-medium">
+            {t("orc.editor.validade")}
+          </span>
+          <select
+            className={campo}
+            value={orc.validade_dias}
+            onChange={(e) => mudar({ validade_dias: Number(e.target.value) })}
+          >
+            {[...new Set([...VALIDADES, orc.validade_dias])]
+              .sort((a, b) => a - b)
+              .map((d) => (
+                <option key={d} value={d}>
+                  {t("orc.editor.dias", { n: d })}
+                </option>
+              ))}
           </select>
         </label>
 
         <label className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]" checked={orc.inclui_material} onChange={(e) => mudar({ inclui_material: e.target.checked })} />
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]"
+            checked={orc.inclui_material}
+            onChange={(e) => mudar({ inclui_material: e.target.checked })}
+          />
           <span>
-            <span className="block text-sm font-medium">{t("orc.editor.incluiMaterial")}</span>
-            <span className="block text-xs text-muted-foreground">{orc.inclui_material ? t("orc.editor.comMaterial") : t("orc.editor.semMaterial")}</span>
+            <span className="block text-sm font-medium">
+              {t("orc.editor.incluiMaterial")}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {orc.inclui_material
+                ? t("orc.editor.comMaterial")
+                : t("orc.editor.semMaterial")}
+            </span>
           </span>
         </label>
 
         {orc.inclui_material && orc.iva_regime === "6" && (
-          <label className="block rounded-lg border border-border bg-card p-3" data-testid="valor-material">
-            <span className="block text-sm font-medium">{t("orc.editor.valorMaterial")}</span>
-            <span className="block text-xs text-muted-foreground">{t("orc.editor.valorMaterialAjuda")}</span>
+          <label
+            className="block rounded-lg border border-border bg-card p-3"
+            data-testid="valor-material"
+          >
+            <span className="block text-sm font-medium">
+              {t("orc.editor.valorMaterial")}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {t("orc.editor.valorMaterialAjuda")}
+            </span>
             <input
               inputMode="decimal"
               placeholder="0,00"
               className={`${campo} mt-2`}
               aria-label={t("orc.editor.valorMaterial")}
-              value={materialTexto || (orc.valor_material ? String(orc.valor_material).replace(".", ",") : "")}
+              value={
+                materialTexto ||
+                (orc.valor_material
+                  ? String(orc.valor_material).replace(".", ",")
+                  : "")
+              }
               onChange={(e) => {
                 setMaterialTexto(e.target.value);
                 const v = lerNumero(e.target.value);
-                mudar({ valor_material: Number.isFinite(v) && v > 0 ? v : null });
+                mudar({
+                  valor_material: Number.isFinite(v) && v > 0 ? v : null,
+                });
               }}
             />
             {totais.materialA23 > 0 && (
-              <span className="mt-2 block rounded-md bg-accent/20 p-2 text-xs" data-testid="aviso-material-23">
-                {t("orc.editor.materialA23", { valor: formatarEuro(totais.materialA23) })}
+              <span
+                className="mt-2 block rounded-md bg-accent/20 p-2 text-xs"
+                data-testid="aviso-material-23"
+              >
+                {t("orc.editor.materialA23", {
+                  valor: formatarEuro(totais.materialA23),
+                })}
               </span>
             )}
           </label>
         )}
 
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t("orc.editor.observacoes")}</span>
-          <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-base" placeholder={t("orc.editor.observacoesPlaceholder")} value={orc.observacoes} onChange={(e) => mudar({ observacoes: e.target.value })} />
+          <span className="mb-1 block text-sm font-medium">
+            {t("orc.editor.observacoes")}
+          </span>
+          <textarea
+            className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-base"
+            placeholder={t("orc.editor.observacoesPlaceholder")}
+            value={orc.observacoes}
+            onChange={(e) => mudar({ observacoes: e.target.value })}
+          />
         </label>
       </section>
 
       {orc.id && (
-        <section className="space-y-2" aria-label={t("orc.editor.maisAcoes")} data-testid="mais-acoes">
+        <section
+          className="space-y-2"
+          aria-label={t("orc.editor.maisAcoes")}
+          data-testid="mais-acoes"
+        >
           <div className="grid grid-cols-2 gap-2">
-            <Link to={`/o/novo?de=${orc.id}`} className="flex h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold">
+            <Link
+              to={`/o/novo?de=${orc.id}`}
+              className="flex h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold"
+            >
               {t("orc.editor.duplicar")}
             </Link>
             <button
@@ -476,7 +687,9 @@ const Editor = () => {
           </div>
           {confirmarApagar && (
             <div
-              ref={(el) => el?.scrollIntoView?.({ block: "center", behavior: "smooth" })}
+              ref={(el) =>
+                el?.scrollIntoView?.({ block: "center", behavior: "smooth" })
+              }
               className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
               role="alertdialog"
               aria-labelledby="apagar-titulo"
@@ -493,7 +706,11 @@ const Editor = () => {
                 >
                   {t("orc.editor.apagarSim")}
                 </button>
-                <button type="button" onClick={() => setConfirmarApagar(false)} className="h-11 flex-1 rounded-lg border border-border text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() => setConfirmarApagar(false)}
+                  className="h-11 flex-1 rounded-lg border border-border text-sm font-medium"
+                >
                   {t("orc.editor.apagarNao")}
                 </button>
               </div>
@@ -503,7 +720,10 @@ const Editor = () => {
       )}
 
       {erro && (
-        <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+        <p
+          className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
           {erro}
         </p>
       )}
@@ -515,14 +735,24 @@ const Editor = () => {
               {orc.iva_regime === "isento"
                 ? t("orc.editor.totalIsento")
                 : totais.materialA23 > 0
-                  ? t("orc.editor.totalComIvaMisto", { iva: formatarEuro(totais.iva) })
-                  : t("orc.editor.totalComIva", { taxa: totais.taxa, iva: formatarEuro(totais.iva) })}
+                  ? t("orc.editor.totalComIvaMisto", {
+                      iva: formatarEuro(totais.iva),
+                    })
+                  : t("orc.editor.totalComIva", {
+                      taxa: totais.taxa,
+                      iva: formatarEuro(totais.iva),
+                    })}
             </p>
             <p className="truncate text-xl font-bold" data-testid="total">
               {formatarEuro(totais.total)}
             </p>
           </div>
-          <button type="button" onClick={() => void guardarEEnviar()} disabled={aGuardar} className="h-12 shrink-0 rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-60">
+          <button
+            type="button"
+            onClick={() => void guardarEEnviar()}
+            disabled={aGuardar}
+            className="h-12 shrink-0 rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-60"
+          >
             {aGuardar ? t("orc.editor.aGuardar") : t("orc.editor.gerarEnviar")}
           </button>
         </div>
@@ -531,7 +761,12 @@ const Editor = () => {
       {perguntarIva && <PerguntaIva aoEscolher={escolherIva} />}
 
       {pedirNome && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/50" role="dialog" aria-modal="true" aria-labelledby="titulo-nome">
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-nome"
+        >
           <form
             className="w-full space-y-3 rounded-t-2xl bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
             onSubmit={(e) => {
@@ -542,7 +777,9 @@ const Editor = () => {
             <h2 id="titulo-nome" className="text-lg font-bold">
               {t("orc.editor.nome.titulo")}
             </h2>
-            <p className="text-sm text-muted-foreground">{t("orc.editor.nome.texto")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("orc.editor.nome.texto")}
+            </p>
             <input
               autoFocus
               value={nomeNovo}
@@ -553,10 +790,18 @@ const Editor = () => {
               maxLength={80}
               className={campo}
             />
-            <button type="submit" disabled={!nomeNovo.trim() || aGuardar} className="h-12 w-full rounded-lg bg-primary font-bold text-primary-foreground disabled:opacity-50">
+            <button
+              type="submit"
+              disabled={!nomeNovo.trim() || aGuardar}
+              className="h-12 w-full rounded-lg bg-primary font-bold text-primary-foreground disabled:opacity-50"
+            >
               {t("orc.editor.nome.continuar")}
             </button>
-            <button type="button" onClick={() => setPedirNome(false)} className="h-11 w-full text-sm font-medium text-muted-foreground">
+            <button
+              type="button"
+              onClick={() => setPedirNome(false)}
+              className="h-11 w-full text-sm font-medium text-muted-foreground"
+            >
               {t("orc.editor.nome.voltar")}
             </button>
           </form>
@@ -569,7 +814,10 @@ const Editor = () => {
           perfil={perfil}
           aoEnviado={() => {
             setGuardado(null);
-            mudar({ estado: guardado.estado === "rascunho" ? "enviado" : guardado.estado });
+            mudar({
+              estado:
+                guardado.estado === "rascunho" ? "enviado" : guardado.estado,
+            });
           }}
           aoFechar={() => setGuardado(null)}
         />
