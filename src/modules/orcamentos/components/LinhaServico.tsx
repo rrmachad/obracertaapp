@@ -19,9 +19,11 @@ interface Props {
   aoAcrescentarDeslocacao?: (valor: number) => void;
   /** Fonte e data dos preços de referência deste serviço (do catálogo). */
   fonte?: FontePreco | null;
+  /** Com a Calculadora de Materiais e um serviço que ela conhece: botão «Ver materiais». */
+  aoVerMateriais?: () => void;
 }
 
-const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte }: Props) => {
+const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte, aoVerMateriais }: Props) => {
   const [fonteAberta, setFonteAberta] = useState(false);
   const [qtdTexto, setQtdTexto] = useState(textoNumero(item.quantidade));
   const [precoTexto, setPrecoTexto] = useState(item.nivel_preco === "proprio" ? textoNumero(item.preco_unitario) : "");
@@ -191,6 +193,12 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
         </span>
         <span className="text-base font-bold">{formatarEuro(total)}</span>
       </div>
+
+      {aoVerMateriais && (
+        <button type="button" onClick={aoVerMateriais} className="mt-2 text-sm font-semibold text-primary" data-testid={`ver-materiais-${indice}`}>
+          🧱 {t("orc.materiais.verMateriais")}
+        </button>
+      )}
 
       {abaixoDoMinimo(item, minimo) && aoAcrescentarDeslocacao && (
         <div className="mt-2 rounded-lg bg-accent/20 p-2 text-sm">

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Orcamento, Servico } from "../lib/dados";
@@ -59,6 +59,14 @@ vi.mock("../lib/dados", async (original) => {
     apagarOrcamento: (id: string) => apagar(id),
   };
 });
+let extras = new Set<string>();
+vi.mock("../lib/extras", () => ({
+  listarExtras: () => Promise.resolve(extras),
+  obterMateriaisRef: () =>
+    Promise.resolve([
+      { trabalho: "reboco", chave: "argamassa", nome: "Argamassa de reboco", calculo: "area_cm", consumo: 14, unidade: "kg", embalagem_qtd: 25, embalagem_nome: "saco de 25 kg", quebra_pct: null, lado_min_cm: null, lado_max_cm: null, fonte: "Ficha técnica de teste", fonte_url: null, data_referencia: "2026-12-01", nota: null, ordem: 1 },
+    ]),
+}));
 vi.mock("../pdf/orcamentoPdf", () => ({
   carregarImagem: () => Promise.resolve(null),
   gerarPdfOrcamento: () => Promise.resolve(new Blob(["%PDF"], { type: "application/pdf" })),
@@ -309,5 +317,50 @@ describe("Editor de orçamento", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
     await waitFor(() => expect(guardar).toHaveBeenCalled());
     expect(guardar.mock.calls[0][0]).toMatchObject({ adenda_de: "o12", estado: "rascunho", cliente_nome: "António Ferreira" });
+  });
+});
+
+describe("Editor · ver materiais (Calculadora de Materiais)", () => {
+  const comReboco = async () =>
+    obterOrc.mockResolvedValue({
+      ...(await import("../lib/dados")).novoOrcamento((await import("../lib/dados")).PERFIL_VAZIO),
+      id: "o9",
+      numero: 9,
+      itens: [
+        { servico_id: "s1", servico_chave: "reboco_interior", descricao: "Reboco interior", quantidade: 40, unidade: "m²", preco_unitario: 13.5, nivel_preco: "justo", preco_min_ref: 9.5, preco_justo_ref: 13.5, preco_premium_ref: 15 },
+      ],
+    });
+  const abrirO9 = () =>
+    render(
+      <MemoryRouter initialEntries={["/o/o9"]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it("sem a Calculadora: a linha não tem o botão", async () => {
+    extras = new Set();
+    await comReboco();
+    abrirO9();
+    await screen.findByText("Reboco interior");
+    expect(screen.queryByTestId("ver-materiais-0")).toBeNull();
+  });
+
+  it("com a Calculadora: abre o painel com o trabalho e a área da linha, sem sair do orçamento", async () => {
+    extras = new Set(["materiais"]);
+    await comReboco();
+    abrirO9();
+    fireEvent.click(await screen.findByTestId("ver-materiais-0"));
+    const painel = await screen.findByTestId("painel-materiais");
+    expect((within(painel).getByLabelText("Área (m²)") as HTMLInputElement).value).toBe("40");
+    const linha = await within(painel).findByTestId("material-argamassa");
+    // 40 m² × 14 kg × 1,5 cm = 840 kg → 34 sacos de 25 kg
+    expect(linha.textContent).toContain("34 × saco de 25 kg");
+    expect(linha.textContent).toContain("sem quebra");
+    expect(linha.textContent).toContain("Ficha técnica de teste · dezembro de 2026");
+    fireEvent.click(within(painel).getByRole("button", { name: "Fechar a calculadora" }));
+    expect(screen.queryByTestId("painel-materiais")).toBeNull();
+    expect(screen.getByText("Reboco interior")).toBeInTheDocument();
   });
 });

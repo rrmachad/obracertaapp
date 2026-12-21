@@ -5,6 +5,7 @@ import Editor from "./pages/Editor";
 import Entrar from "./pages/Entrar";
 import Legal from "./pages/Legal";
 import Lista from "./pages/Lista";
+import Materiais from "./pages/Materiais";
 import Mensagens from "./pages/Mensagens";
 import NaoEncontrado from "./pages/NaoEncontrado";
 import Perfil from "./pages/Perfil";
@@ -30,6 +31,7 @@ const App = () => (
         <Route path="o/:id" element={<Editor />} />
         <Route path="perfil" element={<Perfil />} />
         <Route path="mensagens" element={<Mensagens />} />
+        <Route path="materiais" element={<Materiais />} />
       </Route>
       <Route path="/novo" element={<Navigate to="/o/novo" replace />} />
       <Route path="/conhecer" element={<Vendas />} />

@@ -515,7 +515,49 @@
       },
       "bloqueado": "Bloqueado",
       "desbloquear": "Desbloquear · {preco}",
-      "aguardar": "A aguardar a confirmação do pagamento. Com MB WAY ou Multibanco pode demorar uns minutos."
+      "aguardar": "A aguardar a confirmação do pagamento. Com MB WAY ou Multibanco pode demorar uns minutos.",
+      "materiais": {
+        "nome": "Calculadora de Materiais",
+        "texto": "A lista de sacos, latas e caixas a comprar, a partir da área.",
+        "abrir": "Abrir"
+      }
+    },
+    "materiais": {
+      "titulo": "Calculadora de Materiais",
+      "subtitulo": "Ponha a área e os dados do trabalho; sai a lista do que comprar.",
+      "voltar": "Voltar ao orçamento",
+      "verMateriais": "Ver materiais",
+      "trabalho": "Trabalho",
+      "area": "Área (m²)",
+      "demaos": "Demãos",
+      "espessura": "Espessura (cm)",
+      "formato": "Formato da peça",
+      "ladoA": "Comprimento (cm)",
+      "ladoB": "Largura (cm)",
+      "junta": "Junta (mm)",
+      "espessuraPeca": "Espessura da peça (mm)",
+      "m2Caixa": "m² por caixa (vem na caixa, opcional)",
+      "comprar": "O que comprar",
+      "comQuebra": "inclui {n}% de quebra",
+      "semQuebra": "sem quebra (não há fonte para a quebra)",
+      "fonte": "Fonte:",
+      "faltaFormato": "Ponha o formato da peça para calcular a cola e as juntas.",
+      "semDados": "Ainda não há rendimentos com fonte para este trabalho.",
+      "erro": "Não foi possível carregar os rendimentos. Tente outra vez daqui a pouco.",
+      "aviso": "Quantidades de referência; confirme na ficha técnica do produto que usa.",
+      "semAcessoTitulo": "A Calculadora de Materiais é um extra",
+      "semAcessoTexto": "Esta conta não tem a Calculadora de Materiais. Se a comprou com outro email, entre com esse email.",
+      "trabalhos": {
+        "pintura_interior": "Pintura interior",
+        "pintura_exterior": "Pintura exterior",
+        "reboco": "Reboco",
+        "betonilha": "Betonilha",
+        "ceramica_pavimento": "Cerâmica no chão",
+        "ceramica_parede": "Azulejo na parede",
+        "pladur": "Pladur (gesso cartonado)",
+        "impermeabilizacao": "Impermeabilização"
+      },
+      "fechar": "Fechar a calculadora"
     }
   },
   "legal": {

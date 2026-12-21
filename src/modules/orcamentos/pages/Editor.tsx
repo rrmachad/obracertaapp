@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import CalculadoraMateriais from "../components/CalculadoraMateriais";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
@@ -30,7 +31,9 @@ import {
   type Perfil,
   type Servico,
 } from "../lib/dados";
+import { listarExtras } from "../lib/extras";
 import { ivaJaPerguntado, marcarIvaPerguntado } from "../lib/ivaPerguntado";
+import { trabalhoDoServico } from "../lib/materiais";
 import { formatarEuro } from "../lib/moeda";
 
 type ItemUi = Item & { chaveUi: string };
@@ -76,6 +79,17 @@ const Editor = () => {
   const [pedirNome, setPedirNome] = useState(false);
   const [nomeNovo, setNomeNovo] = useState("");
   const [perguntarIva, setPerguntarIva] = useState(false);
+  // Calculadora de Materiais (order bump): botão «Ver materiais» nas linhas e painel por cima do orçamento.
+  const [temMateriais, setTemMateriais] = useState(false);
+  const [painelMateriais, setPainelMateriais] = useState<{ trabalho: string; area: string } | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    listarExtras().then((s) => ativo && setTemMateriais(s.has("materiais")), () => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -244,6 +258,26 @@ const Editor = () => {
 
   return (
     <div className="space-y-6 pb-32">
+      {painelMateriais && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40" role="dialog" aria-modal="true" aria-labelledby="titulo-painel-materiais">
+          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-background p-4" data-testid="painel-materiais">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 id="titulo-painel-materiais" className="text-xl font-bold">
+                {t("orc.materiais.titulo")}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPainelMateriais(null)}
+                aria-label={t("orc.materiais.fechar")}
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-2xl text-muted-foreground hover:bg-muted"
+              >
+                ×
+              </button>
+            </div>
+            <CalculadoraMateriais trabalhoInicial={painelMateriais.trabalho} areaInicial={painelMateriais.area} />
+          </div>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <Link to="/" className="text-sm font-medium text-primary">
           ← {t("orc.voltarLista")}
@@ -327,6 +361,15 @@ const Editor = () => {
                 aoRemover={() => setItens((l) => l.filter((x) => x.chaveUi !== item.chaveUi))}
                 aoAcrescentarDeslocacao={acrescentarDeslocacao}
                 fonte={fonteDaLinha(item, porId)}
+                aoVerMateriais={
+                  temMateriais && trabalhoDoServico(item.servico_chave)
+                    ? () =>
+                        setPainelMateriais({
+                          trabalho: trabalhoDoServico(item.servico_chave)!.chave,
+                          area: item.unidade === "m²" && Number.isFinite(item.quantidade) ? String(item.quantidade).replace(".", ",") : "",
+                        })
+                    : undefined
+                }
               />
             ))}
           </ul>
