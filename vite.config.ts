@@ -11,9 +11,11 @@ const semManifestDaApp = (): Plugin => ({
   enforce: "post",
   // O link é injetado depois dos hooks de HTML, por isso limpa-se no bundle final.
   generateBundle(_opts, bundle) {
-    const pagina = bundle["orcamentos.html"];
-    if (pagina && pagina.type === "asset" && typeof pagina.source === "string") {
-      pagina.source = pagina.source.replace(/<link rel="manifest" href="\/manifest\.webmanifest"\s*\/?>/g, "");
+    for (const nome of ["orcamentos.html", "orcamentos-extras.html"]) {
+      const pagina = bundle[nome];
+      if (pagina && pagina.type === "asset" && typeof pagina.source === "string") {
+        pagina.source = pagina.source.replace(/<link rel="manifest" href="\/manifest\.webmanifest"\s*\/?>/g, "");
+      }
     }
   },
 });
@@ -28,11 +30,12 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    // Duas entradas HTML: a app (index.html) e o módulo de orçamentos (orcamentos.html).
+    // Entradas HTML: a app (index.html), o módulo de orçamentos (orcamentos.html) e a página estática dos extras.
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, "index.html"),
         orcamentos: path.resolve(__dirname, "orcamentos.html"),
+        extras: path.resolve(__dirname, "orcamentos-extras.html"),
       },
     },
   },
@@ -77,7 +80,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         // /orcamentos é outra página: o SW da app não a pré-guarda nem a serve como fallback.
-        globIgnores: ["**/orcamentos.html"],
+        globIgnores: ["**/orcamentos.html", "**/orcamentos-extras.html"],
         navigateFallbackDenylist: [/^\/orcamentos/, /^\/api\//, /^\/o\//],
         // Garante que o usuário receba o bundle novo rapidamente (evita ficar preso em uma versão antiga do app).
         // Isso é especialmente importante quando há correções de lógica (como datas) e o app está instalado como PWA.

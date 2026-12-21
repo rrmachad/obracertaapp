@@ -34,6 +34,7 @@ before(async () => {
   fs.mkdirSync(path.join(dist, "assets"), { recursive: true });
   fs.writeFileSync(path.join(dist, "index.html"), INDEX);
   fs.writeFileSync(path.join(dist, "orcamentos.html"), ORC);
+  fs.writeFileSync(path.join(dist, "orcamentos-extras.html"), "<p>extras</p>");
   fs.writeFileSync(path.join(dist, "assets", "a.js"), JS);
   fs.writeFileSync(path.join(dist, "sw.js"), "// sw");
   fs.mkdirSync(path.join(dist, "video"), { recursive: true });
@@ -66,6 +67,15 @@ test("/orcamentos e sub-caminhos devolvem orcamentos.html", async () => {
     assert.equal(r.status, 200, p);
     assert.equal(r.corpo.toString(), ORC, p);
   }
+});
+
+test("/orcamentos/extras é a página estática dos extras (sem a app)", async () => {
+  for (const p of ["/orcamentos/extras", "/orcamentos/extras/", "/orcamentos/extras?x=1"]) {
+    const r = await pedir(p);
+    assert.equal(r.status, 200, p);
+    assert.equal(r.corpo.toString(), "<p>extras</p>", p);
+  }
+  assert.equal((await pedir("/orcamentos/extrasX")).corpo.toString(), ORC);
 });
 
 test("/orcamentosX não é o módulo", async () => {

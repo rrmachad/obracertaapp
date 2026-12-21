@@ -5,12 +5,13 @@ import { textoExato, textoFonte, textoLinha, textoPartilha } from "./materiaisTe
 const S = (c: string) => SERVICOS.find((s) => s.chave === c)!;
 
 describe("serviços da calculadora", () => {
-  it("só os 10 serviços com ficha lida estão ativos; flutuante e autonivelante ficam escondidos", () => {
+  it("os 12 serviços com ficha lida (ou m² por caixa) estão ativos; sem ficha, ficam fora", () => {
     expect(SERVICOS_ATIVOS.map((s) => s.chave)).toEqual([
       "pintura_interior_paredes", "pintura_teto", "barramento_parede", "estuque_projetado", "gesso_cartonado_teto",
       "reboco_interior", "reboco_exterior", "ceramico_pavimento", "azulejo_parede", "impermeabilizacao_terraco",
+      "pavimento_flutuante", "autonivelante",
     ]);
-    expect(servicoDaCalculadora("pavimento_flutuante")).toBeNull();
+    expect(servicoDaCalculadora("pavimento_flutuante")?.formula).toBe("flutuante");
     expect(servicoDaCalculadora("betonilha_regularizacao")).toBeNull();
     expect(servicoDaCalculadora("pintura_fachada")).toBeNull();
     expect(servicoDaCalculadora("reboco_exterior")?.formula).toBe("reboco");
@@ -76,9 +77,13 @@ describe("calcular (fórmulas da tabela §A do Espião)", () => {
     expect(r.camadas).toBe(3);
   });
 
-  it("escondidos mas prontos: flutuante (caixas) e autonivelante (1,6 kg/m²/mm)", () => {
-    expect(textoLinha(calcular(S("pavimento_flutuante"), { area: 20, m2Caixa: 2.22 })!.linhas[0]!)).toBe("10 caixas de pavimento flutuante");
-    expect(calcular(S("autonivelante"), { area: 10, espessuraMm: 5 })!.linhas[0]!.quantidade).toBe(80);
+  it("flutuante (caixas sem quebra) e autonivelante (1,6 kg/m²/mm, sacos de 25 kg)", () => {
+    const f = calcular(S("pavimento_flutuante"), { area: 20, m2Caixa: 2.22 })!;
+    expect(textoLinha(f.linhas[0]!)).toBe("10 caixas de pavimento flutuante");
+    expect(f.caixasSemQuebra).toBe(true);
+    const a = calcular(S("autonivelante"), { area: 10, espessuraMm: 5 })!;
+    expect(a.linhas[0]!.quantidade).toBe(80);
+    expect(textoLinha(a.linhas[0]!)).toBe("4 sacos de 25 kg de autonivelante");
   });
 
   it("campos obrigatórios em falta: não calcula e diz quais (a lata é opcional)", () => {

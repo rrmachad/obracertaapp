@@ -244,7 +244,9 @@ const CalculadoraMateriais = ({ servicoInicial, areaInicial }: Props) => {
                 {ajuda(
                   servico.formula === "reboco"
                     ? "orc.materiais.campo.espessura.ajudaReboco"
-                    : "orc.materiais.campo.espessura.ajuda",
+                    : servico.formula === "autonivelante"
+                      ? "orc.materiais.campo.espessura.ajudaAutonivelante"
+                      : "orc.materiais.campo.espessura.ajuda",
                 )}
                 {erroDe("espessuraMm", "espessuraCm")}
               </label>
@@ -392,6 +394,9 @@ const CalculadoraMateriais = ({ servicoInicial, areaInicial }: Props) => {
                   <p className="text-xs text-muted-foreground">
                     {textoExato(l)}
                   </p>
+                )}
+                {l.nota && (
+                  <p className="mt-1 text-xs font-semibold">{t(l.nota)}</p>
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">
                   {l.fonte.url ? (

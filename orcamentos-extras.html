@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Página estática dos extras (/orcamentos/extras), para a Hotmart. Sem a CashFlow e sem a app (pedido do Orquestrador, 20/12/2026). -->
+    <title>Extras do Obra Certa · Calculadora de Materiais e Kit Clientes Diretos</title>
+    <meta name="description" content="Dois extras para quem já faz os orçamentos com o Obra Certa: a Calculadora de Materiais (7,90 €) e o Kit Clientes Diretos (5,90 €)." />
+    <meta name="theme-color" content="#f97316" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Extras do Obra Certa" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:site_name" content="Obra Certa" />
+    <script type="module" src="/src/modules/orcamentos/extrasPagina.ts"></script>
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <header class="border-b border-border bg-card">
+      <div class="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+        <a href="/orcamentos" class="text-xl font-black text-primary">Obra Certa</a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-xl space-y-8 px-4 py-8">
+      <section>
+        <h1 class="text-[2rem] font-black leading-[1.08] tracking-[-0.02em]">Extras do Obra Certa</h1>
+        <p class="mt-3 text-[17px] leading-relaxed text-muted-foreground">
+          Dois extras para quem já faz os orçamentos com o Obra Certa · Orçamentos por Voz. Pagamento único, com IVA incluído.
+        </p>
+      </section>
+
+      <section class="rounded-2xl border border-border bg-card p-5 shadow-sm" aria-labelledby="calculadora">
+        <p class="flex items-center justify-between gap-3 text-sm font-bold uppercase tracking-wide text-primary">
+          <span>Calculadora de Materiais</span><span class="whitespace-nowrap text-lg text-foreground">7,90 €</span>
+        </p>
+        <h2 id="calculadora" class="mt-2 text-xl font-black leading-snug">Saiba quantos sacos, latas e caixas comprar antes de dar o preço</h2>
+        <p class="mt-3 leading-relaxed">
+          Os preços de referência da app são só de mão de obra. Com a Calculadora de Materiais, escolhe o trabalho, põe a área e a espessura, as demãos ou o formato, e sai a lista do que comprar.
+        </p>
+        <h3 class="mt-4 font-bold">O que tem:</h3>
+        <ul class="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed">
+          <li>Pintura, barramento, estuque, teto de pladur, reboco, cerâmico e azulejo, impermeabilização, pavimento flutuante e autonivelante.</li>
+          <li>Quantidades nas unidades de compra (latas, litros, sacos, kg, caixas, metros e m²), arredondadas para cima, com a fonte e a data de cada rendimento.</li>
+          <li>A lista pronta a copiar ou a enviar pelo WhatsApp.</li>
+        </ul>
+        <p class="mt-3 leading-relaxed"><strong>O que não tem:</strong> preços de material, porque mudam de loja para loja.</p>
+        <p class="mt-3 text-sm italic leading-relaxed text-muted-foreground">
+          Quantidades de referência, tiradas das fichas técnicas dos fabricantes. Confirme sempre na ficha técnica do produto que vai usar.
+        </p>
+      </section>
+
+      <section class="rounded-2xl border border-border bg-card p-5 shadow-sm" aria-labelledby="kit">
+        <p class="flex items-center justify-between gap-3 text-sm font-bold uppercase tracking-wide text-primary">
+          <span>Kit Clientes Diretos</span><span class="whitespace-nowrap text-lg text-foreground">5,90 €</span>
+        </p>
+        <h2 id="kit" class="mt-2 text-xl font-black leading-snug">Anúncios e perfil prontos para aparecer onde os clientes procuram</h2>
+        <p class="mt-3 leading-relaxed">
+          Textos prontos para classificados e grupos de bairro, e o passo a passo do perfil de empresa no Google, com fotos das suas obras. A sua montra, para não depender só de pedidos pagos.
+        </p>
+        <h3 class="mt-4 font-bold">O que tem (PDF):</h3>
+        <ul class="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed">
+          <li>3 anúncios prontos para o OLX: remodelações, casas de banho e cozinhas, pintura.</li>
+          <li>2 publicações para grupos de bairro e de obras, com os cuidados para não serem lidas como spam.</li>
+          <li>O passo a passo do perfil de empresa no Google: área de serviço sem morada à vista, verificação e fotos.</li>
+        </ul>
+        <p class="mt-3 text-sm italic leading-relaxed text-muted-foreground">O kit dá os textos e os passos. Não garante clientes nem pedidos.</p>
+      </section>
+
+      <section class="space-y-3 leading-relaxed" aria-labelledby="como">
+        <h2 id="como" class="text-xl font-black">Como se compram</h2>
+        <p>
+          Os dois extras compram-se no pagamento do <strong>Orçamentos por Voz</strong>, numa caixa por baixo do produto, quando o meio de pagamento o permite. Ficam na mesma conta, com o mesmo e-mail.
+        </p>
+        <p>Se não os juntou no pagamento, também os pode comprar mais tarde dentro da app, no bloco «Os seus extras».</p>
+        <p>Cada extra tem 30 dias de garantia, como o Orçamentos por Voz.</p>
+        <p><a href="/orcamentos" class="font-bold text-primary underline underline-offset-2">Conhecer o Orçamentos por Voz</a></p>
+      </section>
+    </main>
+
+    <footer class="bg-[#111315] px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-8 text-center text-xs text-white/70">
+      <p>© Obra Certa · Pagamento processado pela Hotmart</p>
+      <p class="mt-1">
+        <a href="mailto:apoio.obracerta@gmail.com" class="inline-flex min-h-11 items-center underline underline-offset-2">Apoio: apoio.obracerta@gmail.com</a>
+      </p>
+      <nav class="flex flex-wrap justify-center gap-x-1" aria-label="Privacidade, termos e reembolso">
+        <a href="/orcamentos/privacidade" class="inline-flex min-h-11 items-center px-2 underline underline-offset-2">Privacidade</a>
+        <a href="/orcamentos/termos" class="inline-flex min-h-11 items-center px-2 underline underline-offset-2">Termos</a>
+        <a href="/orcamentos/reembolso" class="inline-flex min-h-11 items-center px-2 underline underline-offset-2">Reembolso</a>
+      </nav>
+    </footer>
+  </body>
+</html>

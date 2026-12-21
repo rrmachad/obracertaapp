@@ -2,7 +2,8 @@
 // Uso: node scripts/extras/gerar-pdf-extra.mjs <texto.md> <saida.pdf>
 // Precisa do Playwright (Chromium). Por omissão usa o de scripts/teste-compra; outro: PLAYWRIGHT_DIR=<pasta com node_modules>.
 // Markdown aceite: # título, ## secção, ### subsecção, parágrafos, listas (- e 1.), > citação (caixa «pronto a copiar»),
-// **negrito**, [ESPAÇO] em maiúsculas entre parênteses retos (fica sublinhado, para preencher), --- (quebra de página).
+// **negrito**, [ESPAÇO] em maiúsculas entre parênteses retos (fica sublinhado, para preencher; aceita exemplos «em minúsculas»),
+// tabelas (| a | b |), [SE QUISER: frase] (caixa pontilhada de opcional, com os campos de dentro sublinhados), --- (quebra de página).
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -18,10 +19,14 @@ const base = process.env.PLAYWRIGHT_DIR ?? path.join(aqui, "..", "teste-compra")
 const { chromium } = createRequire(path.join(base, "package.json"))("playwright");
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Campo a preencher: [EM MAIÚSCULAS], podendo ter exemplos entre «» em minúsculas.
+const ehCampo = (c) => c.trim().length >= 1 && !/\p{Ll}/u.test(c.replace(/«[^»]*»/g, ""));
 const inline = (s) =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([A-ZÀ-Ý0-9 ,.ºª\-/]{2,})\]/g, '<span class="campo">$1</span>');
+    // Primeiro os campos de dentro ([X] dentro de [SE QUISER: …]), depois os opcionais em frase.
+    .replace(/\[([^\[\]]+)\]/g, (todo, c) => (ehCampo(c) ? `<span class="campo">${c}</span>` : todo))
+    .replace(/\[SE QUISER: ([^\[\]]+)\]/g, '<span class="opcional"><span class="tag">SE QUISER:</span> $1</span>');
 
 export function markdownParaHtml(md) {
   const linhas = md.replace(/\r/g, "").split("\n");
@@ -32,12 +37,22 @@ export function markdownParaHtml(md) {
   const fecharPara = () => { if (para.length) { out.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
   const fecharLista = () => { if (lista) { out.push(`</${lista}>`); lista = null; } };
   const fecharCitacao = () => { if (citacao.length) { out.push(`<div class="copiar">${citacao.map((l) => (l ? `<p>${inline(l)}</p>` : "")).join("")}</div>`); citacao = []; } };
-  const fecharTudo = () => { fecharPara(); fecharLista(); fecharCitacao(); };
+  let tabela = [];
+  const celulas = (l) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const fecharTabela = () => {
+    if (!tabela.length) return;
+    const [cab, ...corpo] = tabela;
+    out.push(`<table><thead><tr>${cab.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${corpo.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    tabela = [];
+  };
+  const fecharTudo = () => { fecharPara(); fecharLista(); fecharCitacao(); fecharTabela(); };
   for (const bruta of linhas) {
     const l = bruta.trimEnd();
     let m;
     if (/^>\s?/.test(l)) { fecharPara(); fecharLista(); citacao.push(l.replace(/^>\s?/, "")); continue; }
     fecharCitacao();
+    if (/^\|.*\|$/.test(l.trim())) { fecharPara(); fecharLista(); if (!/^\|[\s:|-]+\|$/.test(l.trim())) tabela.push(celulas(l.trim())); continue; }
+    fecharTabela();
     if (!l.trim()) { fecharPara(); fecharLista(); continue; }
     if (/^---+$/.test(l)) { fecharTudo(); out.push('<div class="quebra"></div>'); continue; }
     if ((m = l.match(/^(#{1,3})\s+(.*)$/))) { fecharTudo(); const n = m[1].length; out.push(`<h${n}>${inline(m[2])}</h${n}>`); continue; }
@@ -63,7 +78,12 @@ const html = (corpo, titulo) => `<!doctype html><html lang="pt-PT"><head><meta c
   .copiar { border: 1.5px dashed ${LARANJA}; background: #FFF7ED; border-radius: 8px; padding: 10px 12px; margin: 8px 0 14px; break-inside: avoid; }
   .copiar p:last-child { margin-bottom: 0; }
   .campo { border-bottom: 1.5px solid #888; padding: 0 3px; color: #555; font-size: .92em; }
+  .opcional { border: 1px dotted #999; border-radius: 4px; padding: 0 4px; color: #444; }
+  .opcional .tag { font-size: .8em; font-weight: 700; color: #888; }
   .quebra { break-after: page; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; break-inside: avoid; }
+  th, td { border: 1px solid #E5D5C5; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #FFF7ED; }
 </style></head><body><div class="marca">Obra Certa · Orçamentos por Voz</div>${corpo}</body></html>`;
 
 const md = fs.readFileSync(entrada, "utf8");
@@ -72,6 +92,11 @@ const browser = await chromium.launch();
 try {
   const p = await browser.newPage();
   await p.setContent(html(markdownParaHtml(md), titulo), { waitUntil: "load" });
+  // Conferência a 390 px (telemóvel): PNG=<ficheiro.png> grava a página inteira nessa largura.
+  if (process.env.PNG) {
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.screenshot({ path: process.env.PNG, fullPage: true });
+  }
   await p.pdf({
     path: saida,
     format: "A4",

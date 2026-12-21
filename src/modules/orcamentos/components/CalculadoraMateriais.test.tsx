@@ -33,14 +33,15 @@ describe("CalculadoraMateriais", () => {
     expect(await screen.findByTestId("aguardar-materiais")).toBeInTheDocument();
   });
 
-  it("só mostra os serviços com ficha técnica (flutuante e autonivelante escondidos)", async () => {
+  it("mostra os 12 serviços com ficha técnica (com flutuante e autonivelante), sem os que não têm ficha", async () => {
     render(<CalculadoraMateriais />);
     const select = await screen.findByLabelText("Que trabalho vai fazer?");
     const opcoes = within(select).getAllByRole("option").map((o) => o.textContent);
     expect(opcoes).toContain("Reboco interior");
     expect(opcoes).toContain("Teto falso de pladur");
-    expect(opcoes).not.toContain("Colocação de pavimento flutuante / laminado");
-    expect(opcoes).not.toContain("Autonivelante");
+    expect(opcoes).toContain("Colocação de pavimento flutuante / laminado");
+    expect(opcoes).toContain("Autonivelante (regularizar o chão)");
+    expect(opcoes.filter((o) => o !== "Escolha o serviço")).toHaveLength(12);
     expect(opcoes.join()).not.toMatch(/betonilha|rodapé|tijolo/i);
   });
 
@@ -79,6 +80,7 @@ describe("CalculadoraMateriais", () => {
     expect(screen.getByTestId("material-pecas").textContent).toContain("Caixas pelos m² por caixa que indicou.");
     // 24 × 8 = 192 kg → 8 sacos de 25 kg
     expect(screen.getByTestId("material-cola").textContent).toContain("8 sacos de 25 kg de cimento-cola");
+    expect(screen.getByTestId("material-cola").textContent).toContain("Para peças até 60 × 60 cm.");
     expect(screen.getByTestId("material-juntas")).toBeInTheDocument();
     expect(screen.getByTestId("materiais-notas").textContent).toContain("Caixas sem quebra");
   });

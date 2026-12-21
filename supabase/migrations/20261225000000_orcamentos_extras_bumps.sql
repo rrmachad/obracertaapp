@@ -3,10 +3,8 @@
 -- Só descarrega quem tem esse direito ativo (has_entitlement); o reembolso tira o direito e, com ele, o acesso.
 -- Compatível: não muda tabelas; correr mais de uma vez não faz mal.
 --
--- Mapear os produtos da Hotmart (trocar pelos IDs reais, enviados pela sessão Hotmart):
---   insert into public.checkout_products (platform, external_product_id, product_key)
---   values ('hotmart', '<ID do Kit Clientes Diretos>', 'clientes')
---   on conflict (platform, external_product_id) do update set product_key = excluded.product_key;
+-- Os produtos da Hotmart (Kit 9351778 → clientes; Calculadora 9351863 → materiais) mapeiam-se em
+-- supabase/aplicar_extras.sql, que junta esta migração e essas linhas num só ficheiro.
 
 insert into storage.buckets (id, name, public)
 values ('extras', 'extras', false)

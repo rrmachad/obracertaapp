@@ -505,7 +505,7 @@
       "explica": "Ponha só o que não estava no orçamento inicial; o cliente recebe um PDF à parte."
     },
     "extras": {
-      "titulo": "Extras",
+      "titulo": "Os seus extras",
       "descarregar": "Descarregar",
       "aAbrir": "A abrir…",
       "erro": "Não foi possível abrir o ficheiro. Tente outra vez daqui a pouco ou escreva para o apoio.",
@@ -518,7 +518,7 @@
       "aguardar": "A aguardar a confirmação do pagamento. Com MB WAY ou Multibanco pode demorar uns minutos.",
       "materiais": {
         "nome": "Calculadora de Materiais",
-        "texto": "A lista de sacos, latas e caixas a comprar, a partir da área.",
+        "texto": "A lista de sacos, latas e caixas a comprar, a partir das medidas.",
         "abrir": "Abrir"
       }
     },
@@ -544,7 +544,7 @@
         "azulejo_parede": "Assentamento de azulejo em parede",
         "impermeabilizacao_terraco": "Impermeabilização de terraço / varanda",
         "pavimento_flutuante": "Colocação de pavimento flutuante / laminado",
-        "autonivelante": "Autonivelante"
+        "autonivelante": "Autonivelante (regularizar o chão)"
       },
       "campo": {
         "area": {
@@ -561,7 +561,8 @@
         "espessura": {
           "label": "Espessura ({unidade})",
           "ajuda": "A espessura média da camada que vai aplicar.",
-          "ajudaReboco": "A espessura total, mesmo que vá em mais de uma camada. A ficha pede 1 a 2 cm por camada."
+          "ajudaReboco": "A espessura total, mesmo que vá em mais de uma camada. A ficha pede 1 a 2 cm por camada.",
+          "ajudaAutonivelante": "A ficha do produto de referência indica de 3 a 15 mm."
         },
         "talocha": {
           "label": "Talocha (dentes)",
@@ -610,7 +611,8 @@
         "fonte": "Rendimento: {fonte}, {data}.",
         "fonteCaixa": "Caixas pelos m² por caixa que indicou.",
         "aviso": "Quantidades de referência. Confirme na ficha técnica do produto que vai usar: o rendimento muda de marca para marca e com o estado da parede.",
-        "semPreco": "Os preços do material mudam de loja para loja, por isso a calculadora não os mostra."
+        "semPreco": "Os preços do material mudam de loja para loja, por isso a calculadora não os mostra.",
+        "notaCola": "Para peças até 60 × 60 cm."
       },
       "acao": {
         "copiar": "Copiar lista",

@@ -71,8 +71,8 @@ export const SERVICOS: Servico[] = [
   { chave: "azulejo_parede", formula: "ceramica", campos: ["area", "talocha", "colagem", "formato", "junta", "espessuraPeca", "m2Caixa"], ativo: true },
   { chave: "impermeabilizacao_terraco", formula: "impermeabilizacao", campos: ["area"], ativo: true },
   // À espera de decisão do dono: preparados, escondidos.
-  { chave: "pavimento_flutuante", formula: "flutuante", campos: ["area", "m2Caixa"], ativo: false },
-  { chave: "autonivelante", formula: "autonivelante", campos: ["area", "espessuraMm"], ativo: false },
+  { chave: "pavimento_flutuante", formula: "flutuante", campos: ["area", "m2Caixa"], ativo: true },
+  { chave: "autonivelante", formula: "autonivelante", campos: ["area", "espessuraMm"], ativo: true },
 ];
 
 export const SERVICOS_ATIVOS = SERVICOS.filter((s) => s.ativo);
@@ -124,6 +124,8 @@ export interface Linha {
   /** Embalagens a comprar (para cima) e o valor exato; null quando não há embalagem com fonte. */
   compra: { n: number; exato: number; embalagem: Embalagem } | null;
   fonte: Fonte;
+  /** Chave i18n de uma nota a mostrar na linha (ex.: limite de formato da cola). */
+  nota?: string;
 }
 
 export interface Resultado {
@@ -226,6 +228,8 @@ export function calcular(s: Servico, e: Entradas): Resultado | null {
         fonte: CAIXA_DO_PROFISSIONAL,
       });
       kgEmSacos("cola", "cimento-cola", area * COLA[e.talocha!][e.colagem!], 25, FONTES.cola);
+      // Uma só linha de cola, para peças até 60 × 60 cm (a ficha não liga o consumo ao formato).
+      r.linhas[r.linhas.length - 1]!.nota = "orc.materiais.resultado.notaCola";
       const a = e.ladoA!, b = e.ladoB!;
       const kgM2 = (0.16 * e.junta! * e.espessuraPeca! * (a + b)) / (a * b);
       kgEmSacos("juntas", "argamassa de juntas", area * kgM2, 5, FONTES.juntas);

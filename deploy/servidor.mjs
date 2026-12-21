@@ -120,6 +120,8 @@ export function criarServidor(distDir) {
     const emOrcamentos = normalizado === "/orcamentos" || normalizado.startsWith("/orcamentos/");
 
     if (existe) return absoluto;
+    // Página estática dos extras (sem a app nem a CashFlow).
+    if (normalizado === "/orcamentos/extras" || normalizado === "/orcamentos/extras/") return path.join(raiz, "orcamentos-extras.html");
     if (emOrcamentos) return path.join(raiz, "orcamentos.html");
     // Ficheiro em falta (tem extensão): 404 verdadeiro, nunca index.html no lugar de um .js.
     if (path.posix.extname(relativo) !== "") return null;
