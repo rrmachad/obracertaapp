@@ -202,6 +202,7 @@ test("email de boas-vindas ensina o primeiro orçamento e a pôr a app no ecrã 
     assert.ok(corpo.includes("Gerar PDF"));
     assert.ok(corpo.includes("Adicionar ao ecrã principal"));
     assert.ok(corpo.includes("Instalar app"));
+    assert.ok(corpo.includes("ecrã principal do iPhone, entre lá com a sua senha ou com um código"));
     assert.ok(corpo.includes("https://obracerta.pro/orcamentos/"));
   }
   assert.match(m.texto, /^1\. Toque em «Novo orçamento»\.$/m);

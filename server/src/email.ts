@@ -65,6 +65,7 @@ const PASSOS_TEXTO = [
   "Confira os preços e toque em «Gerar PDF»: o orçamento segue para o WhatsApp do cliente.",
 ];
 const ECRA_IPHONE = "No iPhone (Safari): toque no botão Partilhar (o quadrado com a seta para cima) e depois em «Adicionar ao ecrã principal».";
+const NOTA_IPHONE = "Se puser a app no ecrã principal do iPhone, entre lá com a sua senha ou com um código.";
 const ECRA_ANDROID = "No Android (Chrome): toque nos três pontos ⋮ no canto e depois em «Adicionar ao ecrã principal» ou «Instalar app».";
 
 function blocoComoUsar(siteUrl: string): string {
@@ -74,7 +75,8 @@ function blocoComoUsar(siteUrl: string): string {
 <tr><td style="font-size:16px;font-weight:bold;padding-top:16px;">Ponha a app no ecrã principal</td></tr>
 <tr><td style="font-size:14px;line-height:1.5;">Abra <a href="${escapar(app)}" style="color:#f97316;">${escapar(app)}</a> no telemóvel e:
 <ul style="margin:8px 0 0;padding-left:20px;"><li style="margin-bottom:6px;">${escapar(ECRA_IPHONE)}</li><li>${escapar(ECRA_ANDROID)}</li></ul>
-Fica com um ícone como as outras apps, sem instalar nada da loja.</td></tr>`;
+Fica com um ícone como as outras apps, sem instalar nada da loja.</td></tr>
+<tr><td style="font-size:14px;line-height:1.5;padding-top:8px;">${escapar(NOTA_IPHONE)}</td></tr>`;
 }
 
 export function modeloBoasVindas(d: { para: string; nome?: string; codigo: string; linkToken?: string; siteUrl: string }) {
@@ -103,6 +105,7 @@ ${blocoComoUsar(d.siteUrl)}`,
     `Ponha a app no ecrã principal (abra ${d.siteUrl}/orcamentos/ no telemóvel):`,
     `- ${ECRA_IPHONE}`,
     `- ${ECRA_ANDROID}`,
+    NOTA_IPHONE,
     "",
     `Dúvidas: ${EMAIL_APOIO}`,
   ].join("\n");
