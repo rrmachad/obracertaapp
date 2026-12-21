@@ -1,6 +1,9 @@
 import { mascararEmail } from "../seguranca.js";
 import type { EventoCompra } from "./tipos.js";
 
+/** Produto principal (a app). Os order bumps têm chaves próprias: «clientes», «materiais». */
+export const CHAVE_PRINCIPAL = "orcamento_voz";
+
 export type EstadoAcesso = "refunded" | "chargeback" | "cancelled";
 
 export interface CodigoAcesso {
@@ -26,8 +29,11 @@ export interface Repositorio {
     plataforma: string;
     pedido: string;
   }): Promise<void>;
-  /** Marca como revogados todos os acessos de um pedido; devolve quantos mudaram. */
-  revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso): Promise<number>;
+  /**
+   * Marca como revogados os acessos de um pedido; devolve quantos mudaram.
+   * Com `chaves`, só os desses produtos (um order bump pode vir no mesmo pedido que o produto principal).
+   */
+  revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso, chaves?: string[]): Promise<number>;
   temAcessoAtivo(email: string, productKey: string): Promise<boolean>;
   gerarCodigoAcesso(email: string): Promise<CodigoAcesso>;
 }
@@ -66,6 +72,16 @@ function nomeParaConta(e: EventoCompra): string {
   return e.nome?.trim() || e.email.split("@")[0] || "Cliente";
 }
 
+async function chavesDosProdutos(e: EventoCompra, repo: Repositorio): Promise<Set<string>> {
+  const chaves = new Set<string>();
+  for (const p of e.produtos) {
+    if (!p.id) continue;
+    const k = await repo.chaveDoProduto(e.plataforma, p.id);
+    if (k) chaves.add(k);
+  }
+  return chaves;
+}
+
 /** Concede/revoga/regista consoante o tipo de evento. Nunca lança: erros ficam em purchase_events e devolvem 500. */
 export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promise<RespostaNucleo> {
   const { repo } = deps;
@@ -97,17 +113,16 @@ export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promis
     if (e.tipo === "reembolsado" || e.tipo === "chargeback" || e.tipo === "cancelado") {
       const estado: EstadoAcesso =
         e.tipo === "reembolsado" ? "refunded" : e.tipo === "chargeback" ? "chargeback" : "cancelled";
-      const n = await repo.revogarAcessos(e.plataforma, e.pedido, estado);
+      // Só o produto reembolsado: o reembolso do bump não tira a app, nem o da app tira o bump.
+      // Produto sem mapeamento (ou evento sem produto): revoga o pedido todo, como antes.
+      const chaves = await chavesDosProdutos(e, repo);
+      const n = await repo.revogarAcessos(e.plataforma, e.pedido, estado, chaves.size > 0 ? [...chaves] : undefined);
       await repo.marcarProcessado(e.plataforma, e.event_id);
       return terminar({ resultado: n > 0 ? "revogado" : "registado", http: 200 });
     }
 
     // aprovado
-    const chaves = new Set<string>();
-    for (const p of e.produtos) {
-      const k = await repo.chaveDoProduto(e.plataforma, p.id);
-      if (k) chaves.add(k);
-    }
+    const chaves = await chavesDosProdutos(e, repo);
     if (chaves.size === 0) {
       const motivo = "produto não mapeado";
       await repo.marcarErro(e.plataforma, e.event_id, motivo);
@@ -127,6 +142,12 @@ export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promis
     if (!algumAtivo) {
       await repo.marcarProcessado(e.plataforma, e.event_id);
       return terminar({ resultado: "registado", http: 200 });
+    }
+    // Order bump num pedido à parte (só chaves de bump) para quem já tem a app: a pessoa já recebeu o código
+    // com a compra principal; um 2.º email de boas-vindas só confundia. O bump aparece na app ao entrar.
+    if (!chaves.has(CHAVE_PRINCIPAL) && (await repo.temAcessoAtivo(e.email, CHAVE_PRINCIPAL))) {
+      await repo.marcarProcessado(e.plataforma, e.event_id);
+      return terminar({ resultado: "concedido", http: 200 });
     }
     const { codigo, link } = await repo.gerarCodigoAcesso(e.email);
     await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo, link });

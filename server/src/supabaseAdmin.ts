@@ -116,14 +116,15 @@ export function criarRepositorioSupabase(
       if (error) falhou("conceder acesso", error);
     },
 
-    async revogarAcessos(plataforma, pedido, estado: EstadoAcesso) {
-      const { data, error } = await sb
+    async revogarAcessos(plataforma, pedido, estado: EstadoAcesso, chaves?: string[]) {
+      let q = sb
         .from("entitlements")
         .update({ status: estado, revoked_at: new Date().toISOString() })
         .eq("source_platform", plataforma)
         .eq("source_order_id", pedido)
-        .eq("status", "active")
-        .select("id");
+        .eq("status", "active");
+      if (chaves && chaves.length > 0) q = q.in("product_key", chaves);
+      const { data, error } = await q.select("id");
       if (error) falhou("revogar acesso", error);
       return data?.length ?? 0;
     },

@@ -1,0 +1,87 @@
+// Gera o PDF de um extra (order bump) a partir do texto aprovado em Markdown, com a marca da app.
+// Uso: node scripts/extras/gerar-pdf-extra.mjs <texto.md> <saida.pdf>
+// Precisa do Playwright (Chromium). Por omissão usa o de scripts/teste-compra; outro: PLAYWRIGHT_DIR=<pasta com node_modules>.
+// Markdown aceite: # título, ## secção, ### subsecção, parágrafos, listas (- e 1.), > citação (caixa «pronto a copiar»),
+// **negrito**, [ESPAÇO] em maiúsculas entre parênteses retos (fica sublinhado, para preencher), --- (quebra de página).
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const [, , entrada, saida] = process.argv;
+if (!entrada || !saida) {
+  console.error("Uso: node scripts/extras/gerar-pdf-extra.mjs <texto.md> <saida.pdf>");
+  process.exit(1);
+}
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const base = process.env.PLAYWRIGHT_DIR ?? path.join(aqui, "..", "teste-compra");
+const { chromium } = createRequire(path.join(base, "package.json"))("playwright");
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inline = (s) =>
+  esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([A-ZÀ-Ý0-9 ,.ºª\-/]{2,})\]/g, '<span class="campo">$1</span>');
+
+export function markdownParaHtml(md) {
+  const linhas = md.replace(/\r/g, "").split("\n");
+  const out = [];
+  let lista = null; // "ul" | "ol"
+  let citacao = [];
+  let para = [];
+  const fecharPara = () => { if (para.length) { out.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
+  const fecharLista = () => { if (lista) { out.push(`</${lista}>`); lista = null; } };
+  const fecharCitacao = () => { if (citacao.length) { out.push(`<div class="copiar">${citacao.map((l) => (l ? `<p>${inline(l)}</p>` : "")).join("")}</div>`); citacao = []; } };
+  const fecharTudo = () => { fecharPara(); fecharLista(); fecharCitacao(); };
+  for (const bruta of linhas) {
+    const l = bruta.trimEnd();
+    let m;
+    if (/^>\s?/.test(l)) { fecharPara(); fecharLista(); citacao.push(l.replace(/^>\s?/, "")); continue; }
+    fecharCitacao();
+    if (!l.trim()) { fecharPara(); fecharLista(); continue; }
+    if (/^---+$/.test(l)) { fecharTudo(); out.push('<div class="quebra"></div>'); continue; }
+    if ((m = l.match(/^(#{1,3})\s+(.*)$/))) { fecharTudo(); const n = m[1].length; out.push(`<h${n}>${inline(m[2])}</h${n}>`); continue; }
+    if ((m = l.match(/^\s*[-*]\s+(.*)$/))) { fecharPara(); if (lista !== "ul") { fecharLista(); out.push("<ul>"); lista = "ul"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { fecharPara(); if (lista !== "ol") { fecharLista(); out.push("<ol>"); lista = "ol"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    fecharLista();
+    para.push(l.trim());
+  }
+  fecharTudo();
+  return out.join("\n");
+}
+
+const LARANJA = "#F97316";
+const html = (corpo, titulo) => `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+  @page { size: A4; margin: 22mm 18mm 20mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f1f1f; font-size: 11pt; line-height: 1.5; }
+  .marca { color: ${LARANJA}; font-weight: 800; font-size: 13pt; letter-spacing: .2px; border-bottom: 3px solid ${LARANJA}; padding-bottom: 6px; margin-bottom: 18px; }
+  h1 { font-size: 22pt; line-height: 1.2; margin: 0 0 12px; }
+  h2 { font-size: 15pt; color: ${LARANJA}; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 22px; } li { margin-bottom: 4px; }
+  .copiar { border: 1.5px dashed ${LARANJA}; background: #FFF7ED; border-radius: 8px; padding: 10px 12px; margin: 8px 0 14px; break-inside: avoid; }
+  .copiar p:last-child { margin-bottom: 0; }
+  .campo { border-bottom: 1.5px solid #888; padding: 0 3px; color: #555; font-size: .92em; }
+  .quebra { break-after: page; }
+</style></head><body><div class="marca">Obra Certa · Orçamentos por Voz</div>${corpo}</body></html>`;
+
+const md = fs.readFileSync(entrada, "utf8");
+const titulo = (md.match(/^#\s+(.*)$/m)?.[1] ?? "Obra Certa").trim();
+const browser = await chromium.launch();
+try {
+  const p = await browser.newPage();
+  await p.setContent(html(markdownParaHtml(md), titulo), { waitUntil: "load" });
+  await p.pdf({
+    path: saida,
+    format: "A4",
+    printBackground: true,
+    displayHeaderFooter: true,
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="font-size:8pt;color:#888;width:100%;padding:0 18mm;display:flex;justify-content:space-between;font-family:Arial"><span>${esc(titulo)}</span><span><span class="pageNumber"></span>/<span class="totalPages"></span></span></div>`,
+    margin: { top: "18mm", bottom: "18mm", left: "18mm", right: "18mm" },
+  });
+  console.log(`PDF gravado: ${saida}`);
+} finally {
+  await browser.close();
+}

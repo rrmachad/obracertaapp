@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import Extras from "../components/Extras";
 import { t } from "../i18n/t";
 import { formatarData } from "../lib/calculo";
 import { listarOrcamentos, obterPerfil, type EstadoOrcamento, type ResumoOrcamento } from "../lib/dados";
@@ -166,6 +167,8 @@ const Lista = () => {
           ))}
         </ul>
       )}
+
+      <Extras />
     </section>
   );
 };

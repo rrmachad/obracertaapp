@@ -14,12 +14,21 @@ vi.mock("../lib/dados", async (orig) => {
   };
 });
 
+let extras = new Set<string>();
+const linkDoExtra = vi.fn((_c: string) => Promise.resolve<string | null>("https://exemplo.test/kit.pdf"));
+vi.mock("../lib/extras", () => ({
+  listarExtras: () => Promise.resolve(extras),
+  linkDoExtra: (c: string) => linkDoExtra(c),
+}));
+
 import Lista from "./Lista";
 
 const base = { total: 664.2, created_at: haDias(10), valido_ate: "2099-01-01" };
 
 beforeEach(() => {
   localStorage.clear();
+  extras = new Set();
+  linkDoExtra.mockClear();
   lista = [
     { ...base, id: "a", numero: 1, cliente_nome: "Ana Silva", estado: "enviado", enviado_em: haDias(4), cliente_telefone: "912345678" },
     { ...base, id: "b", numero: 2, cliente_nome: "Rui", estado: "enviado", enviado_em: haDias(1), cliente_telefone: "" },
@@ -62,5 +71,41 @@ describe("Lista · seguimento dos sem resposta", () => {
     montar();
     await screen.findByText("X");
     expect(screen.queryByTestId("seguimento")).toBeNull();
+  });
+});
+
+describe("Lista · extras do checkout", () => {
+  it("sem extras: não mostra o bloco", async () => {
+    montar();
+    await screen.findAllByText("Ana Silva");
+    expect(screen.queryByTestId("extras")).toBeNull();
+  });
+
+  it("com o Kit Clientes Diretos: mostra o bloco e pede o link do PDF ao descarregar", async () => {
+    extras = new Set(["clientes"]);
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    montar();
+    const bloco = await screen.findByTestId("extra-clientes");
+    expect(bloco.textContent).toContain("Kit Clientes Diretos");
+    fireEvent.click(screen.getByRole("button", { name: "Descarregar" }));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://exemplo.test/kit.pdf"));
+    expect(linkDoExtra).toHaveBeenCalledWith("clientes");
+    vi.unstubAllGlobals();
+  });
+
+  it("link falhou (sem direito ou sem ficheiro): mostra o erro", async () => {
+    extras = new Set(["clientes"]);
+    linkDoExtra.mockResolvedValueOnce(null);
+    montar();
+    fireEvent.click(await screen.findByRole("button", { name: "Descarregar" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
+  it("só materiais (sem o kit): o bloco do kit não aparece", async () => {
+    extras = new Set(["materiais"]);
+    montar();
+    await screen.findAllByText("Ana Silva");
+    expect(screen.queryByTestId("extra-clientes")).toBeNull();
   });
 });

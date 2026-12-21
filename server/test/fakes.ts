@@ -91,9 +91,10 @@ export class RepoMemoria implements Repositorio {
     // Igual à base real: um pedido já registado nunca é reativado (um reembolso é definitivo).
     if (!ex) this.acessos.push({ ...d, status: "active" });
   }
-  async revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso) {
+  async revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso, chaves?: string[]) {
     let n = 0;
     for (const a of this.acessos) {
+      if (chaves && !chaves.includes(a.productKey)) continue;
       if (a.plataforma === plataforma && a.pedido === pedido && a.status === "active") {
         a.status = estado;
         a.revokedAt = "agora";
