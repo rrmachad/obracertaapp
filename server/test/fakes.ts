@@ -108,17 +108,17 @@ export class RepoMemoria implements Repositorio {
   }
   async gerarCodigoAcesso(_email: string): Promise<CodigoAcesso> {
     this.codigos++;
-    return { codigo: String(100000 + this.codigos), link: `https://exemplo.test/link/${this.codigos}` };
+    return { codigo: String(100000 + this.codigos) };
   }
 }
 
 export class EmailMemoria implements EnviadorEmail {
-  boasVindas: { para: string; nome?: string; codigo: string; link: string }[] = [];
-  codigos: { para: string; codigo: string; link: string }[] = [];
-  async enviarBoasVindas(d: { para: string; nome?: string; codigo: string; link: string }) {
+  boasVindas: { para: string; nome?: string; codigo: string }[] = [];
+  codigos: { para: string; codigo: string }[] = [];
+  async enviarBoasVindas(d: { para: string; nome?: string; codigo: string }) {
     this.boasVindas.push(d);
   }
-  async enviarCodigo(d: { para: string; codigo: string; link: string }) {
+  async enviarCodigo(d: { para: string; codigo: string }) {
     this.codigos.push(d);
   }
 }

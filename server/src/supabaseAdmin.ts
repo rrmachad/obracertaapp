@@ -148,7 +148,8 @@ export function criarRepositorioSupabase(
         options: { redirectTo: `${siteUrl}/orcamentos/` },
       });
       if (error || !data?.properties) falhou("gerar código", error);
-      return { codigo: data.properties.email_otp, link: data.properties.action_link };
+      // Só o código: o action_link gasta o mesmo token e não pode ir no email (ver CodigoAcesso).
+      return { codigo: data.properties.email_otp };
     },
   };
 }

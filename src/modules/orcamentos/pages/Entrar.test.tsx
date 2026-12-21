@@ -7,9 +7,9 @@ vi.mock("../lib/supabase", () => ({ supabase: { auth: { verifyOtp: (a: unknown) 
 
 import Entrar from "./Entrar";
 
-const renderizar = () =>
+const renderizar = (url = "/entrar") =>
   render(
-    <MemoryRouter initialEntries={["/entrar"]}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/" element={<p>inicio</p>} />
@@ -77,6 +77,49 @@ describe("Entrar", () => {
     fireEvent.change(campo, { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Código inválido ou expirado");
+  });
+
+  it("«Já tenho um código» vai ao passo do código sem pedir um novo", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "Ana@Exemplo.pt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Já tenho um código" }));
+    const campo = await screen.findByLabelText("Código de 6 dígitos");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByText(/que recebeu por email em ana@exemplo\.pt/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reenviar código" })).toBeEnabled();
+    fireEvent.change(campo, { target: { value: "654321" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(screen.getByText("inicio")).toBeInTheDocument());
+    expect(verifyOtp).toHaveBeenCalledWith({ email: "ana@exemplo.pt", token: "654321", type: "email" });
+  });
+
+  it("«Já tenho um código» também valida o email", async () => {
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Já tenho um código" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Introduza um email válido.");
+    expect(screen.queryByLabelText("Código de 6 dígitos")).not.toBeInTheDocument();
+  });
+
+  it("o link do email (?email=…&codigo=1) abre logo o passo do código sem pedir outro", async () => {
+    renderizar("/entrar?email=ps%40fablar.pt&codigo=1");
+    expect(await screen.findByLabelText("Código de 6 dígitos")).toBeInTheDocument();
+    expect(screen.getByText(/ps@fablar\.pt/)).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reenviar código" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/orcamentos/acesso/codigo",
+        expect.objectContaining({ body: JSON.stringify({ email: "ps@fablar.pt" }) }),
+      ),
+    );
+  });
+
+  it("?email= sem codigo=1 só preenche o email", async () => {
+    renderizar("/entrar?email=ps%40fablar.pt");
+    expect(screen.getByLabelText("Email")).toHaveValue("ps@fablar.pt");
+    expect(screen.queryByLabelText("Código de 6 dígitos")).not.toBeInTheDocument();
   });
 
   it("limite de pedidos mostra mensagem própria", async () => {

@@ -6,9 +6,13 @@ export const CHAVE_PRINCIPAL = "orcamento_voz";
 
 export type EstadoAcesso = "refunded" | "chargeback" | "cancelled";
 
+/**
+ * Só o código de 6 dígitos. O link mágico do Supabase partilha o mesmo token de uso único:
+ * os verificadores de links dos filtros de email (Zoho, Outlook…) abriam-no e gastavam o código
+ * antes do cliente. Por isso o link nunca sai do servidor.
+ */
 export interface CodigoAcesso {
   codigo: string;
-  link: string;
 }
 
 /** Acesso à base de dados (implementado com supabase-js em supabaseAdmin.ts; em memória nos testes). */
@@ -39,8 +43,8 @@ export interface Repositorio {
 }
 
 export interface EnviadorEmail {
-  enviarBoasVindas(d: { para: string; nome?: string; codigo: string; link: string }): Promise<void>;
-  enviarCodigo(d: { para: string; codigo: string; link: string }): Promise<void>;
+  enviarBoasVindas(d: { para: string; nome?: string; codigo: string }): Promise<void>;
+  enviarCodigo(d: { para: string; codigo: string }): Promise<void>;
 }
 
 export interface DepsNucleo {
@@ -149,8 +153,8 @@ export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promis
       await repo.marcarProcessado(e.plataforma, e.event_id);
       return terminar({ resultado: "concedido", http: 200 });
     }
-    const { codigo, link } = await repo.gerarCodigoAcesso(e.email);
-    await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo, link });
+    const { codigo } = await repo.gerarCodigoAcesso(e.email);
+    await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo });
     await repo.marcarProcessado(e.plataforma, e.event_id);
     return terminar({ resultado: "concedido", http: 200 });
   } catch (err) {

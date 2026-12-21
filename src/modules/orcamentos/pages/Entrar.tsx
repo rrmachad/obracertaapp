@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { t } from "../i18n/t";
 import { emailLembrado, lembrarEmail, pedirCodigoPorEmail } from "../lib/acesso";
 import { supabase } from "../lib/supabase";
@@ -7,10 +7,24 @@ import { supabase } from "../lib/supabase";
 const ESPERA_REENVIO_S = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * O email de código traz `?email=…&codigo=1`: abre logo o passo do código, sem pedir um novo
+ * (cada pedido novo anula o anterior). O link não leva token: abrir a página não gasta o código.
+ */
+function lerUrl(params: URLSearchParams): { email: string; direto: boolean } {
+  const doLink = (params.get("email") ?? "").trim().toLowerCase();
+  const email = EMAIL_RE.test(doLink) ? doLink : emailLembrado();
+  return { email, direto: params.get("codigo") === "1" && EMAIL_RE.test(email) };
+}
+
 const Entrar = () => {
   const navegar = useNavigate();
-  const [passo, setPasso] = useState<"email" | "codigo">("email");
-  const [email, setEmail] = useState(emailLembrado);
+  const [params] = useSearchParams();
+  const [inicio] = useState(() => lerUrl(params));
+  const [passo, setPasso] = useState<"email" | "codigo">(inicio.direto ? "codigo" : "email");
+  // true quando o código foi pedido agora neste ecrã; false quando a pessoa já o tinha no email.
+  const [pedidoAgora, setPedidoAgora] = useState(false);
+  const [email, setEmail] = useState(inicio.email);
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -53,7 +67,24 @@ const Entrar = () => {
 
   async function aoEnviarEmail(ev: FormEvent) {
     ev.preventDefault();
-    if (await enviarCodigo()) setPasso("codigo");
+    if (await enviarCodigo()) {
+      setPedidoAgora(true);
+      setPasso("codigo");
+    }
+  }
+
+  /** «Já tenho um código»: vai ao passo do código sem pedir outro (o novo anularia o que já tem). */
+  function jaTenhoCodigo() {
+    const limpo = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(limpo)) {
+      setErro(t("entrar.emailInvalido"));
+      return;
+    }
+    setErro("");
+    lembrarEmail(limpo);
+    setEmail(limpo);
+    setPedidoAgora(false);
+    setPasso("codigo");
   }
 
   async function aoConfirmar(ev: FormEvent) {
@@ -104,11 +135,21 @@ const Entrar = () => {
           <button type="submit" disabled={ocupado} className={botao}>
             {ocupado ? t("entrar.aEnviar") : t("entrar.receberCodigo")}
           </button>
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={jaTenhoCodigo}
+            className="h-12 w-full rounded-lg border border-border font-semibold disabled:opacity-60"
+          >
+            {t("entrar.jaTenhoCodigo")}
+          </button>
           <p className="text-sm text-muted-foreground">{t("entrar.multibanco")}</p>
         </form>
       ) : (
         <form onSubmit={aoConfirmar} className="space-y-4" noValidate>
-          <p className="text-muted-foreground">{t("entrar.codigoEnviado", { email })}</p>
+          <p className="text-muted-foreground">
+            {pedidoAgora ? t("entrar.codigoEnviado", { email }) : t("entrar.codigoRecebido", { email })}
+          </p>
           <label className="block space-y-1">
             <span className="text-sm font-medium">{t("entrar.codigoRotulo")}</span>
             <input
@@ -134,7 +175,7 @@ const Entrar = () => {
           <button
             type="button"
             disabled={ocupado || espera > 0}
-            onClick={() => void enviarCodigo()}
+            onClick={() => void enviarCodigo().then((ok) => ok && setPedidoAgora(true))}
             className="h-12 w-full rounded-lg border border-border font-semibold disabled:opacity-60"
           >
             {espera > 0 ? t("entrar.reenviarEspera", { segundos: espera }) : t("entrar.reenviar")}

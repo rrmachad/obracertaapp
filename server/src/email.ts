@@ -24,12 +24,21 @@ ${corpo}
 </table></td></tr></table></body></html>`;
 }
 
-function blocoCodigo(codigo: string, link: string): string {
+/**
+ * Página de entrada já no passo do código, com o email preenchido. Só abre a página: não faz login
+ * nem leva token nenhum, por isso os verificadores de links dos filtros de email não gastam o código.
+ */
+export function urlEntrarComCodigo(siteUrl: string, email: string): string {
+  return `${siteUrl}/orcamentos/entrar?email=${encodeURIComponent(email)}&codigo=1`;
+}
+
+function blocoCodigo(codigo: string, urlEntrar: string): string {
   return `<tr><td align="center" style="padding:16px 0;">
+<p style="font-size:14px;color:#555555;margin:0 0 8px;">O seu código:</p>
 <div style="font-size:36px;letter-spacing:8px;font-weight:bold;font-family:'Courier New',monospace;background:#f4f4f4;border-radius:8px;padding:16px 8px;">${escapar(codigo)}</div>
-<p style="font-size:13px;color:#555555;margin:8px 0 0;">Este código é válido durante 1 hora.</p></td></tr>
+<p style="font-size:13px;color:#555555;margin:8px 0 0;">Este código é válido durante 1 hora. Se pedir outro, use só o mais recente.</p></td></tr>
 <tr><td align="center" style="padding:8px 0 16px;">
-<a href="${escapar(link)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Entrar</a></td></tr>`;
+<a href="${escapar(urlEntrar)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Introduzir o código</a></td></tr>`;
 }
 
 /** Primeiros passos e «ecrã principal»: vão no email de boas-vindas, depois do código. */
@@ -56,21 +65,22 @@ function blocoComoUsar(siteUrl: string): string {
 Fica com um ícone como as outras apps, sem instalar nada da loja.</td></tr>`;
 }
 
-export function modeloBoasVindas(d: { nome?: string; codigo: string; link: string; siteUrl: string }) {
+export function modeloBoasVindas(d: { para: string; nome?: string; codigo: string; siteUrl: string }) {
+  const urlEntrar = urlEntrarComCodigo(d.siteUrl, d.para);
   const saudacao = d.nome ? `Olá, ${escapar(d.nome)}!` : "Olá!";
   const assunto = "O seu acesso aos Orçamentos por voz está pronto";
   const html = moldura(
     assunto,
     `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Toque em <strong>Entrar</strong> ou introduza o código abaixo.</td></tr>
-${blocoCodigo(d.codigo, d.link)}
+<tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Toque em <strong>Introduzir o código</strong> e escreva o código abaixo.</td></tr>
+${blocoCodigo(d.codigo, urlEntrar)}
 <tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um novo código.</td></tr>
 ${blocoComoUsar(d.siteUrl)}`,
   );
   const texto = [
     `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.`,
     `Código: ${d.codigo} (válido durante 1 hora)`,
-    `Entrar: ${d.link}`,
+    `Introduza o código em: ${urlEntrar}`,
     `Para voltar a entrar: ${d.siteUrl}/orcamentos/entrar`,
     "",
     "O primeiro orçamento em 3 passos:",
@@ -85,15 +95,20 @@ ${blocoComoUsar(d.siteUrl)}`,
   return { assunto, html, texto };
 }
 
-export function modeloCodigo(d: { codigo: string; link: string }) {
+export function modeloCodigo(d: { para: string; codigo: string; siteUrl: string }) {
+  const urlEntrar = urlEntrarComCodigo(d.siteUrl, d.para);
   const assunto = "O seu código de acesso";
   const html = moldura(
     assunto,
     `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;">Introduza este código nos Orçamentos por voz ou toque em <strong>Entrar</strong>.</td></tr>
-${blocoCodigo(d.codigo, d.link)}`,
+<tr><td style="font-size:15px;line-height:1.5;">Escreva este código nos Orçamentos por voz, no ecrã «Entrar». Se o fechou, toque em <strong>Introduzir o código</strong>.</td></tr>
+${blocoCodigo(d.codigo, urlEntrar)}`,
   );
-  const texto = `O seu código de acesso: ${d.codigo} (válido durante 1 hora)\nEntrar: ${d.link}\nDúvidas: ${EMAIL_APOIO}`;
+  const texto = [
+    `O seu código de acesso: ${d.codigo} (válido durante 1 hora; se pedir outro, use só o mais recente)`,
+    `Introduza o código em: ${urlEntrar}`,
+    `Dúvidas: ${EMAIL_APOIO}`,
+  ].join("\n");
   return { assunto, html, texto };
 }
 
@@ -118,6 +133,6 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
   }
   return {
     enviarBoasVindas: (d) => enviar(d.para, modeloBoasVindas({ ...d, siteUrl: o.siteUrl })),
-    enviarCodigo: (d) => enviar(d.para, modeloCodigo(d)),
+    enviarCodigo: (d) => enviar(d.para, modeloCodigo({ ...d, siteUrl: o.siteUrl })),
   };
 }

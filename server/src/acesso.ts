@@ -51,8 +51,8 @@ export function pedirCodigo(corpo: unknown, ip: string, deps: DepsAcesso): Respo
         deps.log(`acesso/codigo ${mascararEmail(email)} sem acesso ativo`);
         return;
       }
-      const { codigo, link } = await deps.repo.gerarCodigoAcesso(email);
-      await deps.email.enviarCodigo({ para: email, codigo, link });
+      const { codigo } = await deps.repo.gerarCodigoAcesso(email);
+      await deps.email.enviarCodigo({ para: email, codigo });
       deps.log(`acesso/codigo ${mascararEmail(email)} enviado`);
     } catch (err) {
       deps.log(`acesso/codigo ${mascararEmail(email)} erro: ${err instanceof Error ? err.message : "desconhecido"}`);
