@@ -43,7 +43,15 @@
     "outraConta": "Entrar com outro email",
     "erroTitulo": "Não foi possível verificar o acesso",
     "erroTexto": "Verifique a ligação à internet e tente de novo.",
-    "tentarDeNovo": "Tentar de novo"
+    "tentarDeNovo": "Tentar de novo",
+    "soExtras": {
+      "titulo": "A sua conta",
+      "materiais": "A sua conta tem a Calculadora de Materiais.",
+      "clientes": "A sua conta tem o Kit Clientes Diretos.",
+      "ambos": "A sua conta tem a Calculadora de Materiais e o Kit Clientes Diretos.",
+      "voz": "Os orçamentos por voz fazem parte do Orçamentos por Voz, que se compra à parte.",
+      "comprar": "Comprar o Orçamentos por Voz"
+    }
   },
   "vendas": {
     "tituloPagina": "Orçamentos por voz para obras — Obra Certa",

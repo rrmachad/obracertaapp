@@ -37,7 +37,11 @@ export function urlCompraComOrigem(base: string, pesquisa: string): string {
   return url.toString();
 }
 
-export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "ok";
+/** "extras": só tem extras (Calculadora e/ou Kit), sem o Orçamentos por Voz: entra para usar o que comprou. */
+export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "extras" | "ok";
+
+/** Direitos que deixam entrar: o produto e cada extra (igual a CHAVES_ENTRADA no servidor). */
+export const CHAVES_ENTRADA = [CHAVE_PRODUTO, "materiais", "clientes"];
 
 /** Lança se não conseguir verificar (rede, etc.), para a interface não confundir falha com "sem acesso". */
 export async function obterEstadoAcesso(): Promise<EstadoAcesso> {
@@ -45,12 +49,13 @@ export async function obterEstadoAcesso(): Promise<EstadoAcesso> {
   if (!sessao.session) return "sem_sessao";
   const { data, error } = await supabase
     .from("entitlements")
-    .select("id")
-    .eq("product_key", CHAVE_PRODUTO)
-    .eq("status", "active")
-    .limit(1);
+    .select("product_key")
+    .in("product_key", CHAVES_ENTRADA)
+    .eq("status", "active");
   if (error) throw error;
-  return data && data.length > 0 ? "ok" : "sem_acesso";
+  const chaves = new Set((data ?? []).map((d: { product_key: string }) => d.product_key));
+  if (chaves.has(CHAVE_PRODUTO)) return "ok";
+  return chaves.size > 0 ? "extras" : "sem_acesso";
 }
 
 export async function pedirCodigoPorEmail(email: string): Promise<"ok" | "limite" | "erro"> {

@@ -140,6 +140,19 @@ test("acesso/codigo: resposta idêntica para email conhecido e desconhecido; só
   assert.equal(email.codigos.at(-1)!.para, "novo@exemplo.pt");
 });
 
+test("acesso/codigo: quem só tem um extra (materiais ou clientes) também recebe o código; reembolsado não", async () => {
+  const base = { userId: "u", plataforma: "hotmart", pedido: "x" };
+  repo.acessos.push({ ...base, email: "so-calc@exemplo.pt", productKey: "materiais", status: "active" });
+  repo.acessos.push({ ...base, email: "so-kit@exemplo.pt", productKey: "clientes", status: "active" });
+  repo.acessos.push({ ...base, email: "reembolsado@exemplo.pt", productKey: "materiais", status: "revoked" });
+  const antes = email.codigos.length;
+  for (const e of ["so-calc@exemplo.pt", "so-kit@exemplo.pt", "reembolsado@exemplo.pt"]) {
+    assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: e }))).status, 200);
+  }
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(email.codigos.slice(antes).map((c) => c.para), ["so-calc@exemplo.pt", "so-kit@exemplo.pt"]);
+});
+
 test("acesso/codigo: email inválido 400; limite por email (3) devolve 429", async () => {
   assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "x" }))).status, 400);
   const e = JSON.stringify({ email: "limite@exemplo.pt" });

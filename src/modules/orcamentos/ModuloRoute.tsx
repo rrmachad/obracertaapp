@@ -6,14 +6,24 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import SoExtras from "./components/SoExtras";
 import { t } from "./i18n/t";
-import { linkCompra, obterEstadoAcesso, URL_COMPRA, type EstadoAcesso } from "./lib/acesso";
+import {
+  linkCompra,
+  obterEstadoAcesso,
+  URL_COMPRA,
+  type EstadoAcesso,
+} from "./lib/acesso";
 import { supabase } from "./lib/supabase";
 
 type Estado = EstadoAcesso | "a_verificar" | "erro";
 
-// Exige sessão e direito de acesso ativo. Sem sessão mostra `semSessao` (a página de vendas) ou envia para /entrar.
+// Ecrãs que quem só tem extras pode abrir (a Calculadora decide lá dentro se está desbloqueada).
+const ROTAS_DOS_EXTRAS = new Set(["/materiais"]);
+
+// Exige sessão e direito de acesso ativo. Quem só tem extras entra, mas só nos ecrãs dos extras;
+// nos outros vê o que tem e o botão para comprar o Orçamentos por Voz. Sem sessão mostra `semSessao` (a página de vendas) ou envia para /entrar.
 // `moldura` envolve todos os estados exceto `semSessao` (que traz o seu próprio ecrã inteiro).
 const ModuloRoute = ({
   children,
@@ -25,6 +35,7 @@ const ModuloRoute = ({
   moldura?: ComponentType<{ children?: ReactNode }>;
 }) => {
   const [estado, setEstado] = useState<Estado>("a_verificar");
+  const { pathname } = useLocation();
 
   const verificar = useCallback(() => {
     setEstado("a_verificar");
@@ -44,6 +55,20 @@ const ModuloRoute = ({
   if (estado === "sem_sessao")
     return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
   if (estado === "ok") return <Moldura>{children}</Moldura>;
+  if (estado === "extras")
+    return (
+      <Moldura>
+        {ROTAS_DOS_EXTRAS.has(pathname.replace(/\/+$/, "")) ? (
+          children
+        ) : (
+          <SoExtras
+            aoSair={() =>
+              supabase.auth.signOut().then(() => setEstado("sem_sessao"))
+            }
+          />
+        )}
+      </Moldura>
+    );
 
   if (estado === "erro") {
     return (
