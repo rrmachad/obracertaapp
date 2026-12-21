@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 
 export const CHAVE_PRODUTO = "orcamento_voz";
 // Checkout da Hotmart (produto 9109377, oferta «Preço base», 14,90 €). Vazio = botões em "em breve".
-export const URL_COMPRA = "https://pay.hotmart.com/O108726626T";
+export const URL_COMPRA = "https://pay.hotmart.com/O108726626T?checkoutMode=10";
 // Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
 export const PRECO = 14.9;
 // Dias de garantia (reembolso pedido na Hotmart). Usado na página de vendas.

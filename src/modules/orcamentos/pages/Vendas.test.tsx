@@ -47,6 +47,7 @@ describe("Vendas", () => {
     for (const h of checkout) {
       const u = new URL(h!);
       expect(u.origin + u.pathname).toBe("https://pay.hotmart.com/O108726626T");
+      expect(u.searchParams.get("checkoutMode")).toBe("10");
       expect(u.searchParams.get("utm_source")).toBe("fb");
       expect(u.searchParams.get("src")).toBeNull();
       expect(u.searchParams.get("xcod")).toBeNull();
