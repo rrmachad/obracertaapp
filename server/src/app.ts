@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { pedirCodigo, type DepsAcesso } from "./acesso.js";
+import { entrarComLink, pedirCodigo, pedirLink, type DepsAcesso } from "./acesso.js";
 import { processarEvento, type DepsNucleo } from "./compras/nucleo.js";
 import * as hotmart from "./compras/adaptadores/hotmart.js";
 import * as generico from "./compras/adaptadores/generico.js";
@@ -80,6 +80,8 @@ const ROTAS: Record<string, string> = {
   "/api/orcamentos/compra/hotmart": "POST",
   "/api/orcamentos/compra/generico": "POST",
   "/api/orcamentos/acesso/codigo": "POST",
+  "/api/orcamentos/acesso/enviar-link": "POST",
+  "/api/orcamentos/acesso/link": "POST",
   "/api/orcamentos/saude": "GET",
   "/api/orcamentos/voz/interpretar": "POST",
 };
@@ -111,8 +113,14 @@ export function criarManipulador(deps: DepsApp) {
 
       const bruto = await lerCorpo(req);
 
-      if (caminho.endsWith("/acesso/codigo")) {
-        const r = pedirCodigo(parseJson(bruto), ipDoPedido(req), deps.acesso);
+      if (caminho.endsWith("/acesso/link")) {
+        const r = await entrarComLink(parseJson(bruto), ipDoPedido(req), deps.acesso);
+        return responder(res, r.status, r.corpo);
+      }
+
+      if (caminho.endsWith("/acesso/codigo") || caminho.endsWith("/acesso/enviar-link")) {
+        const pedir = caminho.endsWith("/acesso/codigo") ? pedirCodigo : pedirLink;
+        const r = pedir(parseJson(bruto), ipDoPedido(req), deps.acesso);
         responder(res, r.status, r.corpo);
         if (r.depois) await r.depois;
         return;

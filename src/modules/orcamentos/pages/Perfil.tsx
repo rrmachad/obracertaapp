@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { ContaSessao } from "../components/Senha";
 import { t } from "../i18n/t";
 import { REGIMES_IVA } from "../lib/calculo";
 import { enviarLogotipo, guardarPerfil, obterPerfil, type Perfil as TipoPerfil } from "../lib/dados";
@@ -65,7 +66,8 @@ const Perfil = () => {
   );
 
   return (
-    <form onSubmit={aoGuardar} className="space-y-4 pb-8">
+    <div className="space-y-6 pb-8">
+    <form onSubmit={aoGuardar} className="space-y-4">
       <Link to="/" className="text-sm font-medium text-primary">
         ← {t("orc.voltarLista")}
       </Link>
@@ -170,6 +172,8 @@ const Perfil = () => {
         {estado === "a_guardar" ? t("orc.editor.aGuardar") : t("orc.perfil.guardar")}
       </button>
     </form>
+    <ContaSessao />
+    </div>
   );
 };
 

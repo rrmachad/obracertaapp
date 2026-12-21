@@ -3,7 +3,15 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const verifyOtp = vi.fn();
-vi.mock("../lib/supabase", () => ({ supabase: { auth: { verifyOtp: (a: unknown) => verifyOtp(a) } } }));
+const signInWithPassword = vi.fn();
+vi.mock("../lib/supabase", () => ({
+  supabase: {
+    auth: {
+      verifyOtp: (a: unknown) => verifyOtp(a),
+      signInWithPassword: (a: unknown) => signInWithPassword(a),
+    },
+  },
+}));
 
 import Entrar from "./Entrar";
 
@@ -26,6 +34,7 @@ async function irParaCodigo() {
 describe("Entrar", () => {
   beforeEach(() => {
     verifyOtp.mockReset();
+    signInWithPassword.mockReset();
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 })));
   });
@@ -120,6 +129,64 @@ describe("Entrar", () => {
     renderizar("/entrar?email=ps%40fablar.pt");
     expect(screen.getByLabelText("Email")).toHaveValue("ps@fablar.pt");
     expect(screen.queryByLabelText("Código de 6 dígitos")).not.toBeInTheDocument();
+  });
+
+  it("mostra as três formas de entrar, por esta ordem", () => {
+    renderizar();
+    const nomes = screen.getAllByRole("button").map((b) => b.textContent);
+    const i = (n: string) => nomes.indexOf(n);
+    expect(i("Entrar com e-mail e senha")).toBeGreaterThanOrEqual(0);
+    expect(i("Entrar com e-mail e senha")).toBeLessThan(i("Receber link de acesso"));
+    expect(i("Receber link de acesso")).toBeLessThan(i("Receber código"));
+    expect(i("Já tenho um código")).toBeGreaterThan(i("Receber código"));
+  });
+
+  it("entra com e-mail e senha", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "Ana@Exemplo.pt" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "segredo123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar com e-mail e senha" }));
+    await waitFor(() => expect(screen.getByText("inicio")).toBeInTheDocument());
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: "ana@exemplo.pt", password: "segredo123" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("senha errada mostra erro e sugere o link", async () => {
+    signInWithPassword.mockResolvedValue({ error: { message: "Invalid login credentials" } });
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@exemplo.pt" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "errada123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar com e-mail e senha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha errados");
+  });
+
+  it("sem senha escrita não tenta entrar", async () => {
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@exemplo.pt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar com e-mail e senha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escreva a sua senha");
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("«Receber link de acesso» pede o link e mostra o aviso com «Reenviar link»", async () => {
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "Ana@Exemplo.pt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Receber link de acesso" }));
+    expect(await screen.findByText(/botão «Entrar na app»/)).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/orcamentos/acesso/enviar-link",
+      expect.objectContaining({ body: JSON.stringify({ email: "ana@exemplo.pt" }) }),
+    );
+    expect(screen.getByRole("button", { name: /Reenviar link \(30 s\)/ })).toBeDisabled();
+  });
+
+  it("«Esqueci a senha» envia o link de acesso", async () => {
+    renderizar();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@exemplo.pt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Esqueci a senha" }));
+    expect(await screen.findByText(/criar uma senha nova no Perfil/)).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith("/api/orcamentos/acesso/enviar-link", expect.anything());
   });
 
   it("limite de pedidos mostra mensagem própria", async () => {

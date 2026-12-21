@@ -6,7 +6,8 @@ import { criarManipulador } from "../src/app.js";
 import { Limitador } from "../src/limitador.js";
 import { assinar } from "../src/compras/adaptadores/generico.js";
 import { lerConfig } from "../src/config.js";
-import { criarEnviadorResend, modeloBoasVindas, modeloCodigo } from "../src/email.js";
+import { criarEnviadorResend, modeloBoasVindas, modeloCodigo, modeloLink } from "../src/email.js";
+import { hashToken } from "../src/linkAcesso.js";
 import { EmailMemoria, RepoMemoria } from "./fakes.js";
 
 const HOTTOK = "hottok-teste";
@@ -142,6 +143,7 @@ test("acesso/codigo: resposta idêntica para email conhecido e desconhecido; só
 
 test("acesso/codigo: quem só tem um extra (materiais ou clientes) também recebe o código; reembolsado não", async () => {
   const base = { userId: "u", plataforma: "hotmart", pedido: "x" };
+  for (const e of ["so-calc@exemplo.pt", "so-kit@exemplo.pt", "reembolsado@exemplo.pt"]) repo.adicionarUtilizadorExistente(e);
   repo.acessos.push({ ...base, email: "so-calc@exemplo.pt", productKey: "materiais", status: "active" });
   repo.acessos.push({ ...base, email: "so-kit@exemplo.pt", productKey: "clientes", status: "active" });
   repo.acessos.push({ ...base, email: "reembolsado@exemplo.pt", productKey: "materiais", status: "revoked" });
@@ -183,7 +185,7 @@ test("logs não revelam emails completos nem o hottok", () => {
 });
 
 test("email de boas-vindas escapa o nome e mostra o código", () => {
-  const m = modeloBoasVindas({ para: "a+b@exemplo.pt", nome: '<script>alert("x")</script>', codigo: "123456", siteUrl: "https://obracerta.pro" });
+  const m = modeloBoasVindas({ para: "a+b@exemplo.pt", nome: '<script>alert("x")</script>', codigo: "123456", linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
   assert.ok(!m.html.includes("<script>"));
   assert.ok(m.html.includes("&lt;script&gt;"));
   assert.ok(m.html.includes("123456"));
@@ -194,7 +196,7 @@ test("email de boas-vindas escapa o nome e mostra o código", () => {
 });
 
 test("email de boas-vindas ensina o primeiro orçamento e a pôr a app no ecrã principal", () => {
-  const m = modeloBoasVindas({ para: "a@exemplo.pt", codigo: "123456", siteUrl: "https://obracerta.pro" });
+  const m = modeloBoasVindas({ para: "a@exemplo.pt", codigo: "123456", linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
   for (const corpo of [m.html, m.texto]) {
     assert.ok(corpo.includes("Falar o trabalho"));
     assert.ok(corpo.includes("Gerar PDF"));
@@ -205,15 +207,41 @@ test("email de boas-vindas ensina o primeiro orçamento e a pôr a app no ecrã 
   assert.match(m.texto, /^1\. Toque em «Novo orçamento»\.$/m);
 });
 
+const PROIBIDO = ["action_link", "/auth/v1/verify", "token=", "supabase.co"];
+const TOKEN = "A".repeat(43);
+
+test("emails sem link (falhou a criação): o botão volta a ser «Introduzir o código»", () => {
+  const b = modeloBoasVindas({ para: "a@exemplo.pt", codigo: "123456", siteUrl: "https://obracerta.pro" });
+  const c = modeloCodigo({ para: "a@exemplo.pt", codigo: "123456", siteUrl: "https://obracerta.pro" });
+  for (const m of [b, c]) {
+    assert.ok(!m.html.includes("/orcamentos/acesso?t="));
+    assert.ok(!m.html.includes("Entrar na app"));
+    assert.ok(!m.texto.includes("undefined"));
+    assert.ok(m.html.includes("Introduzir o código"));
+    assert.ok(m.html.includes("123456"));
+  }
+});
+
+test("email do link: botão Entrar na app, sem código nem link de login do Supabase", () => {
+  const m = modeloLink({ linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
+  assert.equal(m.assunto, "O seu link de acesso");
+  assert.ok(m.html.includes(`https://obracerta.pro/orcamentos/acesso?t=${TOKEN}`));
+  assert.ok(m.html.includes("Entrar na app"));
+  assert.ok(m.html.includes("30 dias"));
+  for (const p of PROIBIDO) assert.ok(!m.html.includes(p) && !m.texto.includes(p));
+});
+
 // Os verificadores de links dos filtros de email (Zoho, Outlook…) abrem os links: um link mágico com
 // token gastava o código antes do cliente. Os emails só podem levar à página de entrada.
-const PROIBIDO = ["action_link", "/auth/v1/verify", "token=", "supabase.co"];
 
 test("emails de código e de boas-vindas não levam link de login, só a página com o código", () => {
   const url = "https://obracerta.pro/orcamentos/entrar?email=ps%40fablar.pt&codigo=1";
-  const c = modeloCodigo({ para: "ps@fablar.pt", codigo: "654321", siteUrl: "https://obracerta.pro" });
-  const b = modeloBoasVindas({ para: "ps@fablar.pt", codigo: "654321", siteUrl: "https://obracerta.pro" });
+  const c = modeloCodigo({ para: "ps@fablar.pt", codigo: "654321", linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
+  const b = modeloBoasVindas({ para: "ps@fablar.pt", codigo: "654321", linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
   for (const m of [c, b]) {
+    assert.ok(m.html.includes(`https://obracerta.pro/orcamentos/acesso?t=${TOKEN}`));
+    assert.ok(m.html.includes("Entrar na app"));
+    assert.ok(m.texto.includes(`https://obracerta.pro/orcamentos/acesso?t=${TOKEN}`));
     for (const corpo of [m.html, m.texto]) {
       for (const p of PROIBIDO) assert.ok(!corpo.includes(p), `não pode conter ${p}`);
       assert.ok(corpo.includes("654321"));
@@ -231,13 +259,17 @@ test("enviador Resend: o pedido enviado não leva link de login", async () => {
     return new Response("{}", { status: 200 });
   }) as unknown as typeof fetch;
   const env = criarEnviadorResend({ apiKey: "teste", siteUrl: "https://obracerta.pro", fetchImpl });
-  await env.enviarCodigo({ para: "ps@fablar.pt", codigo: "111222" });
-  await env.enviarBoasVindas({ para: "ps@fablar.pt", nome: "P", codigo: "333444" });
-  assert.equal(corpos.length, 2);
+  await env.enviarCodigo({ para: "ps@fablar.pt", codigo: "111222", linkToken: TOKEN });
+  await env.enviarBoasVindas({ para: "ps@fablar.pt", nome: "P", codigo: "333444", linkToken: TOKEN });
+  await env.enviarLink({ para: "ps@fablar.pt", linkToken: TOKEN });
+  assert.equal(corpos.length, 3);
   for (const corpo of corpos) {
     for (const p of PROIBIDO) assert.ok(!corpo.includes(p), `não pode conter ${p}`);
-    assert.ok(corpo.includes("codigo=1"));
+    assert.ok(corpo.includes(`/orcamentos/acesso?t=${TOKEN}`));
+    assert.ok(corpo.includes("noreply@obracerta.pro"));
+    assert.ok(corpo.includes('"reply_to":"apoio.obracerta@gmail.com"'));
   }
+  assert.ok(corpos.slice(0, 2).every((c) => c.includes("codigo=1")));
 });
 
 test("config: lista os nomes em falta sem imprimir valores", () => {

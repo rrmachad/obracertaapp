@@ -1,4 +1,4 @@
-import type { CodigoAcesso, EnviadorEmail, EstadoAcesso, Repositorio } from "../src/compras/nucleo.js";
+import type { CodigoAcesso, EnviadorEmail, EstadoAcesso, LinkGuardado, Repositorio, SessaoCriada } from "../src/compras/nucleo.js";
 import type { EventoCompra } from "../src/compras/tipos.js";
 
 export interface Utilizador {
@@ -110,15 +110,39 @@ export class RepoMemoria implements Repositorio {
     this.codigos++;
     return { codigo: String(100000 + this.codigos) };
   }
+  links = new Map<string, LinkGuardado & { usadoEm?: Date }>();
+  sessoes: string[] = [];
+  async guardarLinkAcesso(d: { userId: string; email: string; tokenHash: string; expiraEm: Date; limiteEm: Date }) {
+    this.teste("guardarLinkAcesso");
+    this.links.set(d.tokenHash, { userId: d.userId, email: d.email, expiraEm: d.expiraEm, limiteEm: d.limiteEm });
+  }
+  async lerLinkAcesso(tokenHash: string) {
+    this.teste("lerLinkAcesso");
+    const l = this.links.get(tokenHash);
+    return l ? { userId: l.userId, email: l.email, expiraEm: l.expiraEm, limiteEm: l.limiteEm } : null;
+  }
+  async renovarLinkAcesso(tokenHash: string, expiraEm: Date, usadoEm: Date) {
+    const l = this.links.get(tokenHash);
+    if (l) Object.assign(l, { expiraEm, usadoEm });
+  }
+  async criarSessao(email: string): Promise<SessaoCriada> {
+    this.teste("criarSessao");
+    this.sessoes.push(email);
+    return { access_token: `at-${email}`, refresh_token: `rt-${email}` };
+  }
 }
 
 export class EmailMemoria implements EnviadorEmail {
-  boasVindas: { para: string; nome?: string; codigo: string }[] = [];
-  codigos: { para: string; codigo: string }[] = [];
-  async enviarBoasVindas(d: { para: string; nome?: string; codigo: string }) {
+  boasVindas: { para: string; nome?: string; codigo: string; linkToken?: string }[] = [];
+  codigos: { para: string; codigo: string; linkToken?: string }[] = [];
+  linksEnviados: { para: string; linkToken: string }[] = [];
+  async enviarLink(d: { para: string; linkToken: string }) {
+    this.linksEnviados.push(d);
+  }
+  async enviarBoasVindas(d: { para: string; nome?: string; codigo: string; linkToken?: string }) {
     this.boasVindas.push(d);
   }
-  async enviarCodigo(d: { para: string; codigo: string }) {
+  async enviarCodigo(d: { para: string; codigo: string; linkToken?: string }) {
     this.codigos.push(d);
   }
 }

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "rea
 import Layout from "./layout/Layout";
 import ModuloRoute from "./ModuloRoute";
 import Editor from "./pages/Editor";
+import AcessoLink from "./pages/AcessoLink";
 import Entrar from "./pages/Entrar";
 import Legal from "./pages/Legal";
 import Lista from "./pages/Lista";
@@ -38,6 +39,14 @@ const App = () => (
       <Route path="/privacidade" element={<Legal pagina="privacidade" />} />
       <Route path="/termos" element={<Legal pagina="termos" />} />
       <Route path="/reembolso" element={<Legal pagina="reembolso" />} />
+      <Route
+        path="/acesso"
+        element={
+          <Layout>
+            <AcessoLink />
+          </Layout>
+        }
+      />
       <Route
         path="/entrar"
         element={

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { CodigoAcesso, EstadoAcesso, Repositorio } from "./compras/nucleo.js";
+import type { CodigoAcesso, EstadoAcesso, LinkGuardado, Repositorio, SessaoCriada } from "./compras/nucleo.js";
 import type { EventoCompra } from "./compras/tipos.js";
 
 export const ESCOPO_ORCAMENTOS = "orcamentos";
@@ -150,6 +150,52 @@ export function criarRepositorioSupabase(
       if (error || !data?.properties) falhou("gerar código", error);
       // Só o código: o action_link gasta o mesmo token e não pode ir no email (ver CodigoAcesso).
       return { codigo: data.properties.email_otp };
+    },
+
+    async guardarLinkAcesso({ userId, email, tokenHash, expiraEm, limiteEm }) {
+      const { error } = await sb.from("acesso_links").insert({
+        user_id: userId,
+        email,
+        token_hash: tokenHash,
+        expira_em: expiraEm.toISOString(),
+        limite_em: limiteEm.toISOString(),
+      });
+      if (error) falhou("guardar link de acesso", error);
+    },
+
+    async lerLinkAcesso(tokenHash): Promise<LinkGuardado | null> {
+      const { data, error } = await sb
+        .from("acesso_links")
+        .select("user_id, email, expira_em, limite_em")
+        .eq("token_hash", tokenHash)
+        .maybeSingle();
+      if (error) falhou("ler link de acesso", error);
+      if (!data) return null;
+      return {
+        userId: data.user_id as string,
+        email: data.email as string,
+        expiraEm: new Date(data.expira_em as string),
+        limiteEm: new Date(data.limite_em as string),
+      };
+    },
+
+    async renovarLinkAcesso(tokenHash, expiraEm, usadoEm) {
+      const { error } = await sb
+        .from("acesso_links")
+        .update({ expira_em: expiraEm.toISOString(), usado_em: usadoEm.toISOString() })
+        .eq("token_hash", tokenHash);
+      if (error) falhou("renovar link de acesso", error);
+    },
+
+    async criarSessao(email): Promise<SessaoCriada> {
+      // O link mágico é gerado e trocado aqui mesmo; nunca sai do servidor.
+      const { data, error } = await sb.auth.admin.generateLink({ type: "magiclink", email });
+      if (error || !data?.properties?.hashed_token) falhou("gerar sessão", error);
+      // Cliente próprio, sem guardar sessão: não mistura a sessão do utilizador com a do servidor.
+      const solto = createClient(url, chaveSecreta, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: v, error: e2 } = await solto.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: "magiclink" });
+      if (e2 || !v?.session) falhou("criar sessão", e2);
+      return { access_token: v.session.access_token, refresh_token: v.session.refresh_token };
     },
   };
 }

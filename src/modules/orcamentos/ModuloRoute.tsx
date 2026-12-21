@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { CartaoSenha } from "./components/Senha";
 import SoExtras from "./components/SoExtras";
 import { t } from "./i18n/t";
 import {
@@ -54,10 +55,17 @@ const ModuloRoute = ({
     );
   if (estado === "sem_sessao")
     return semSessao ? <>{semSessao}</> : <Navigate to="/entrar" replace />;
-  if (estado === "ok") return <Moldura>{children}</Moldura>;
+  if (estado === "ok")
+    return (
+      <Moldura>
+        <CartaoSenha />
+        {children}
+      </Moldura>
+    );
   if (estado === "extras")
     return (
       <Moldura>
+        <CartaoSenha />
         {ROTAS_DOS_EXTRAS.has(pathname.replace(/\/+$/, "")) ? (
           children
         ) : (

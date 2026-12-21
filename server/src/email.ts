@@ -1,4 +1,5 @@
 import type { EnviadorEmail } from "./compras/nucleo.js";
+import { urlLinkAcesso } from "./linkAcesso.js";
 
 /** Contacto de apoio: aparece nos emails e é o endereço de resposta. */
 export const EMAIL_APOIO = "apoio.obracerta@gmail.com";
@@ -32,13 +33,24 @@ export function urlEntrarComCodigo(siteUrl: string, email: string): string {
   return `${siteUrl}/orcamentos/entrar?email=${encodeURIComponent(email)}&codigo=1`;
 }
 
-function blocoCodigo(codigo: string, urlEntrar: string): string {
-  return `<tr><td align="center" style="padding:16px 0;">
-<p style="font-size:14px;color:#555555;margin:0 0 8px;">O seu código:</p>
-<div style="font-size:36px;letter-spacing:8px;font-weight:bold;font-family:'Courier New',monospace;background:#f4f4f4;border-radius:8px;padding:16px 8px;">${escapar(codigo)}</div>
-<p style="font-size:13px;color:#555555;margin:8px 0 0;">Este código é válido durante 1 hora. Se pedir outro, use só o mais recente.</p></td></tr>
-<tr><td align="center" style="padding:8px 0 16px;">
+/** Botão principal: o link de acesso duradouro (abrir só mostra a página; a entrada é no toque em «Entrar»). */
+function blocoLink(urlLink: string | null, urlEntrar: string): string {
+  // Sem link (falhou a criação): o botão principal volta a ser o da página do código.
+  if (!urlLink)
+    return `<tr><td align="center" style="padding:16px 0 8px;">
 <a href="${escapar(urlEntrar)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Introduzir o código</a></td></tr>`;
+  return `<tr><td align="center" style="padding:16px 0 8px;">
+<a href="${escapar(urlLink)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Entrar na app</a>
+<p style="font-size:13px;color:#555555;margin:8px 0 0;">Este botão serve durante 30 dias e pode usá-lo várias vezes.</p></td></tr>`;
+}
+
+/** O código fica como alternativa, por baixo do botão. */
+function blocoCodigo(codigo: string, urlEntrar: string): string {
+  return `<tr><td align="center" style="padding:16px 0;border-top:1px solid #eeeeee;">
+<p style="font-size:14px;color:#555555;margin:0 0 8px;">Prefere o código? É este:</p>
+<div style="font-size:32px;letter-spacing:8px;font-weight:bold;font-family:'Courier New',monospace;background:#f4f4f4;border-radius:8px;padding:12px 8px;">${escapar(codigo)}</div>
+<p style="font-size:13px;color:#555555;margin:8px 0 0;">O código é válido durante 1 hora. Se pedir outro, use só o mais recente.<br>
+<a href="${escapar(urlEntrar)}" style="color:#f97316;">Introduzir o código</a></p></td></tr>`;
 }
 
 /** Primeiros passos e «ecrã principal»: vão no email de boas-vindas, depois do código. */
@@ -65,22 +77,24 @@ function blocoComoUsar(siteUrl: string): string {
 Fica com um ícone como as outras apps, sem instalar nada da loja.</td></tr>`;
 }
 
-export function modeloBoasVindas(d: { para: string; nome?: string; codigo: string; siteUrl: string }) {
+export function modeloBoasVindas(d: { para: string; nome?: string; codigo: string; linkToken?: string; siteUrl: string }) {
   const urlEntrar = urlEntrarComCodigo(d.siteUrl, d.para);
+  const urlLink = d.linkToken ? urlLinkAcesso(d.siteUrl, d.linkToken) : null;
   const saudacao = d.nome ? `Olá, ${escapar(d.nome)}!` : "Olá!";
   const assunto = "O seu acesso aos Orçamentos por voz está pronto";
   const html = moldura(
     assunto,
     `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Toque em <strong>Introduzir o código</strong> e escreva o código abaixo.</td></tr>
+<tr><td style="font-size:15px;line-height:1.5;">${saudacao} Obrigado pela compra. Toque em <strong>${urlLink ? "Entrar na app" : "Introduzir o código"}</strong> para começar.</td></tr>
+${blocoLink(urlLink, urlEntrar)}
 ${blocoCodigo(d.codigo, urlEntrar)}
-<tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a> e peça um novo código.</td></tr>
+<tr><td style="font-size:14px;line-height:1.5;">Para voltar a entrar mais tarde, use o mesmo botão ou abra <a href="${escapar(d.siteUrl)}/orcamentos/entrar" style="color:#f97316;">${escapar(d.siteUrl)}/orcamentos/entrar</a>. Lá pode criar uma senha ou pedir um link novo.</td></tr>
 ${blocoComoUsar(d.siteUrl)}`,
   );
   const texto = [
     `${d.nome ? `Olá, ${d.nome}!` : "Olá!"} O seu acesso aos Orçamentos por voz está pronto.`,
-    `Código: ${d.codigo} (válido durante 1 hora)`,
-    `Introduza o código em: ${urlEntrar}`,
+    ...(urlLink ? [`Entrar na app (serve durante 30 dias): ${urlLink}`] : []),
+    `${urlLink ? "Ou use o código" : "Código:"} ${d.codigo} (válido durante 1 hora) em: ${urlEntrar}`,
     `Para voltar a entrar: ${d.siteUrl}/orcamentos/entrar`,
     "",
     "O primeiro orçamento em 3 passos:",
@@ -95,18 +109,46 @@ ${blocoComoUsar(d.siteUrl)}`,
   return { assunto, html, texto };
 }
 
-export function modeloCodigo(d: { para: string; codigo: string; siteUrl: string }) {
+export function modeloCodigo(d: { para: string; codigo: string; linkToken?: string; siteUrl: string }) {
   const urlEntrar = urlEntrarComCodigo(d.siteUrl, d.para);
+  const urlLink = d.linkToken ? urlLinkAcesso(d.siteUrl, d.linkToken) : null;
   const assunto = "O seu código de acesso";
   const html = moldura(
     assunto,
     `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;">Escreva este código nos Orçamentos por voz, no ecrã «Entrar». Se o fechou, toque em <strong>Introduzir o código</strong>.</td></tr>
-${blocoCodigo(d.codigo, urlEntrar)}`,
+<tr><td align="center" style="padding:8px 0;">
+<div style="font-size:36px;letter-spacing:8px;font-weight:bold;font-family:'Courier New',monospace;background:#f4f4f4;border-radius:8px;padding:16px 8px;">${escapar(d.codigo)}</div>
+<p style="font-size:13px;color:#555555;margin:8px 0 0;">Escreva este código no ecrã «Entrar». É válido durante 1 hora; se pedir outro, use só o mais recente.<br>
+<a href="${escapar(urlEntrar)}" style="color:#f97316;">Introduzir o código</a></p></td></tr>
+${
+  urlLink
+    ? `<tr><td style="font-size:15px;line-height:1.5;padding-top:8px;border-top:1px solid #eeeeee;">Mais simples: toque no botão. Entra sem código.</td></tr>
+${blocoLink(urlLink, urlEntrar)}`
+    : ""
+}`,
   );
   const texto = [
     `O seu código de acesso: ${d.codigo} (válido durante 1 hora; se pedir outro, use só o mais recente)`,
     `Introduza o código em: ${urlEntrar}`,
+    ...(urlLink ? [`Ou entre sem código (serve durante 30 dias): ${urlLink}`] : []),
+    `Dúvidas: ${EMAIL_APOIO}`,
+  ].join("\n");
+  return { assunto, html, texto };
+}
+
+export function modeloLink(d: { linkToken: string; siteUrl: string }) {
+  const urlLink = urlLinkAcesso(d.siteUrl, d.linkToken);
+  const assunto = "O seu link de acesso";
+  const html = moldura(
+    assunto,
+    `<tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px;">${escapar(assunto)}</td></tr>
+<tr><td style="font-size:15px;line-height:1.5;">Toque no botão para entrar nos Orçamentos por voz.</td></tr>
+${blocoLink(urlLink, urlLink)}
+<tr><td style="font-size:14px;line-height:1.5;">Depois de entrar, pode criar uma senha para entrar mais rápido noutro telemóvel.</td></tr>`,
+  );
+  const texto = [
+    `Entrar nos Orçamentos por voz (serve durante 30 dias): ${urlLink}`,
+    "Depois de entrar, pode criar uma senha para entrar mais rápido noutro telemóvel.",
     `Dúvidas: ${EMAIL_APOIO}`,
   ].join("\n");
   return { assunto, html, texto };
@@ -134,5 +176,6 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
   return {
     enviarBoasVindas: (d) => enviar(d.para, modeloBoasVindas({ ...d, siteUrl: o.siteUrl })),
     enviarCodigo: (d) => enviar(d.para, modeloCodigo({ ...d, siteUrl: o.siteUrl })),
+    enviarLink: (d) => enviar(d.para, modeloLink({ ...d, siteUrl: o.siteUrl })),
   };
 }

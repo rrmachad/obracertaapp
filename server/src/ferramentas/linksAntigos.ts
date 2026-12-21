@@ -1,0 +1,90 @@
+// Lista quem tem acesso ativo e nunca entrou na app; com --enviar, manda-lhes o email com o link de acesso.
+//
+// NÃO corre sozinho: quem decide enviar é o dono. Corre-se dentro do contentor obracerta-api
+// (as variáveis de ambiente já lá estão; nada é impresso além de contagens e emails):
+//   node dist/src/ferramentas/linksAntigos.js              só lista (emails mascarados)
+//   node dist/src/ferramentas/linksAntigos.js --mostrar    lista com os emails completos
+//   node dist/src/ferramentas/linksAntigos.js --enviar     envia um link a cada um (1 email por pessoa)
+import { createClient } from "@supabase/supabase-js";
+import { CHAVES_ENTRADA } from "../acesso.js";
+import { lerConfig } from "../config.js";
+import { criarEnviadorResend } from "../email.js";
+import { criarLinkAcesso } from "../linkAcesso.js";
+import { mascararEmail } from "../seguranca.js";
+import { criarRepositorioSupabase } from "../supabaseAdmin.js";
+
+export interface Pendente {
+  userId: string;
+  email: string;
+}
+
+/** Contas com direito ativo e sem nenhuma entrada (last_sign_in_at vazio). */
+export async function listarPendentes(
+  lerDireitos: () => Promise<{ user_id: string; email: string }[]>,
+  ultimaEntrada: (userId: string) => Promise<string | null | undefined>,
+): Promise<Pendente[]> {
+  const porUtilizador = new Map<string, string>();
+  for (const d of await lerDireitos()) if (!porUtilizador.has(d.user_id)) porUtilizador.set(d.user_id, d.email);
+  const pendentes: Pendente[] = [];
+  for (const [userId, email] of porUtilizador) {
+    if (!(await ultimaEntrada(userId))) pendentes.push({ userId, email });
+  }
+  return pendentes;
+}
+
+async function principal() {
+  const args = new Set(process.argv.slice(2));
+  const config = lerConfig(process.env);
+  const sb = createClient(config.supabaseUrl, config.supabaseSecretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const pendentes = await listarPendentes(
+    async () => {
+      const { data, error } = await sb
+        .from("entitlements")
+        .select("user_id, email")
+        .in("product_key", [...CHAVES_ENTRADA])
+        .eq("status", "active");
+      if (error) throw new Error(`ler direitos: ${error.message}`);
+      return (data ?? []) as { user_id: string; email: string }[];
+    },
+    async (userId) => {
+      const { data, error } = await sb.auth.admin.getUserById(userId);
+      if (error) throw new Error(`ler conta: ${error.message}`);
+      return data.user?.last_sign_in_at;
+    },
+  );
+
+  console.log(`Com acesso ativo e sem nenhuma entrada: ${pendentes.length}`);
+  for (const p of pendentes) console.log(`- ${args.has("--mostrar") ? p.email : mascararEmail(p.email)}`);
+
+  if (!args.has("--enviar")) {
+    console.log("Nada enviado. Para enviar o link a estas pessoas, corra de novo com --enviar.");
+    return;
+  }
+
+  const repo = criarRepositorioSupabase(config.supabaseUrl, config.supabaseSecretKey, config.siteUrl, sb);
+  const email = criarEnviadorResend({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
+  let enviados = 0;
+  for (const p of pendentes) {
+    try {
+      const linkToken = await criarLinkAcesso(repo, p.userId, p.email, new Date());
+      await email.enviarLink({ para: p.email, linkToken });
+      enviados++;
+      console.log(`enviado ${mascararEmail(p.email)}`);
+    } catch (err) {
+      console.log(`falhou ${mascararEmail(p.email)}: ${err instanceof Error ? err.message : "erro"}`);
+    }
+    await new Promise((r) => setTimeout(r, 1200)); // abaixo do limite do Resend
+  }
+  console.log(`Enviados: ${enviados} de ${pendentes.length}`);
+}
+
+// Só corre quando chamado diretamente (os testes importam listarPendentes).
+if (process.argv[1] && /linksAntigos\.js$/.test(process.argv[1])) {
+  principal().catch((err) => {
+    console.error(err instanceof Error ? err.message : "erro");
+    process.exit(1);
+  });
+}

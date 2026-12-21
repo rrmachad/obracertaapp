@@ -1,5 +1,6 @@
 import { mascararEmail } from "../seguranca.js";
 import type { EventoCompra } from "./tipos.js";
+import { criarLinkAcessoOuNada } from "../linkAcesso.js";
 
 /** Produto principal (a app). Os order bumps têm chaves próprias: «clientes», «materiais». */
 export const CHAVE_PRINCIPAL = "orcamento_voz";
@@ -13,6 +14,20 @@ export type EstadoAcesso = "refunded" | "chargeback" | "cancelled";
  */
 export interface CodigoAcesso {
   codigo: string;
+}
+
+/** Link de acesso guardado (só o hash do token). Ver linkAcesso.ts. */
+export interface LinkGuardado {
+  userId: string;
+  email: string;
+  expiraEm: Date;
+  limiteEm: Date;
+}
+
+/** Sessão Supabase criada no servidor, entregue ao navegador (que a guarda e renova). */
+export interface SessaoCriada {
+  access_token: string;
+  refresh_token: string;
 }
 
 /** Acesso à base de dados (implementado com supabase-js em supabaseAdmin.ts; em memória nos testes). */
@@ -40,11 +55,19 @@ export interface Repositorio {
   revogarAcessos(plataforma: string, pedido: string, estado: EstadoAcesso, chaves?: string[]): Promise<number>;
   temAcessoAtivo(email: string, productKey: string): Promise<boolean>;
   gerarCodigoAcesso(email: string): Promise<CodigoAcesso>;
+  guardarLinkAcesso(d: { userId: string; email: string; tokenHash: string; expiraEm: Date; limiteEm: Date }): Promise<void>;
+  lerLinkAcesso(tokenHash: string): Promise<LinkGuardado | null>;
+  /** Regista o uso e a nova validade. */
+  renovarLinkAcesso(tokenHash: string, expiraEm: Date, usadoEm: Date): Promise<void>;
+  /** Cria uma sessão para a conta, sem email (generateLink + verifyOtp no servidor). */
+  criarSessao(email: string): Promise<SessaoCriada>;
 }
 
 export interface EnviadorEmail {
-  enviarBoasVindas(d: { para: string; nome?: string; codigo: string }): Promise<void>;
-  enviarCodigo(d: { para: string; codigo: string }): Promise<void>;
+  /** linkToken ausente = não foi possível criar o link; o email segue só com o código. */
+  enviarBoasVindas(d: { para: string; nome?: string; codigo: string; linkToken?: string }): Promise<void>;
+  enviarCodigo(d: { para: string; codigo: string; linkToken?: string }): Promise<void>;
+  enviarLink(d: { para: string; linkToken: string }): Promise<void>;
 }
 
 export interface DepsNucleo {
@@ -154,7 +177,8 @@ export async function processarEvento(e: EventoCompra, deps: DepsNucleo): Promis
       return terminar({ resultado: "concedido", http: 200 });
     }
     const { codigo } = await repo.gerarCodigoAcesso(e.email);
-    await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo });
+    const linkToken = await criarLinkAcessoOuNada(repo, userId, e.email, deps.agora(), deps.log);
+    await deps.email.enviarBoasVindas({ para: e.email, nome: e.nome, codigo, linkToken });
     await repo.marcarProcessado(e.plataforma, e.event_id);
     return terminar({ resultado: "concedido", http: 200 });
   } catch (err) {

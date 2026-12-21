@@ -72,6 +72,50 @@ export async function pedirCodigoPorEmail(email: string): Promise<"ok" | "limite
   }
 }
 
+/** «Receber link de acesso» e «Esqueci a senha»: resposta neutra, como o código. */
+export async function pedirLinkPorEmail(email: string): Promise<"ok" | "limite" | "erro"> {
+  try {
+    const r = await fetch("/api/orcamentos/acesso/enviar-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (r.status === 429) return "limite";
+    return r.ok ? "ok" : "erro";
+  } catch {
+    return "erro";
+  }
+}
+
+export type ResultadoLink = "ok" | "link_invalido" | "link_expirado" | "sem_acesso" | "limite" | "erro";
+
+/** Troca o token do link por uma sessão (só no toque em «Entrar»; abrir a página não gasta nada). */
+export async function entrarComLink(token: string): Promise<ResultadoLink> {
+  try {
+    const r = await fetch("/api/orcamentos/acesso/link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (r.status === 429) return "limite";
+    const corpo = (await r.json().catch(() => ({}))) as {
+      ok?: boolean;
+      erro?: string;
+      sessao?: { access_token: string; refresh_token: string };
+    };
+    if (r.ok && corpo.sessao) {
+      const { error } = await supabase.auth.setSession(corpo.sessao);
+      return error ? "erro" : "ok";
+    }
+    if (corpo.erro === "link_invalido" || corpo.erro === "link_expirado" || corpo.erro === "sem_acesso") return corpo.erro;
+    return "erro";
+  } catch {
+    return "erro";
+  }
+}
+
+export const SENHA_MINIMA = 8;
+
 const CHAVE_EMAIL = "orcamentos_ultimo_email";
 export function lembrarEmail(email: string) {
   try {
