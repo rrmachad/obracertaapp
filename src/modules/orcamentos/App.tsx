@@ -9,6 +9,7 @@ import Lista from "./pages/Lista";
 import Materiais from "./pages/Materiais";
 import Mensagens from "./pages/Mensagens";
 import NaoEncontrado from "./pages/NaoEncontrado";
+import Obrigado from "./pages/Obrigado";
 import Perfil from "./pages/Perfil";
 import Vendas from "./pages/Vendas";
 
@@ -39,6 +40,15 @@ const App = () => (
       <Route path="/privacidade" element={<Legal pagina="privacidade" />} />
       <Route path="/termos" element={<Legal pagina="termos" />} />
       <Route path="/reembolso" element={<Legal pagina="reembolso" />} />
+      {/* Página de obrigado externa da Hotmart (produto 9109377). Os parâmetros que a Hotmart junta são ignorados. */}
+      <Route
+        path="/obrigado"
+        element={
+          <Layout>
+            <Obrigado />
+          </Layout>
+        }
+      />
       <Route
         path="/acesso"
         element={

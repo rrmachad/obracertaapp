@@ -52,6 +52,16 @@
     "reenviarLinkEspera": "Reenviar link ({segundos} s)",
     "voltar": "Voltar"
   },
+  "obrigado": {
+    "titulo": "Obrigado pela sua compra!",
+    "cartaoTitulo": "Pagou com cartão ou MB WAY?",
+    "cartaoTexto": "O seu acesso já foi enviado para o e-mail da compra. Abra o e-mail da Obra Certa e toque em \"Entrar na app\".",
+    "entrarAgora": "Entrar agora",
+    "multibancoTitulo": "Pagou com referência Multibanco?",
+    "multibancoTexto": "Assim que o pagamento for confirmado (normalmente em minutos, às vezes até 1 dia útil), recebe o e-mail com o botão de acesso.",
+    "semEmail": "Não encontra o e-mail? Veja no Spam ou em Promoções, ou peça um link novo em Entrar.",
+    "contacto": "Dúvidas:"
+  },
   "linkAcesso": {
     "titulo": "Olá, toque para entrar",
     "tituloNovo": "Peça um link novo",
