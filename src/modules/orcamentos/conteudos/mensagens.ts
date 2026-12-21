@@ -161,9 +161,9 @@ export const MENSAGENS: MensagemBonus[] = [
     "n": 15,
     "grupo": "Fechar e proteger o pagamento",
     "titulo": "Fim da obra: pagamento e recomendação",
-    "quando": "no dia em que acaba. Pede o pagamento final e, na mesma mensagem, a recomendação, enquanto o cliente está satisfeito.",
+    "quando": "no dia em que acaba. Pede o pagamento final e, na mesma mensagem, a recomendação, com o trabalho acabado à vista.",
     "atencao": "",
-    "texto": "[Nome], o trabalho está terminado. Obrigado por me ter escolhido.\nFica em falta [valor em falta], que pode transferir por [forma de pagamento: MB WAY / IBAN]. Envio-lhe a fatura a seguir.\nSe ficou contente, uma coisa ajudava-me muito: deixar uma avaliação aqui, [link da avaliação], ou passar o meu contacto a quem precise de obras. [opcional: É assim que chega a maior parte dos meus clientes.]\n[o seu nome]",
+    "texto": "[Nome], o trabalho está terminado. Obrigado por me ter escolhido.\nFica em falta [valor em falta], que pode transferir por [forma de pagamento: MB WAY / IBAN]. Envio-lhe a fatura a seguir.\nUma coisa ajudava-me muito: deixar a sua opinião aqui, [link da avaliação], ou passar o meu contacto a quem precise de obras.\n[o seu nome]",
     "porque": "o pedido de recomendação chega no momento de maior satisfação. A frase opcional só se usa se for verdade para o profissional.",
     "sugestoes": []
   },
