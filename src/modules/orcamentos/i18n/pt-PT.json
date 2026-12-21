@@ -505,14 +505,17 @@
       "explica": "Ponha só o que não estava no orçamento inicial; o cliente recebe um PDF à parte."
     },
     "extras": {
-      "titulo": "Os seus extras",
+      "titulo": "Extras",
       "descarregar": "Descarregar",
       "aAbrir": "A abrir…",
       "erro": "Não foi possível abrir o ficheiro. Tente outra vez daqui a pouco ou escreva para o apoio.",
       "clientes": {
         "nome": "Kit Clientes Diretos",
         "texto": "Anúncios prontos e o passo a passo do perfil de empresa no Google (PDF)."
-      }
+      },
+      "bloqueado": "Bloqueado",
+      "desbloquear": "Desbloquear · {preco}",
+      "aguardar": "A aguardar a confirmação do pagamento. Com MB WAY ou Multibanco pode demorar uns minutos."
     }
   },
   "legal": {

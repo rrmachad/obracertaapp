@@ -10,6 +10,61 @@ export const FICHEIRO_EXTRA: Partial<Record<ChaveExtra, { caminho: string; nome:
 
 const CHAVES: readonly ChaveExtra[] = ["clientes", "materiais"];
 
+/** Preço de cada extra (IVA incluído), igual ao do order bump. */
+export const PRECO_EXTRA: Record<ChaveExtra, number> = { clientes: 5.9, materiais: 7.9 };
+
+// Checkout Hotmart de cada extra, para quem não o comprou no order bump (vêm da sessão Hotmart).
+// Vazio = o extra não aparece a quem não o tem (não há onde o comprar).
+const env = import.meta.env as Record<string, string | undefined>;
+export const URL_COMPRA_EXTRA: Record<ChaveExtra, string> = {
+  clientes: (env.VITE_URL_COMPRA_CLIENTES ?? "").trim(),
+  materiais: (env.VITE_URL_COMPRA_MATERIAIS ?? "").trim(),
+};
+
+/** Link do checkout com o email da conta já preenchido, para o webhook dar o direito a esta mesma conta. */
+export function linkCompraExtra(chave: ChaveExtra, email: string | null | undefined, base = URL_COMPRA_EXTRA[chave]): string {
+  if (!base) return "";
+  const url = new URL(base);
+  if (email && !url.searchParams.has("email")) url.searchParams.set("email", email);
+  return url.toString();
+}
+
+// Compra começada na app: enquanto o pagamento não chega (MB WAY e Multibanco podem demorar uns minutos),
+// a app mostra «a aguardar confirmação» e volta a verificar o direito.
+const PENDENTE = (c: ChaveExtra) => `oc.compraPendente.${c}`;
+export const ESPERA_MAX_MS = 60 * 60 * 1000;
+
+export function marcarCompraPendente(chave: ChaveExtra, agora = Date.now()) {
+  try {
+    localStorage.setItem(PENDENTE(chave), String(agora));
+  } catch {
+    /* sem localStorage: só não mostra a espera */
+  }
+}
+
+export function compraPendente(chave: ChaveExtra, agora = Date.now()): boolean {
+  try {
+    const t = Number(localStorage.getItem(PENDENTE(chave)));
+    return Number.isFinite(t) && t > 0 && agora - t < ESPERA_MAX_MS;
+  } catch {
+    return false;
+  }
+}
+
+export function limparCompraPendente(chave: ChaveExtra) {
+  try {
+    localStorage.removeItem(PENDENTE(chave));
+  } catch {
+    /* nada */
+  }
+}
+
+/** Email da sessão (para pré-preencher o checkout). */
+export async function emailDaConta(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.email ?? null;
+}
+
 /** Extras que a conta tem ativos. Em erro devolve vazio: um extra que não aparece é melhor do que a lista partida. */
 export async function listarExtras(): Promise<Set<ChaveExtra>> {
   const { data, error } = await supabase

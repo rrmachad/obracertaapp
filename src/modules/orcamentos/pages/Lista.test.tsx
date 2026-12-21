@@ -16,10 +16,16 @@ vi.mock("../lib/dados", async (orig) => {
 
 let extras = new Set<string>();
 const linkDoExtra = vi.fn((_c: string) => Promise.resolve<string | null>("https://exemplo.test/kit.pdf"));
-vi.mock("../lib/extras", () => ({
-  listarExtras: () => Promise.resolve(extras),
-  linkDoExtra: (c: string) => linkDoExtra(c),
-}));
+vi.mock("../lib/extras", async (orig) => {
+  const real = await orig<typeof import("../lib/extras")>();
+  return {
+    ...real,
+    listarExtras: () => Promise.resolve(extras),
+    linkDoExtra: (c: string) => linkDoExtra(c),
+    emailDaConta: () => Promise.resolve("paulo@exemplo.pt"),
+  };
+});
+import { URL_COMPRA_EXTRA } from "../lib/extras";
 
 import Lista from "./Lista";
 
@@ -29,6 +35,7 @@ beforeEach(() => {
   localStorage.clear();
   extras = new Set();
   linkDoExtra.mockClear();
+  URL_COMPRA_EXTRA.clientes = "";
   lista = [
     { ...base, id: "a", numero: 1, cliente_nome: "Ana Silva", estado: "enviado", enviado_em: haDias(4), cliente_telefone: "912345678" },
     { ...base, id: "b", numero: 2, cliente_nome: "Rui", estado: "enviado", enviado_em: haDias(1), cliente_telefone: "" },
@@ -102,10 +109,36 @@ describe("Lista · extras do checkout", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
-  it("só materiais (sem o kit): o bloco do kit não aparece", async () => {
+  it("sem o kit e sem link de compra: o bloco não aparece", async () => {
     extras = new Set(["materiais"]);
     montar();
     await screen.findAllByText("Ana Silva");
     expect(screen.queryByTestId("extra-clientes")).toBeNull();
+  });
+
+  it("sem o kit, com link de compra: cadeado, preço e checkout com o email da conta; depois, a aguardar", async () => {
+    URL_COMPRA_EXTRA.clientes = "https://pay.hotmart.com/TESTE?off=abc";
+    montar();
+    const botao = await screen.findByTestId("desbloquear-clientes");
+    expect(botao.textContent).toMatch(/Desbloquear · 5,90\s€/);
+    await vi.waitFor(() => expect(botao.getAttribute("href")).toContain("email=paulo%40exemplo.pt"));
+    expect(botao.getAttribute("href")).toContain("off=abc");
+    expect(botao).toHaveAttribute("target", "_blank");
+    expect(screen.getByTestId("extra-clientes").textContent).toContain("🔒");
+    fireEvent.click(botao);
+    expect(await screen.findByTestId("aguardar-clientes")).toBeTruthy();
+    expect(localStorage.getItem("oc.compraPendente.clientes")).not.toBeNull();
+  });
+
+  it("compra pendente e o direito chega: o cadeado sai e o aviso de espera desaparece", async () => {
+    URL_COMPRA_EXTRA.clientes = "https://pay.hotmart.com/TESTE";
+    localStorage.setItem("oc.compraPendente.clientes", String(Date.now()));
+    montar();
+    expect(await screen.findByTestId("aguardar-clientes")).toBeTruthy();
+    extras = new Set(["clientes"]);
+    fireEvent.focus(window);
+    expect(await screen.findByRole("button", { name: "Descarregar" })).toBeTruthy();
+    expect(screen.queryByTestId("aguardar-clientes")).toBeNull();
+    expect(localStorage.getItem("oc.compraPendente.clientes")).toBeNull();
   });
 });
