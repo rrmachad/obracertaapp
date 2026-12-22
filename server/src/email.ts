@@ -13,15 +13,19 @@ export function escapar(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function moldura(titulo: string, corpo: string): string {
+function moldura(titulo: string, corpo: string, rodape = true): string {
   return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)}</title></head>
 <body style="margin:0;padding:0;background:#faf8f5;font-family:Arial,Helvetica,sans-serif;color:#1f1f1f;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f5;"><tr><td align="center" style="padding:16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:24px;">
 <tr><td style="font-size:18px;font-weight:bold;color:#f97316;padding-bottom:12px;">Obra Certa</td></tr>
 ${corpo}
-<tr><td style="font-size:13px;color:#555555;padding-top:24px;">Dúvidas? Responda a este email ou escreva para <a href="mailto:${EMAIL_APOIO}" style="color:#f97316;">${EMAIL_APOIO}</a>.</td></tr>
-<tr><td style="font-size:12px;color:#777777;padding-top:12px;">Se não pediu este email, pode ignorá-lo.</td></tr>
+${
+  rodape
+    ? `<tr><td style="font-size:13px;color:#555555;padding-top:24px;">Dúvidas? Responda a este email ou escreva para <a href="mailto:${EMAIL_APOIO}" style="color:#f97316;">${EMAIL_APOIO}</a>.</td></tr>
+<tr><td style="font-size:12px;color:#777777;padding-top:12px;">Se não pediu este email, pode ignorá-lo.</td></tr>`
+    : ""
+}
 </table></td></tr></table></body></html>`;
 }
 
@@ -157,6 +161,43 @@ ${blocoLink(urlLink, urlLink)}
   return { assunto, html, texto };
 }
 
+/**
+ * Email único para quem já comprou e nunca entrou (ferramentas/linksAntigos). Texto aprovado pelo dono
+ * a 21/12/2026: não leva «Se não pediu este email», porque a pessoa não pediu nada, comprou.
+ */
+export function modeloCompraAntiga(d: { linkToken: string; siteUrl: string }) {
+  const urlLink = urlLinkAcesso(d.siteUrl, d.linkToken);
+  const assunto = "Já pode entrar na Obra Certa com um toque";
+  const intro = "Obrigado pela sua compra. Melhorámos a entrada na app: agora já não precisa de código. Basta tocar no botão.";
+  const validade =
+    "O botão serve durante 30 dias e pode usá-lo várias vezes. Depois de entrar, pode criar uma senha para entrar mais rápido noutro telemóvel.";
+  const html = moldura(
+    assunto,
+    `<tr><td style="font-size:15px;line-height:1.5;">Olá,</td></tr>
+<tr><td style="font-size:15px;line-height:1.5;padding-top:8px;">${escapar(intro)}</td></tr>
+<tr><td align="center" style="padding:16px 0 8px;">
+<a href="${escapar(urlLink)}" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 32px;border-radius:8px;">Entrar na app</a></td></tr>
+<tr><td style="font-size:14px;line-height:1.5;color:#555555;">${escapar(validade)}</td></tr>
+<tr><td style="font-size:13px;color:#555555;padding-top:24px;">Dúvidas? Responda a este e-mail ou escreva para <a href="mailto:${EMAIL_APOIO}" style="color:#f97316;">${EMAIL_APOIO}</a>.</td></tr>
+<tr><td style="font-size:14px;padding-top:16px;">Equipa Obra Certa</td></tr>`,
+    false,
+  );
+  const texto = [
+    "Olá,",
+    "",
+    intro,
+    "",
+    `Entrar na app: ${urlLink}`,
+    "",
+    validade,
+    "",
+    `Dúvidas? Responda a este e-mail ou escreva para ${EMAIL_APOIO}.`,
+    "",
+    "Equipa Obra Certa",
+  ].join("\n");
+  return { assunto, html, texto };
+}
+
 export interface OpcoesResend {
   apiKey: string;
   siteUrl: string;
@@ -168,17 +209,37 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
   const f = o.fetchImpl ?? fetch;
   const de = o.de ?? "Obra Certa <noreply@obracerta.pro>";
   async function enviar(para: string, m: { assunto: string; html: string; texto: string }) {
-    const r = await f("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${o.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: de, to: [para], subject: m.assunto, html: m.html, text: m.texto, reply_to: EMAIL_APOIO }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!r.ok) throw new Error(`Resend falhou (${r.status})`);
+    return enviarPorResend(f, o.apiKey, de, para, m);
   }
   return {
     enviarBoasVindas: (d) => enviar(d.para, modeloBoasVindas({ ...d, siteUrl: o.siteUrl })),
     enviarCodigo: (d) => enviar(d.para, modeloCodigo({ ...d, siteUrl: o.siteUrl })),
     enviarLink: (d) => enviar(d.para, modeloLink({ ...d, siteUrl: o.siteUrl })),
   };
+}
+
+/** Só para ferramentas/linksAntigos: envia o modeloCompraAntiga. */
+export function criarEnviadorCompraAntiga(o: OpcoesResend) {
+  const f = o.fetchImpl ?? fetch;
+  const de = o.de ?? "Obra Certa <noreply@obracerta.pro>";
+  return {
+    enviar: (d: { para: string; linkToken: string }) =>
+      enviarPorResend(f, o.apiKey, de, d.para, modeloCompraAntiga({ linkToken: d.linkToken, siteUrl: o.siteUrl })),
+  };
+}
+
+async function enviarPorResend(
+  f: typeof fetch,
+  apiKey: string,
+  de: string,
+  para: string,
+  m: { assunto: string; html: string; texto: string },
+) {
+  const r = await f("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: de, to: [para], subject: m.assunto, html: m.html, text: m.texto, reply_to: EMAIL_APOIO }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!r.ok) throw new Error(`Resend falhou (${r.status})`);
 }

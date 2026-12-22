@@ -6,7 +6,7 @@ import { criarManipulador } from "../src/app.js";
 import { Limitador } from "../src/limitador.js";
 import { assinar } from "../src/compras/adaptadores/generico.js";
 import { lerConfig } from "../src/config.js";
-import { criarEnviadorResend, modeloBoasVindas, modeloCodigo, modeloLink } from "../src/email.js";
+import { criarEnviadorCompraAntiga, criarEnviadorResend, modeloBoasVindas, modeloCodigo, modeloCompraAntiga, modeloLink } from "../src/email.js";
 import { hashToken } from "../src/linkAcesso.js";
 import { EmailMemoria, RepoMemoria } from "./fakes.js";
 
@@ -271,6 +271,43 @@ test("enviador Resend: o pedido enviado não leva link de login", async () => {
     assert.ok(corpo.includes('"reply_to":"apoio.obracerta@gmail.com"'));
   }
   assert.ok(corpos.slice(0, 2).every((c) => c.includes("codigo=1")));
+});
+
+test("email aos compradores antigos: texto aprovado, sem «Se não pediu», com o link", async () => {
+  const m = modeloCompraAntiga({ linkToken: TOKEN, siteUrl: "https://obracerta.pro" });
+  assert.equal(m.assunto, "Já pode entrar na Obra Certa com um toque");
+  const frases = [
+    "Olá,",
+    "Obrigado pela sua compra. Melhorámos a entrada na app: agora já não precisa de código. Basta tocar no botão.",
+    "Entrar na app",
+    "O botão serve durante 30 dias e pode usá-lo várias vezes. Depois de entrar, pode criar uma senha para entrar mais rápido noutro telemóvel.",
+    "Dúvidas? Responda a este e-mail ou escreva para",
+    "apoio.obracerta@gmail.com",
+    "Equipa Obra Certa",
+    `https://obracerta.pro/orcamentos/acesso?t=${TOKEN}`,
+  ];
+  for (const corpo of [m.html, m.texto]) {
+    for (const f of frases) assert.ok(corpo.includes(f), `falta: ${f}`);
+    assert.ok(!corpo.includes("Se não pediu"));
+    assert.ok(!corpo.includes("código de acesso"));
+    for (const p of PROIBIDO) assert.ok(!corpo.includes(p));
+  }
+  // O enviador próprio manda este modelo, do mesmo remetente e com resposta para o apoio.
+  const corpos: string[] = [];
+  const fetchImpl = (async (_u: unknown, init?: { body?: unknown }) => {
+    corpos.push(String(init?.body));
+    return new Response("{}", { status: 200 });
+  }) as unknown as typeof fetch;
+  await criarEnviadorCompraAntiga({ apiKey: "teste", siteUrl: "https://obracerta.pro", fetchImpl }).enviar({
+    para: "a@exemplo.pt",
+    linkToken: TOKEN,
+  });
+  assert.equal(corpos.length, 1);
+  const enviado = JSON.parse(corpos[0]);
+  assert.equal(enviado.subject, "Já pode entrar na Obra Certa com um toque");
+  assert.deepEqual(enviado.to, ["a@exemplo.pt"]);
+  assert.equal(enviado.reply_to, "apoio.obracerta@gmail.com");
+  assert.ok(enviado.from.includes("noreply@obracerta.pro"));
 });
 
 test("config: lista os nomes em falta sem imprimir valores", () => {

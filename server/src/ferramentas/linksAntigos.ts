@@ -1,4 +1,5 @@
-// Lista quem tem acesso ativo e nunca entrou na app; com --enviar, manda-lhes o email com o link de acesso.
+// Lista quem tem acesso ativo e nunca entrou na app; com --enviar, manda-lhes o email modeloCompraAntiga
+// («Já pode entrar na Obra Certa com um toque»), com o link de acesso.
 //
 // NÃO corre sozinho: quem decide enviar é o dono. Corre-se dentro do contentor obracerta-api
 // (as variáveis de ambiente já lá estão; nada é impresso além de contagens e emails):
@@ -8,7 +9,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { CHAVES_ENTRADA } from "../acesso.js";
 import { lerConfig } from "../config.js";
-import { criarEnviadorResend } from "../email.js";
+import { criarEnviadorCompraAntiga } from "../email.js";
 import { criarLinkAcesso } from "../linkAcesso.js";
 import { mascararEmail } from "../seguranca.js";
 import { criarRepositorioSupabase } from "../supabaseAdmin.js";
@@ -65,12 +66,12 @@ async function principal() {
   }
 
   const repo = criarRepositorioSupabase(config.supabaseUrl, config.supabaseSecretKey, config.siteUrl, sb);
-  const email = criarEnviadorResend({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
+  const email = criarEnviadorCompraAntiga({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
   let enviados = 0;
   for (const p of pendentes) {
     try {
       const linkToken = await criarLinkAcesso(repo, p.userId, p.email, new Date());
-      await email.enviarLink({ para: p.email, linkToken });
+      await email.enviar({ para: p.email, linkToken });
       enviados++;
       console.log(`enviado ${mascararEmail(p.email)}`);
     } catch (err) {
