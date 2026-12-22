@@ -217,6 +217,18 @@ test("script dos clientes antigos: só quem tem acesso e nunca entrou, uma vez p
   assert.deepEqual(p.map((x) => x.email), ["nunca@exemplo.pt", "outro@exemplo.pt"]);
 });
 
+test("script dos clientes antigos: só envia a quem está na lista aprovada e ainda pendente", async () => {
+  const { filtrarAprovados } = await import("../src/ferramentas/linksAntigos.js");
+  const pendentes = [
+    { userId: "u1", email: "Ana@Exemplo.pt" },
+    { userId: "u2", email: "bruno@exemplo.pt" },
+  ];
+  const r = filtrarAprovados(pendentes, ["ana@exemplo.pt ", "carla@exemplo.pt", ""]);
+  assert.deepEqual(r.enviar.map((p) => p.userId), ["u1"]);
+  assert.deepEqual(r.foraDaLista, ["carla@exemplo.pt"]);
+  assert.deepEqual(filtrarAprovados(pendentes, []).enviar, []);
+});
+
 test("sem a tabela dos links, a compra e o pedido de código continuam a enviar o email (só com o código)", async () => {
   repo.falharEm = "guardarLinkAcesso";
   try {

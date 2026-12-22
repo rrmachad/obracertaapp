@@ -296,12 +296,13 @@ test("email aos compradores antigos: texto aprovado, sem «Se não pediu», com 
   const corpos: string[] = [];
   const fetchImpl = (async (_u: unknown, init?: { body?: unknown }) => {
     corpos.push(String(init?.body));
-    return new Response("{}", { status: 200 });
+    return new Response('{"id":"re_123"}', { status: 200 });
   }) as unknown as typeof fetch;
-  await criarEnviadorCompraAntiga({ apiKey: "teste", siteUrl: "https://obracerta.pro", fetchImpl }).enviar({
+  const id = await criarEnviadorCompraAntiga({ apiKey: "teste", siteUrl: "https://obracerta.pro", fetchImpl }).enviar({
     para: "a@exemplo.pt",
     linkToken: TOKEN,
   });
+  assert.equal(id, "re_123");
   assert.equal(corpos.length, 1);
   const enviado = JSON.parse(corpos[0]);
   assert.equal(enviado.subject, "Já pode entrar na Obra Certa com um toque");

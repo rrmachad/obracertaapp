@@ -209,7 +209,7 @@ export function criarEnviadorResend(o: OpcoesResend): EnviadorEmail {
   const f = o.fetchImpl ?? fetch;
   const de = o.de ?? "Obra Certa <noreply@obracerta.pro>";
   async function enviar(para: string, m: { assunto: string; html: string; texto: string }) {
-    return enviarPorResend(f, o.apiKey, de, para, m);
+    await enviarPorResend(f, o.apiKey, de, para, m);
   }
   return {
     enviarBoasVindas: (d) => enviar(d.para, modeloBoasVindas({ ...d, siteUrl: o.siteUrl })),
@@ -223,6 +223,7 @@ export function criarEnviadorCompraAntiga(o: OpcoesResend) {
   const f = o.fetchImpl ?? fetch;
   const de = o.de ?? "Obra Certa <noreply@obracerta.pro>";
   return {
+    /** Devolve o id do Resend (para o registo de quem recebeu). */
     enviar: (d: { para: string; linkToken: string }) =>
       enviarPorResend(f, o.apiKey, de, d.para, modeloCompraAntiga({ linkToken: d.linkToken, siteUrl: o.siteUrl })),
   };
@@ -234,7 +235,7 @@ async function enviarPorResend(
   de: string,
   para: string,
   m: { assunto: string; html: string; texto: string },
-) {
+): Promise<string | undefined> {
   const r = await f("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -242,4 +243,6 @@ async function enviarPorResend(
     signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`Resend falhou (${r.status})`);
+  const corpo = (await r.json().catch(() => ({}))) as { id?: unknown };
+  return typeof corpo.id === "string" ? corpo.id : undefined;
 }

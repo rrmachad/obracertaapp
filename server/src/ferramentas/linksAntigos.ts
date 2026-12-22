@@ -5,7 +5,9 @@
 // (as variáveis de ambiente já lá estão; nada é impresso além de contagens e emails):
 //   node dist/src/ferramentas/linksAntigos.js              só lista (emails mascarados)
 //   node dist/src/ferramentas/linksAntigos.js --mostrar    lista com os emails completos
-//   node dist/src/ferramentas/linksAntigos.js --enviar     envia um link a cada um (1 email por pessoa)
+//   node dist/src/ferramentas/linksAntigos.js --enviar --so=a@x.pt,b@y.pt
+//       envia o link só a estas pessoas, e só se ainda estiverem na lista (1 email por pessoa).
+//       --enviar sem --so é recusado: o envio é sempre a uma lista aprovada pelo dono.
 import { createClient } from "@supabase/supabase-js";
 import { CHAVES_ENTRADA } from "../acesso.js";
 import { lerConfig } from "../config.js";
@@ -17,6 +19,14 @@ import { criarRepositorioSupabase } from "../supabaseAdmin.js";
 export interface Pendente {
   userId: string;
   email: string;
+}
+
+/** Fica só com os pendentes cujo email está em `so` (sem distinguir maiúsculas); diz quem de `so` ficou de fora. */
+export function filtrarAprovados(pendentes: Pendente[], so: string[]): { enviar: Pendente[]; foraDaLista: string[] } {
+  const pedidos = new Set(so.map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const enviar = pendentes.filter((p) => pedidos.has(p.email.trim().toLowerCase()));
+  const achados = new Set(enviar.map((p) => p.email.trim().toLowerCase()));
+  return { enviar, foraDaLista: [...pedidos].filter((e) => !achados.has(e)) };
 }
 
 /** Contas com direito ativo e sem nenhuma entrada (last_sign_in_at vazio). */
@@ -34,7 +44,9 @@ export async function listarPendentes(
 }
 
 async function principal() {
-  const args = new Set(process.argv.slice(2));
+  const args = new Set(process.argv.slice(2).filter((a) => !a.startsWith("--so=")));
+  const soArg = process.argv.slice(2).find((a) => a.startsWith("--so="));
+  const so = soArg ? soArg.slice("--so=".length).split(",") : undefined;
   const config = lerConfig(process.env);
   const sb = createClient(config.supabaseUrl, config.supabaseSecretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -61,25 +73,32 @@ async function principal() {
   for (const p of pendentes) console.log(`- ${args.has("--mostrar") ? p.email : mascararEmail(p.email)}`);
 
   if (!args.has("--enviar")) {
-    console.log("Nada enviado. Para enviar o link a estas pessoas, corra de novo com --enviar.");
+    console.log("Nada enviado. Para enviar, corra de novo com --enviar --so=<emails aprovados, separados por vírgula>.");
     return;
   }
+  if (!so) {
+    console.log("Recusado: --enviar precisa de --so=<emails aprovados>. Nada enviado.");
+    process.exitCode = 1;
+    return;
+  }
+  const { enviar, foraDaLista } = filtrarAprovados(pendentes, so);
+  for (const e of foraDaLista) console.log(`não enviado (já entrou ou sem acesso ativo): ${e}`);
 
   const repo = criarRepositorioSupabase(config.supabaseUrl, config.supabaseSecretKey, config.siteUrl, sb);
   const email = criarEnviadorCompraAntiga({ apiKey: config.resendApiKey, siteUrl: config.siteUrl });
   let enviados = 0;
-  for (const p of pendentes) {
+  for (const p of enviar) {
     try {
       const linkToken = await criarLinkAcesso(repo, p.userId, p.email, new Date());
-      await email.enviar({ para: p.email, linkToken });
+      const id = await email.enviar({ para: p.email, linkToken });
       enviados++;
-      console.log(`enviado ${mascararEmail(p.email)}`);
+      console.log(`enviado ${p.email} id=${id ?? "?"}`);
     } catch (err) {
-      console.log(`falhou ${mascararEmail(p.email)}: ${err instanceof Error ? err.message : "erro"}`);
+      console.log(`falhou ${p.email}: ${err instanceof Error ? err.message : "erro"}`);
     }
     await new Promise((r) => setTimeout(r, 1200)); // abaixo do limite do Resend
   }
-  console.log(`Enviados: ${enviados} de ${pendentes.length}`);
+  console.log(`Enviados: ${enviados} de ${enviar.length}`);
 }
 
 // Só corre quando chamado diretamente (os testes importam listarPendentes).
