@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import CalculadoraMateriais from "../components/CalculadoraMateriais";
+import { useAvisoInstalar, useDepoisDoPdf } from "../components/AvisoInstalar";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
@@ -98,6 +99,8 @@ const Editor = () => {
   // Calculadora de Materiais (order bump): «Ver materiais» nas linhas e painel por cima do orçamento.
   // Sem o extra (e com link de compra): «🔒 Ver materiais», que abre o painel fechado com «Desbloquear».
   const { extras } = useExtras();
+  const avisoInstalar = useAvisoInstalar();
+  const depoisDoPdf = useDepoisDoPdf(avisoInstalar.tentar);
   const temMateriais = !!extras?.has("materiais");
   const mostrarMateriais =
     temMateriais || (!!extras && !!URL_COMPRA_EXTRA.materiais);
@@ -812,16 +815,22 @@ const Editor = () => {
         <EnviarOrcamento
           orcamento={guardado}
           perfil={perfil}
+          aoPdfPronto={depoisDoPdf.aoPdfPronto}
           aoEnviado={() => {
             setGuardado(null);
+            depoisDoPdf.aoFecharPainel();
             mudar({
               estado:
                 guardado.estado === "rascunho" ? "enviado" : guardado.estado,
             });
           }}
-          aoFechar={() => setGuardado(null)}
+          aoFechar={() => {
+            setGuardado(null);
+            depoisDoPdf.aoFecharPainel();
+          }}
         />
       )}
+      {avisoInstalar.aviso}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { ItemInstalarPerfil } from "../components/AvisoInstalar";
 import { ContaSessao } from "../components/Senha";
 import { t } from "../i18n/t";
 import { REGIMES_IVA } from "../lib/calculo";
@@ -172,6 +173,7 @@ const Perfil = () => {
         {estado === "a_guardar" ? t("orc.editor.aGuardar") : t("orc.perfil.guardar")}
       </button>
     </form>
+    <ItemInstalarPerfil />
     <ContaSessao />
     </div>
   );

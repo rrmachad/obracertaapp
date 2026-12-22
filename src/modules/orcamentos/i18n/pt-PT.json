@@ -716,5 +716,25 @@
     "reembolso": {
       "titulo": "Política de Reembolso"
     }
+  },
+  "instalar": {
+    "titulo": "Tenha a Obra Certa à mão",
+    "corpo": "Instale a app no ecrã do telemóvel e abra-a com um toque, sem procurar o e-mail.",
+    "instalar": "Instalar app",
+    "agoraNao": "Agora não",
+    "androidMenu": "Toque nos ⋮ do Chrome, no canto de cima, e escolha «Instalar app» ou «Adicionar ao ecrã principal».",
+    "iphonePasso1a": "1. Toque em",
+    "iphonePasso1b": "em baixo no Safari",
+    "iphonePasso2": "2. Escolha «Adicionar ao ecrã principal»",
+    "iconePartilhar": "Partilhar",
+    "senhaAntes": "Antes de instalar, crie uma senha: no iPhone a app instalada pede para entrar de novo.",
+    "criarSenha": "Criar senha",
+    "inapp": "Para instalar, abra esta página no Safari (iPhone) ou no Chrome (Android): toque nos ⋯ e escolha «Abrir no navegador».",
+    "copiar": "Copiar link",
+    "copiado": "Link copiado. Cole-o no Safari ou no Chrome.",
+    "jaInstalada": "A app já está instalada neste telemóvel. Abra-a pelo ícone no ecrã.",
+    "outro": "Abra esta página no telemóvel para instalar a app.",
+    "perfilItem": "Instalar a app no telemóvel",
+    "fechar": "Fechar"
   }
 }

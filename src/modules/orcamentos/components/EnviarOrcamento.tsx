@@ -11,10 +11,12 @@ interface Props {
   perfil: Perfil;
   aoEnviado: () => void;
   aoFechar: () => void;
+  /** Chamado quando o PDF fica pronto (serve para o aviso de instalar a app, depois de fechar). */
+  aoPdfPronto?: () => void;
 }
 
 // O PDF é gerado assim que o painel abre: no iPhone a partilha tem de acontecer logo a seguir ao toque.
-const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
+const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar, aoPdfPronto }: Props) => {
   const [ficheiro, setFicheiro] = useState<File | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -29,7 +31,10 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar }: Props) => {
       try {
         const logo = await carregarImagem(perfil.empresa_logo_url);
         const blob = await gerarPdfOrcamento(orcamento, perfil, { logo });
-        if (ativo) setFicheiro(new File([blob], nome, { type: "application/pdf" }));
+        if (ativo) {
+          setFicheiro(new File([blob], nome, { type: "application/pdf" }));
+          aoPdfPronto?.();
+        }
       } catch {
         if (ativo) setErro(t("orc.enviar.erroPdf"));
       }
