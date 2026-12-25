@@ -815,6 +815,15 @@
       "carregar": "Não consegui carregar o Diário. Verifique a internet e tente de novo.",
       "guardar": "Não consegui guardar. Verifique a internet e tente de novo.",
       "foto": "Uma fotografia não foi enviada. Tente de novo."
+    },
+    "equipa": {
+      "titulo": "Quem esteve na obra",
+      "equipamentos": "Equipamentos usados",
+      "outraFuncao": "Outra função",
+      "outroEquipamento": "Outro equipamento",
+      "juntar": "Juntar",
+      "menos": "Menos um: {nome}",
+      "mais": "Mais um: {nome}"
     }
   },
   "legal": {

@@ -24,6 +24,17 @@ export interface Foto {
   legenda: string;
 }
 
+/** Quem esteve na obra (mesmo formato do app do Brasil: diario_log.profissionais). */
+export interface Pessoa {
+  funcao: string;
+  quantidade: number;
+}
+/** Equipamentos do dia (diario_log.equipamentos). */
+export interface Equipamento {
+  nome: string;
+  quantidade: number;
+}
+
 export interface Registo {
   id: string;
   obra_id: string;
@@ -32,6 +43,8 @@ export interface Registo {
   atividades_realizadas: string;
   observacoes: string | null;
   fotos: Foto[];
+  profissionais: Pessoa[];
+  equipamentos: Equipamento[];
   created_at: string;
 }
 
@@ -57,6 +70,7 @@ async function utilizadorId(): Promise<string> {
 }
 
 const COLUNAS_OBRA = "id, nome, endereco, status, foto_capa, created_at";
+const COLUNAS_REGISTO = "id, obra_id, data, clima, atividades_realizadas, observacoes, fotos, profissionais, equipamentos, created_at";
 
 /** Obras da própria conta, as ativas primeiro e depois as mais recentes. */
 export async function listarObras(): Promise<Obra[]> {
@@ -106,13 +120,27 @@ function normalizarRegisto(r: Record<string, unknown>): Registo {
             : [],
       )
     : [];
-  return { ...(r as unknown as Registo), observacoes: (r.observacoes as string | null) ?? null, fotos };
+  const lista = <T,>(v: unknown, chave: "funcao" | "nome"): T[] =>
+    Array.isArray(v)
+      ? (v as Record<string, unknown>[]).flatMap((x) =>
+          x && typeof x[chave] === "string" && (x[chave] as string).trim()
+            ? [{ [chave]: x[chave], quantidade: Math.max(1, Math.floor(Number(x.quantidade) || 1)) } as T]
+            : [],
+        )
+      : [];
+  return {
+    ...(r as unknown as Registo),
+    observacoes: (r.observacoes as string | null) ?? null,
+    fotos,
+    profissionais: lista<Pessoa>(r.profissionais, "funcao"),
+    equipamentos: lista<Equipamento>(r.equipamentos, "nome"),
+  };
 }
 
 export async function listarRegistos(obraId: string): Promise<Registo[]> {
   const { data, error } = await supabase
     .from("diario_log")
-    .select("id, obra_id, data, clima, atividades_realizadas, observacoes, fotos, created_at")
+    .select(COLUNAS_REGISTO)
     .eq("obra_id", obraId)
     .order("data", { ascending: false })
     .order("created_at", { ascending: false });
@@ -125,7 +153,15 @@ export const hoje = () => format(new Date(), "yyyy-MM-dd");
 /** Um registo por dia: se já existe o de hoje, atualiza-o; senão cria. */
 export async function guardarRegisto(
   obraId: string,
-  campos: { clima: Clima; atividades_realizadas: string; observacoes: string; fotos: Foto[] },
+  campos: {
+    clima: Clima;
+    atividades_realizadas: string;
+    observacoes: string;
+    fotos: Foto[];
+    /** Só no Diário completo. Ausente = não mexe no que está gravado. */
+    profissionais?: Pessoa[];
+    equipamentos?: Equipamento[];
+  },
   existente?: Registo | null,
 ): Promise<Registo> {
   const linha = {
@@ -133,12 +169,14 @@ export async function guardarRegisto(
     atividades_realizadas: campos.atividades_realizadas.trim(),
     observacoes: campos.observacoes.trim() || null,
     fotos: campos.fotos.slice(0, MAX_FOTOS),
+    ...(campos.profissionais ? { profissionais: campos.profissionais } : {}),
+    ...(campos.equipamentos ? { equipamentos: campos.equipamentos.length ? campos.equipamentos : null } : {}),
   };
   const consulta = existente
     ? supabase.from("diario_log").update(linha).eq("id", existente.id)
     : supabase.from("diario_log").insert({ ...linha, obra_id: obraId, data: hoje() });
   const { data, error } = await consulta
-    .select("id, obra_id, data, clima, atividades_realizadas, observacoes, fotos, created_at")
+    .select(COLUNAS_REGISTO)
     .single();
   if (error) erroDaBase(error);
   return normalizarRegisto(data as Record<string, unknown>);

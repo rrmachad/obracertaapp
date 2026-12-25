@@ -16,12 +16,15 @@ import {
   mudarEstadoObra,
   obterObra,
   type Clima,
+  type Equipamento,
   type EstadoObra,
   type Foto,
   type Obra,
+  type Pessoa,
   type Registo,
 } from "../lib/diario";
 import { useDireitos } from "../lib/direitos";
+import EquipaEquipamentos from "./EquipaEquipamentos";
 import { COR_ESTADO_OBRA } from "./estados";
 import OfertaDiario, { BotaoCompra } from "./OfertaDiario";
 import { opcoesPdf } from "./textosPdf";
@@ -49,8 +52,27 @@ const nomeFicheiro = (s: string) =>
     .replace(/^-|-$/g, "")
     .toLowerCase() || "obra";
 
-function paraDiarioLog(r: Registo): DiarioLog {
-  return { ...r, observacoes: r.observacoes ?? undefined, updated_at: r.created_at };
+/** Para o gerador de PDF partilhado. O Essencial sai sem equipa nem equipamentos. */
+function paraDiarioLog(r: Registo, completo = true): DiarioLog {
+  return {
+    ...r,
+    observacoes: r.observacoes ?? undefined,
+    updated_at: r.created_at,
+    profissionais: completo ? r.profissionais : [],
+    equipamentos: completo && r.equipamentos.length ? r.equipamentos : null,
+  } as unknown as DiarioLog;
+}
+
+/** Presenças da semana por função, para o resumo do relatório semanal. */
+export function equipaDaSemana(rs: Registo[]): { total: number; porFuncao: Record<string, number> } {
+  const porFuncao: Record<string, number> = {};
+  let total = 0;
+  for (const r of rs)
+    for (const p of r.profissionais) {
+      porFuncao[p.funcao] = (porFuncao[p.funcao] ?? 0) + p.quantidade;
+      total += p.quantidade;
+    }
+  return { total, porFuncao };
 }
 
 /** Partilha o PDF (telemóvel) ou descarrega-o (computador). */
@@ -82,6 +104,8 @@ const DiarioModulo = () => {
   const [atividades, setAtividades] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [fotos, setFotos] = useState<Foto[]>([]);
+  const [equipa, setEquipa] = useState<Pessoa[]>([]);
+  const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
   const [aEnviarFotos, setAEnviarFotos] = useState(0);
   const [aGuardar, setAGuardar] = useState(false);
   const [aviso, setAviso] = useState<"" | "guardado" | "erro" | "fotoErro" | "limite">("");
@@ -104,6 +128,8 @@ const DiarioModulo = () => {
           setAtividades(h.atividades_realizadas);
           setObservacoes(h.observacoes ?? "");
           setFotos(h.fotos);
+          setEquipa(h.profissionais);
+          setEquipamentos(h.equipamentos);
         }
       },
       () => ativo && setErro(true),
@@ -155,7 +181,11 @@ const DiarioModulo = () => {
     setAGuardar(true);
     setAviso("");
     try {
-      const r = await guardarRegisto(obra.id, { clima, atividades_realizadas: atividades, observacoes, fotos }, deHoje);
+      const r = await guardarRegisto(
+        obra.id,
+        { clima, atividades_realizadas: atividades, observacoes, fotos, ...(completo ? { profissionais: equipa, equipamentos } : {}) },
+        deHoje,
+      );
       setRegistos((atual) => [r, ...atual.filter((x) => x.id !== r.id)]);
       setAviso("guardado");
     } catch {
@@ -179,7 +209,7 @@ const DiarioModulo = () => {
     setAGerar(r.id);
     try {
       const { generateDailyReportPDF } = await import("@/lib/relatorioExport");
-      const doc = await generateDailyReportPDF(r, obra.nome, opcoesPdf(perfil, completo));
+      const doc = await generateDailyReportPDF(paraDiarioLog(r, completo), obra.nome, opcoesPdf(perfil, completo));
       await entregarPdf(doc, `diario-${nomeFicheiro(obra.nome)}-${r.data}.pdf`);
     } catch {
       setAviso("erro");
@@ -202,8 +232,13 @@ const DiarioModulo = () => {
         {
           obraNome: obra.nome,
           periodo: { inicio, fim },
-          estatisticas: { diasTrabalhados: new Set(daSemana.map((r) => r.data)).size, totalProfissionais: 0, profissionais: {}, clima: climaConta },
-          registros: daSemana.map(paraDiarioLog),
+          estatisticas: {
+            diasTrabalhados: new Set(daSemana.map((r) => r.data)).size,
+            totalProfissionais: equipaDaSemana(daSemana).total,
+            profissionais: equipaDaSemana(daSemana).porFuncao,
+            clima: climaConta,
+          },
+          registros: daSemana.map((r) => paraDiarioLog(r)),
         },
         opcoesPdf(perfil, true),
       );
@@ -301,6 +336,10 @@ const DiarioModulo = () => {
               className="mt-1 w-full rounded-lg border border-input bg-background p-3 text-base"
             />
           </label>
+
+          {completo && (
+            <EquipaEquipamentos equipa={equipa} equipamentos={equipamentos} mudarEquipa={setEquipa} mudarEquipamentos={setEquipamentos} />
+          )}
 
           <div>
             <p className="mb-2 text-sm font-medium">{t("diario.hoje.fotos", { n: fotos.length, max: MAX_FOTOS })}</p>
