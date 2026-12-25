@@ -18,6 +18,7 @@ import { supabase } from "./lib/supabase";
 type Estado = "sem_sessao" | "sem_acesso" | "ok" | "extras" | "a_verificar" | "erro";
 
 // Ecrãs que quem só tem extras pode abrir (a Calculadora decide lá dentro se está desbloqueada).
+// Quem tem o Diário sem o Orçamentos por Voz abre também /obras (e cada obra).
 const ROTAS_DOS_EXTRAS = new Set(["/materiais"]);
 
 // Exige sessão e direito de acesso ativo. Quem só tem extras entra, mas só nos ecrãs dos extras;
@@ -92,7 +93,7 @@ const ModuloRoute = ({
       <DireitosContexto.Provider value={valor}>
         <Moldura>
           <CartaoSenha />
-          {ROTAS_DOS_EXTRAS.has(pathname.replace(/\/+$/, "")) ? (
+          {ROTAS_DOS_EXTRAS.has(pathname.replace(/\/+$/, "")) || (direitos?.diario && /^\/obras(\/|$)/.test(pathname)) ? (
             children
           ) : (
             <SoExtras

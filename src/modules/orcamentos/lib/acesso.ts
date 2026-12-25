@@ -65,7 +65,7 @@ export interface Direitos {
   orcamento: boolean;
   diario: PlanoDiario;
 }
-/** "extras": só tem extras (Calculadora e/ou Kit): entra, mas só nos ecrãs dos extras. */
+/** "extras": sem o Orçamentos por Voz, mas com extras e/ou Diário: entra, só nos ecrãs do que tem. */
 export type EstadoDireitos =
   | { estado: "sem_sessao" | "sem_acesso" }
   | { estado: "ok" | "extras"; direitos: Direitos };
@@ -91,8 +91,11 @@ export async function obterDireitos(): Promise<EstadoDireitos> {
   const escopo = (sessao.session.user.app_metadata as { escopo?: string } | undefined)?.escopo;
   const chaves = (data ?? []).map((l: { product_key: string }) => l.product_key);
   const direitos = calcularDireitos(chaves, escopo);
-  if (direitos.orcamento || (escopo === "orcamentos" && direitos.diario)) return { estado: "ok", direitos };
-  return chaves.some((c) => CHAVES_ENTRADA.includes(c)) ? { estado: "extras", direitos } : { estado: "sem_acesso" };
+  if (direitos.orcamento) return { estado: "ok", direitos };
+  // Sem o Orçamentos por Voz (reembolsado, ou front ainda por pagar no Multibanco): entra só no que tem
+  // (extras e/ou as obras do Diário), nunca nos orçamentos.
+  const temDiario = escopo === "orcamentos" && !!direitos.diario;
+  return chaves.some((c) => CHAVES_ENTRADA.includes(c)) || temDiario ? { estado: "extras", direitos } : { estado: "sem_acesso" };
 }
 
 /**

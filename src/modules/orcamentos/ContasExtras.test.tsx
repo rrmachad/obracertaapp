@@ -5,13 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Os quatro tipos de conta: só o Orçamentos por Voz, só a Calculadora, só o Kit, e tudo.
 let direitos = new Set<string>();
 const estado = () =>
-  direitos.has("orcamento_voz") ? "ok" : direitos.has("materiais") || direitos.has("clientes") ? "extras" : "sem_acesso";
+  direitos.has("orcamento_voz")
+    ? "ok"
+    : direitos.has("materiais") || direitos.has("clientes") || direitos.has("diario_obra")
+      ? "extras"
+      : "sem_acesso";
 vi.mock("./lib/acesso", async (original) => ({
   ...(await original<typeof import("./lib/acesso")>()),
   obterEstadoAcesso: async () => estado(),
   obterDireitos: async () => {
     const e = estado();
-    return e === "sem_acesso" ? { estado: e } : { estado: e, direitos: { orcamento: e === "ok", diario: null } };
+    return e === "sem_acesso" ? { estado: e } : { estado: e, direitos: { orcamento: e === "ok", diario: direitos.has("diario_obra") ? "completo" : null } };
   },
 }));
 const linkDoExtra = vi.fn((_c: string) => Promise.resolve("https://storage.test/kit.pdf"));
@@ -40,6 +44,8 @@ const abrir = (caminho: string) =>
           <Route index element={<p>lista de orçamentos</p>} />
           <Route path="o/:id" element={<p>editor de orçamento</p>} />
           <Route path="materiais" element={<Materiais />} />
+          <Route path="obras" element={<p>lista de obras</p>} />
+          <Route path="obras/:id" element={<p>obra aberta</p>} />
         </Route>
         <Route path="/entrar" element={<p>pagina entrar</p>} />
       </Routes>
@@ -98,6 +104,21 @@ describe("contas por tipo de direito", () => {
     unmount();
     abrir("/materiais");
     expect(await screen.findByLabelText("Que trabalho vai fazer?")).toBeInTheDocument();
+  });
+
+  it("só o Diário de Obra (app reembolsada): abre as obras, mas os orçamentos ficam fechados", async () => {
+    direitos = new Set(["diario_obra"]);
+    const { unmount } = abrir("/obras");
+    expect(await screen.findByText("lista de obras")).toBeInTheDocument();
+    unmount();
+    const r2 = abrir("/obras/abc");
+    expect(await screen.findByText("obra aberta")).toBeInTheDocument();
+    r2.unmount();
+    abrir("/");
+    const ecra = await screen.findByTestId("so-extras");
+    expect(screen.queryByText("lista de orçamentos")).toBeNull();
+    await within(ecra).findByText("A sua conta tem o Diário de Obra.");
+    expect(within(ecra).getByRole("link", { name: "Abrir as minhas obras" })).toHaveAttribute("href", "/obras");
   });
 
   it("sem nenhum direito: continua «Esta conta ainda não tem acesso»", async () => {

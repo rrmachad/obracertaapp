@@ -123,7 +123,9 @@
       "clientes": "A sua conta tem o Kit Clientes Diretos.",
       "ambos": "A sua conta tem a Calculadora de Materiais e o Kit Clientes Diretos.",
       "voz": "Os orçamentos por voz fazem parte do Orçamentos por Voz, que se compra à parte.",
-      "comprar": "Comprar o Orçamentos por Voz"
+      "comprar": "Comprar o Orçamentos por Voz",
+      "diario": "A sua conta tem o {plano}.",
+      "abrirObras": "Abrir as minhas obras"
     }
   },
   "vendas": {
