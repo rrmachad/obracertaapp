@@ -46,5 +46,7 @@ export function opcoesPdf(perfil: { empresa_nome?: string; empresa_logo_url?: st
     locale: pt,
     empresaNome: perfil?.empresa_nome || undefined,
     logoUrl: completo ? perfil?.empresa_logo_url || undefined : undefined,
+    // 3 fotos por linha (cabem mais na página 1) e o título «Fotografias» nunca fica sozinho no fim da página.
+    fotos: { colunas: 3, manterTitulo: true },
   };
 }

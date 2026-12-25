@@ -74,7 +74,7 @@ describe("páginas /upsell e /downsell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
     expect(await screen.findByRole("heading", { level: 1, name: /Só tem uma obra de cada vez/ })).toBeInTheDocument();
     expect(screen.getAllByText("9,90 €")).toHaveLength(2);
-    expect(screen.getByText("Quem esteve na obra e os equipamentos usados.")).toBeInTheDocument();
+    expect(screen.getByText("Quem esteve na obra e os equipamentos usados, no registo e no relatório do dia.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
     expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
     unmount();

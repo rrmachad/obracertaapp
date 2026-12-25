@@ -864,7 +864,7 @@
     "recusar": "Não, obrigado. Fico só com os orçamentos.",
     "precoLinha": "IVA incluído · pagamento único, sem mensalidade",
     "selos": "30 dias de garantia · Cartão, MB WAY ou Multibanco",
-    "comoFunciona": "Como funciona: Fotografa → Anota → Envia",
+    "comoFunciona": "Como funciona: Fotografe → Escreva → Envie",
     "garantiaTitulo": "30 dias para experimentar",
     "garantia": "Se não lhe servir, peça o reembolso na Hotmart (no e-mail de confirmação da compra ou na sua conta de comprador) ou escreva para apoio.obracerta@gmail.com. Devolvemos os {preco} na totalidade. Não tem de explicar nem provar nada.",
     "upsell": {
@@ -909,7 +909,7 @@
       "fora1": "Várias obras ao mesmo tempo.",
       "fora2": "Relatório da semana.",
       "fora3": "O seu logótipo nos relatórios.",
-      "fora4": "Quem esteve na obra e os equipamentos usados.",
+      "fora4": "Quem esteve na obra e os equipamentos usados, no registo e no relatório do dia.",
       "foraNota": "Se um dia precisar de mais, pode passar ao Diário de Obra dentro da app."
     }
   }
