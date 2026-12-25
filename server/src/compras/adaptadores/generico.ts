@@ -68,6 +68,7 @@ export function interpretar(corpo: unknown): { evento?: EventoCompra; erro?: str
       produtos,
       valor: typeof c.valor === "number" && Number.isFinite(c.valor) ? c.valor : undefined,
       moeda: str(c.moeda, 10),
+      referencia: str(c.referencia, 80),
       data: new Date(data).toISOString(),
       bruto: corpo,
     },

@@ -141,6 +141,25 @@ export function criarRepositorioSupabase(
       return (data?.length ?? 0) > 0;
     },
 
+    async emailDoUtilizador(userId) {
+      const { data, error } = await sb.auth.admin.getUserById(userId);
+      if (error) {
+        if (/not found|user_not_found/i.test(error.message)) return null;
+        falhou("ler utilizador", error);
+      }
+      return data?.user?.email?.toLowerCase() ?? null;
+    },
+
+    async temOutroAcessoAtivo(userId, plataforma, pedido) {
+      const { data, error } = await sb
+        .from("entitlements")
+        .select("source_platform, source_order_id")
+        .eq("user_id", userId)
+        .eq("status", "active");
+      if (error) falhou("verificar outros acessos", error);
+      return (data ?? []).some((a) => !(a.source_platform === plataforma && a.source_order_id === pedido));
+    },
+
     async gerarCodigoAcesso(email): Promise<CodigoAcesso> {
       const { data, error } = await sb.auth.admin.generateLink({
         type: "magiclink",

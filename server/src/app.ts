@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { entrarComLink, pedirCodigo, pedirLink, type DepsAcesso } from "./acesso.js";
 import { processarEvento, type DepsNucleo } from "./compras/nucleo.js";
+import { criarReferencia } from "./compras/referencia.js";
 import * as hotmart from "./compras/adaptadores/hotmart.js";
 import * as generico from "./compras/adaptadores/generico.js";
 import { interpretarVoz, LIMITE_AUDIO, type DepsVoz } from "./voz.js";
@@ -16,6 +17,10 @@ export interface DepsApp {
   genericoSegredo?: string;
   /** Ausente = voz desativada (404): faltam ELEVENLABS_API_KEY ou APIMART_API_KEY. */
   voz?: DepsVoz;
+  /** Referência assinada da conta para os links de compra dentro da app. Ausente = 404. */
+  referencia?: { utilizadorDoToken: (token: string) => Promise<string | null>; segredo: string };
+  /** Oferta do Diário dentro da app (chave DIARIO_OFERTA). Ausente = desligada. */
+  ofertaDiario?: boolean;
   agora: () => number;
   log: (linha: string) => void;
 }
@@ -84,6 +89,7 @@ const ROTAS: Record<string, string> = {
   "/api/orcamentos/acesso/link": "POST",
   "/api/orcamentos/saude": "GET",
   "/api/orcamentos/voz/interpretar": "POST",
+  "/api/orcamentos/compra/referencia": "GET",
 };
 
 export function criarManipulador(deps: DepsApp) {
@@ -94,7 +100,8 @@ export function criarManipulador(deps: DepsApp) {
       if (
         !metodo ||
         (caminho.endsWith("/generico") && !deps.genericoSegredo) ||
-        (caminho.endsWith("/voz/interpretar") && !deps.voz)
+        (caminho.endsWith("/voz/interpretar") && !deps.voz) ||
+        (caminho.endsWith("/compra/referencia") && !deps.referencia)
       ) {
         return responder(res, 404, { ok: false, erro: "nao_encontrado" });
       }
@@ -102,13 +109,22 @@ export function criarManipulador(deps: DepsApp) {
         res.setHeader("Allow", metodo);
         return responder(res, 405, { ok: false, erro: "metodo_nao_permitido" });
       }
-      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true, voz: Boolean(deps.voz) });
+      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true, voz: Boolean(deps.voz), diario: Boolean(deps.ofertaDiario) });
 
       if (caminho.endsWith("/voz/interpretar") && deps.voz) {
         const audio = await lerBytes(req, LIMITE_AUDIO);
         const tipo = (header(req, "content-type") ?? "").split(";")[0]!.trim().toLowerCase();
         const r = await interpretarVoz(header(req, "authorization"), audio, tipo, deps.voz);
         return responder(res, r.status, r.corpo);
+      }
+
+      if (caminho.endsWith("/compra/referencia") && deps.referencia) {
+        const token = (header(req, "authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+        if (!token) return responder(res, 401, { ok: false, erro: "sem_sessao" });
+        const uid = await deps.referencia.utilizadorDoToken(token);
+        if (!uid) return responder(res, 401, { ok: false, erro: "sem_sessao" });
+        res.setHeader("Cache-Control", "no-store");
+        return responder(res, 200, { ok: true, referencia: criarReferencia(uid, deps.referencia.segredo) });
       }
 
       const bruto = await lerCorpo(req);

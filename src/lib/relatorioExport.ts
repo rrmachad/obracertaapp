@@ -168,6 +168,13 @@ export interface PDFOptions {
   empresaNome?: string;
   textos?: Partial<TextosRelatorio>;
   locale?: Locale;
+  /** Opcional (módulo PT): fotos por linha e título sempre junto da 1.ª linha. Sem isto, fica como sempre foi. */
+  fotos?: OpcoesFotos;
+}
+
+export interface OpcoesFotos {
+  colunas?: number;
+  manterTitulo?: boolean;
 }
 
 interface DailyReportData {
@@ -238,14 +245,29 @@ async function addPhotosToPDF(
   pageHeight: number,
   lineHeight: number,
   showHeader: boolean = true,
-  textos: TextosRelatorio = TEXTOS_PT_BR
+  textos: TextosRelatorio = TEXTOS_PT_BR,
+  opcoes: OpcoesFotos = {}
 ): Promise<number> {
   if (!photos || photos.length === 0) return startY;
 
   let y = startY;
-  const photoMaxWidth = (maxWidth - 10) / 2; // Two photos per row with gap
+  const cols = Math.max(1, Math.floor(opcoes.colunas ?? 2));
+  const photoMaxWidth = (maxWidth - 10 * (cols - 1)) / cols; // `cols` photos per row with gap
   const photoMaxHeight = 60;
   const captionHeight = 12; // Space for caption
+
+  // Pré-carregadas só com manterTitulo, para saber a altura da 1.ª linha antes de escrever o título.
+  const preCarregadas = opcoes.manterTitulo ? await Promise.all(photos.map((f) => loadImageAsBase64(f.url))) : null;
+  if (opcoes.manterTitulo && preCarregadas) {
+    const primeira = preCarregadas.find(Boolean);
+    const alturaLinha = primeira
+      ? primeira.height * Math.min(photoMaxWidth / primeira.width, photoMaxHeight / primeira.height)
+      : photoMaxHeight;
+    if (y + (showHeader ? lineHeight : 0) + alturaLinha > pageHeight - 30) {
+      doc.addPage();
+      y = 20;
+    }
+  }
 
   if (showHeader) {
     doc.setFont('helvetica', 'bold');
@@ -260,7 +282,7 @@ async function addPhotosToPDF(
 
   for (let i = 0; i < photos.length; i++) {
     const photo = photos[i];
-    const imageData = await loadImageAsBase64(photo.url);
+    const imageData = preCarregadas ? preCarregadas[i] : await loadImageAsBase64(photo.url);
 
     if (imageData) {
       // Calculate scaled dimensions
@@ -309,8 +331,8 @@ async function addPhotosToPDF(
         }
 
         // Move to next position
-        if (i % 2 === 0) {
-          photoX = margin + photoMaxWidth + 10;
+        if (i % cols !== cols - 1) {
+          photoX = margin + ((i % cols) + 1) * (photoMaxWidth + 10);
         } else {
           // End of row - add captions
           doc.setFont('helvetica', 'italic');
@@ -337,7 +359,7 @@ async function addPhotosToPDF(
   }
 
   // If last row had an odd number of photos, add remaining captions and move y down
-  if (photos.length % 2 !== 0) {
+  if (photos.length % cols !== 0) {
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(8);
     doc.setTextColor(80);
@@ -530,7 +552,7 @@ export async function generateDailyReportPDF(
   // Photos
   if (registro.fotos && registro.fotos.length > 0) {
     const pageHeight = doc.internal.pageSize.getHeight();
-    y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, true, textos);
+    y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, true, textos, options?.fotos);
   }
 
   // Add page numbers to all pages
@@ -711,7 +733,7 @@ export async function generateWeeklyReportPDF(
       y = addPhotoDateSeparator(doc, dataFormatada.toUpperCase(), y, margin, maxWidth);
       y += 5;
 
-      y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, false, textos);
+      y = await addPhotosToPDF(doc, registro.fotos, y, margin, maxWidth, pageHeight, lineHeight, false, textos, options?.fotos);
       y += lineHeight;
     }
   }

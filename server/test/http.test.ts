@@ -8,6 +8,7 @@ import { assinar } from "../src/compras/adaptadores/generico.js";
 import { lerConfig } from "../src/config.js";
 import { criarEnviadorCompraAntiga, criarEnviadorResend, modeloBoasVindas, modeloCodigo, modeloCompraAntiga, modeloLink } from "../src/email.js";
 import { hashToken } from "../src/linkAcesso.js";
+import { lerReferencia } from "../src/compras/referencia.js";
 import { EmailMemoria, RepoMemoria } from "./fakes.js";
 
 const HOTTOK = "hottok-teste";
@@ -33,6 +34,10 @@ before(async () => {
     hottok: HOTTOK,
     hotmartApi: { obterEstadoTransacao: async () => estadoApi },
     genericoSegredo: SEGREDO,
+    referencia: {
+      utilizadorDoToken: async (t) => (t === "token-bom" ? "6c28f95b-e1ab-434e-a777-9dbbf352b15c" : null),
+      segredo: "segredo-ref",
+    },
     agora: () => agora,
     log,
   });
@@ -60,7 +65,7 @@ function webhookHotmart(id: string, event: string, tx = "HP1", emailComprador = 
 }
 
 test("saúde, 404, 405", async () => {
-  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true, voz: false });
+  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true, voz: false, diario: false });
   assert.equal((await fetch(base + "/api/nada")).status, 404);
   assert.equal((await fetch(base + "/api/orcamentos/saude", { method: "POST" })).status, 405);
   assert.equal((await fetch(base + "/api/orcamentos/compra/hotmart")).status, 405);
@@ -153,6 +158,15 @@ test("acesso/codigo: quem só tem um extra (materiais ou clientes) também receb
   }
   await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual(email.codigos.slice(antes).map((c) => c.para), ["so-calc@exemplo.pt", "so-kit@exemplo.pt"]);
+});
+
+test("acesso/codigo: quem só tem o Diário (front ainda por Multibanco) também recebe o código", async () => {
+  repo.adicionarUtilizadorExistente("so-diario@exemplo.pt");
+  repo.acessos.push({ userId: "u", plataforma: "hotmart", pedido: "d", email: "so-diario@exemplo.pt", productKey: "diario_obra", status: "active" });
+  const antes = email.codigos.length;
+  assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "so-diario@exemplo.pt" }))).status, 200);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(email.codigos.slice(antes).map((c) => c.para), ["so-diario@exemplo.pt"]);
 });
 
 test("acesso/codigo: email inválido 400; limite por email (3) devolve 429", async () => {
@@ -320,4 +334,23 @@ test("config: lista os nomes em falta sem imprimir valores", () => {
   assert.equal(c.porta, 3001);
   assert.equal(c.siteUrl, "https://obracerta.pro");
   assert.equal(c.genericoSegredo, undefined);
+});
+
+test("referência da conta: sem sessão 401; com sessão devolve uma referência assinada da própria conta", async () => {
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia")).status, 401);
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia", { headers: { Authorization: "Bearer mau" } })).status, 401);
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia", { method: "POST" })).status, 405);
+  const r = await fetch(base + "/api/orcamentos/compra/referencia", { headers: { Authorization: "Bearer token-bom" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  const j = (await r.json()) as { referencia: string };
+  assert.equal(lerReferencia(j.referencia, "segredo-ref"), "6c28f95b-e1ab-434e-a777-9dbbf352b15c");
+});
+
+test("chave da oferta do Diário: DIARIO_OFERTA=1 liga, tudo o resto deixa desligada", () => {
+  const base = { SUPABASE_URL: "u", SUPABASE_SECRET_KEY: "s", RESEND_API_KEY: "r", HOTMART_HOTTOK: "h", HOTMART_CLIENT_ID: "c", HOTMART_CLIENT_SECRET: "c", HOTMART_BASIC: "b" };
+  assert.equal(lerConfig(base).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: "0" }).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: "sim" }).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: " 1 " }).ofertaDiario, true);
 });

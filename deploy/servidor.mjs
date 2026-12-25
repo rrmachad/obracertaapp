@@ -66,6 +66,8 @@ async function ficheiroExiste(caminho) {
   }
 }
 
+const SEM_INDICE = /^\/orcamentos\/(upsell|downsell)\/?$/;
+
 export function criarServidor(distDir) {
   const raiz = path.resolve(distDir);
   // Os ficheiros não mudam durante a vida do processo (cada deploy reinicia), por isso a cache é segura.
@@ -186,6 +188,8 @@ export function criarServidor(distDir) {
         "X-Content-Type-Options": "nosniff",
         Vary: "Accept-Encoding",
       };
+      // Páginas do funil depois da compra (/upsell e /downsell): fora dos motores de busca.
+      if (SEM_INDICE.test(pathname)) cabecalhos["X-Robots-Tag"] = "noindex, nofollow";
 
       if (COMPRIMIVEIS.has(ext) && corpo.length > LIMITE_COMPRESSAO) {
         const aceita = String(req.headers["accept-encoding"] ?? "");

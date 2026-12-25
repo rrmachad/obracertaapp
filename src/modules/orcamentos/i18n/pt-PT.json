@@ -2,6 +2,9 @@
   "marca": "Obra Certa",
   "layout": {
     "rotulo": "Orçamentos",
+    "navegacao": "Secções",
+    "orcamentos": "Orçamentos",
+    "obras": "Obras",
     "rodape": "© {ano} Obra Certa. Orçamentos para quem trabalha em obras."
   },
   "inicio": {
@@ -100,6 +103,11 @@
     "sair": "Sair desta conta",
     "cancelar": "Cancelar"
   },
+  "carregar": {
+    "aCarregar": "A carregar…",
+    "erroTitulo": "Não foi possível abrir esta página",
+    "erroTexto": "A ligação pode estar fraca. Tente de novo."
+  },
   "acesso": {
     "aVerificar": "A verificar o acesso…",
     "semAcessoTitulo": "Esta conta ainda não tem acesso",
@@ -115,7 +123,9 @@
       "clientes": "A sua conta tem o Kit Clientes Diretos.",
       "ambos": "A sua conta tem a Calculadora de Materiais e o Kit Clientes Diretos.",
       "voz": "Os orçamentos por voz fazem parte do Orçamentos por Voz, que se compra à parte.",
-      "comprar": "Comprar o Orçamentos por Voz"
+      "comprar": "Comprar o Orçamentos por Voz",
+      "diario": "A sua conta tem o {plano}.",
+      "abrirObras": "Abrir as minhas obras"
     }
   },
   "vendas": {
@@ -359,6 +369,16 @@
         "media": "Confiança média.",
         "baixa": "Confiança baixa: confirme com o seu preço."
       }
+    },
+    "ponte": {
+      "titulo": "Orçamento aprovado: começar a obra?",
+      "texto": "Abra o Diário desta obra com o nome do cliente e a morada já preenchidos.",
+      "comecar": "Começar a obra",
+      "ligadaTitulo": "Este orçamento já tem a obra no Diário.",
+      "abrir": "Abrir a obra",
+      "semDiario": "Com o Diário de Obra regista cada dia, com fotografias, e envia o PDF ao cliente.",
+      "conhecer": "Conhecer o Diário de Obra",
+      "verObras": "Ver as minhas obras"
     },
     "voltarLista": "Orçamentos",
     "estado": {
@@ -705,6 +725,109 @@
       }
     }
   },
+  "diario": {
+    "plano": {
+      "completo": "Diário de Obra",
+      "essencial": "Diário Essencial"
+    },
+    "cancelar": "Cancelar",
+    "aGuardar": "A guardar…",
+    "estado": {
+      "planejamento": "A preparar",
+      "em_andamento": "Em curso",
+      "pausada": "Parada",
+      "concluida": "Concluída"
+    },
+    "clima": {
+      "ensolarado": "Sol",
+      "parcialmente_nublado": "Sol e nuvens",
+      "nublado": "Nublado",
+      "chuvoso": "Chuva"
+    },
+    "oferta": {
+      "titulo": "Diário de Obra",
+      "subtitulo": "O registo de cada dia da obra, com fotografias, pronto a enviar ao cliente em PDF.",
+      "b1": "Escreva o que se fez hoje e junte até 10 fotografias, direto do telemóvel.",
+      "b2": "Tempo, trabalhos e observações de cada dia guardados por obra.",
+      "b3": "PDF do dia com o nome da sua empresa, para mandar pelo WhatsApp.",
+      "b4": "Prova do que foi feito e quando, se o cliente tiver dúvidas.",
+      "completo": "Diário de Obra",
+      "completoTexto": "Obras sem limite, relatório semanal em PDF e o seu logótipo nos relatórios.",
+      "comprarCompleto": "Quero o Diário de Obra",
+      "essencial": "Diário Essencial",
+      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Se um dia precisar de mais obras, compra o Diário de Obra à parte.",
+      "comprarEssencial": "Quero o Essencial",
+      "emBreve": "Disponível em breve",
+      "aAbrir": "A abrir o pagamento…",
+      "rodape": "Use o mesmo email desta conta. O Diário aparece aqui assim que o pagamento for confirmado."
+    },
+    "obras": {
+      "titulo": "As minhas obras",
+      "nova": "Nova obra",
+      "nome": "Nome da obra",
+      "nomeExemplo": "Ex.: Remodelação cozinha — D. Ana",
+      "morada": "Morada (opcional)",
+      "moradaExemplo": "Ex.: Rua da Praia 12, Ovar",
+      "criar": "Criar obra",
+      "vazioTitulo": "Ainda não tem obras",
+      "vazioTexto": "Crie a primeira obra e comece o registo de hoje."
+    },
+    "limite": {
+      "titulo": "O Diário Essencial tem uma obra ativa de cada vez",
+      "texto": "Para abrir outra obra, marque a atual como concluída. Para várias obras ao mesmo tempo, é o Diário de Obra (compra à parte).",
+      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro.",
+      "passar": "Comprar o Diário de Obra · {preco}"
+    },
+    "obra": {
+      "voltar": "← As minhas obras",
+      "estado": "Estado da obra",
+      "naoEncontrada": "Não encontrei esta obra."
+    },
+    "hoje": {
+      "titulo": "Registo de hoje",
+      "tituloEditar": "Registo de hoje (guardado)",
+      "tempo": "Tempo",
+      "trabalhos": "O que se fez hoje",
+      "trabalhosExemplo": "Ex.: Picagem da parede da cozinha e assentamento de 12 m² de azulejo.",
+      "observacoes": "Observações (opcional)",
+      "observacoesExemplo": "Ex.: Falta o material da casa de banho; cliente pediu mudar a cor.",
+      "fotos": "Fotografias ({n} de {max})",
+      "juntarFoto": "Juntar",
+      "tirarFoto": "Tirar fotografia",
+      "guardar": "Guardar o dia",
+      "guardado": "Dia guardado."
+    },
+    "pdf": {
+      "doDia": "PDF do dia para o cliente",
+      "curto": "PDF",
+      "aGerar": "A preparar…"
+    },
+    "semana": {
+      "titulo": "Relatório da semana",
+      "texto": "Os últimos 7 dias desta obra num só PDF, com o seu logótipo.",
+      "gerar": "PDF da semana",
+      "soCompleto": "O relatório semanal com logótipo faz parte do Diário de Obra."
+    },
+    "historico": {
+      "titulo": "Dias anteriores",
+      "vazio": "Ainda não há dias anteriores.",
+      "fotos": "{n} fotografia(s)"
+    },
+    "erro": {
+      "carregar": "Não consegui carregar o Diário. Verifique a internet e tente de novo.",
+      "guardar": "Não consegui guardar. Verifique a internet e tente de novo.",
+      "foto": "Uma fotografia não foi enviada. Tente de novo."
+    },
+    "equipa": {
+      "titulo": "Quem esteve na obra",
+      "equipamentos": "Equipamentos usados",
+      "outraFuncao": "Outra função",
+      "outroEquipamento": "Outro equipamento",
+      "juntar": "Juntar",
+      "menos": "Menos um: {nome}",
+      "mais": "Mais um: {nome}"
+    }
+  },
   "legal": {
     "voltar": "← Voltar",
     "privacidade": {
@@ -736,5 +859,86 @@
     "outro": "Abra esta página no telemóvel para instalar a app.",
     "perfilItem": "Instalar a app no telemóvel",
     "fechar": "Fechar"
+  },
+  "funil": {
+    "compraFeita": "✔ Encomenda recebida. O acesso chega ao seu e-mail quando o pagamento for confirmado.",
+    "mesmoEmail": "Abre um novo pagamento seguro na Hotmart: cartão, MB WAY ou Multibanco. Use o mesmo e-mail da compra da app: o Diário junta-se à mesma conta e aparece assim que o pagamento for confirmado.",
+    "recusar": "Não, obrigado. Fico só com os orçamentos.",
+    "precoLinha": "IVA incluído · pagamento único, sem mensalidade",
+    "selos": "30 dias de garantia · Cartão, MB WAY ou Multibanco",
+    "umaVez": "uma vez",
+    "comoFunciona": "Como funciona: Fotografe → Escreva → Envie",
+    "masTitulo": "Mas…",
+    "exemplo": "(exemplo)",
+    "garantiaTitulo": "30 dias para experimentar.",
+    "garantia": "Se não lhe servir, peça o reembolso na Hotmart (no e-mail de confirmação da compra ou na sua conta de comprador) ou escreva para apoio.obracerta@gmail.com. Devolvemos os {preco} na totalidade. Não tem de provar nada.",
+    "upsell": {
+      "plano": "Diário de Obra",
+      "titulo": "Orçamento por escrito. Obra de boca. Quem paga o extra?",
+      "subtitulo": "O Diário de Obra põe a obra por escrito, dia a dia, e o cliente recebe o relatório no WhatsApp com o seu nome e o seu logótipo.",
+      "imagemAlt": "Exemplo ilustrativo: registo do dia no telemóvel e relatório do dia em PDF, com logótipo, equipa, equipamentos e fotografias.",
+      "comprar": "SIM, QUERO O DIÁRIO DE OBRA",
+      "bocaTitulo": "O que a obra de boca lhe custa",
+      "bocaIntro": "O orçamento ficou escrito. Mas, se o resto da obra fica de boca, o dinheiro começa a fugir a meio:",
+      "boca1T": "O extra que sai de graça.",
+      "boca1": "A meio da obra, o cliente pede «já agora, pinte-me também o teto». Combina-se de boca. Na hora de receber, ninguém se lembra, e esse trabalho arrisca-se a ficar por pagar.",
+      "boca2T": "O trabalho parado para atender.",
+      "boca2": "O cliente liga a meio do dia a perguntar como vai a obra. Você larga o que está a fazer, limpa as mãos e explica.",
+      "boca3T": "As fotos que não aparecem.",
+      "boca3": "Tirou o antes e o depois, mas estão no telemóvel, no meio das da família, sem dizer de que obra são nem o que se fez nesse dia.",
+      "boca4T": "A conversa na hora de receber.",
+      "boca4": "O cliente acha que faltou qualquer coisa ou que demorou demais. Sem nada escrito, é a sua palavra contra a dele.",
+      "bocaFecho": "O orçamento já não é de boca. O resto da obra também não precisa de ser.",
+      "passo1": "No orçamento aprovado, toque em «Começar a obra». A obra fica criada com o nome do cliente e a morada.",
+      "passo2": "No fim do dia, tire as fotografias do que avançou (até 10) e escreva o que se fez. O extra que o cliente pediu vai nas observações desse dia.",
+      "passo3": "Envie ao cliente o relatório do dia, em PDF, pelo WhatsApp, com o seu nome e o seu logótipo.",
+      "temTitulo": "O que fica a ter",
+      "tem1": "Obras sem limite, cada uma com o nome e a morada.",
+      "tem2": "«Começar a obra» a partir de um orçamento aprovado.",
+      "tem3": "Registo do dia: o que se fez, o tempo, observações e até 10 fotografias.",
+      "tem4": "Quem esteve na obra e os equipamentos usados, no registo e no relatório do dia.",
+      "tem5": "Relatório do dia e relatório da semana, com o seu nome e o seu logótipo.",
+      "tem6": "Na mesma app e na mesma conta. Sem instalar nada. Sem mensalidade.",
+      "mas1P": "«Já tiro fotos no telemóvel.»",
+      "mas1R": "Ótimo: são essas que vai usar. A diferença é que ficam na obra certa, junto do que se fez nesse dia, e o cliente recebe-as arrumadas num relatório com o seu nome, em vez de fotos soltas no WhatsApp.",
+      "mas2P": "«Não tenho tempo ao fim do dia.»",
+      "mas2R": "Não tem de escrever relatório nenhum. São as fotos que já tira e umas linhas sobre o que se fez. O relatório do dia monta-se sozinho.",
+      "mas3P": "«O meu cliente é de confiança.»",
+      "mas3R": "Ainda bem. O Diário não é para desconfiar dele: é para ele ver a obra sem ter de ligar e para os dois se lembrarem do mesmo. E o registo fica consigo, mesmo que não o envie.",
+      "mas4P": "«É mais uma coisa para pagar.»",
+      "mas4R": "São 29,90 €, uma vez, sem mensalidade. Um extra de 50 € esquecido já custa mais do que o Diário de Obra inteiro.",
+      "conta": "Um extra de 50 € esquecido já custa mais do que o Diário de Obra inteiro."
+    },
+    "downsell": {
+      "plano": "Diário Essencial",
+      "titulo": "Uma obra de cada vez? Então pague só por ela.",
+      "subtitulo": "Registe a obra que tem agora, dia a dia, e envie ao cliente o relatório pelo WhatsApp, com o seu nome.",
+      "imagemAlt": "Exemplo ilustrativo: registo do dia no telemóvel e relatório do dia em PDF, com fotografias.",
+      "comprar": "SIM, QUERO O DIÁRIO ESSENCIAL",
+      "foraLinha": "Para quem tem uma obra de cada vez. Sem logótipo, relatório da semana, equipa nem equipamentos: isso é do Diário de Obra.",
+      "obra": "Na obra que tem agora, quantas coisas já se combinaram de boca? Um extra, uma troca de material, um dia a mais.",
+      "conta": "Um extra de 50 € esquecido custa mais do que cinco Diários Essenciais.",
+      "passo1": "No orçamento aprovado, toque em «Começar a obra» (ou crie a obra à mão).",
+      "passo2": "No fim do dia, tire as fotografias do que avançou (até 10) e escreva o que se fez. O extra que o cliente pediu vai nas observações desse dia.",
+      "passo3": "Envie ao cliente o relatório do dia, em PDF, pelo WhatsApp, com o seu nome.",
+      "passosFecho": "O que se fez, e o extra que se combinou, fica escrito no dia em que aconteceu. E o cliente vê a obra sem ter de ligar.",
+      "paraQuemTitulo": "O Diário Essencial é para si se:",
+      "paraQuem1": "tem uma obra de cada vez;",
+      "paraQuem2": "quer que o cliente veja, dia a dia, o que se fez, com fotografias;",
+      "paraQuem3": "quer o relatório do dia com o seu nome, sem pagar pelo resto.",
+      "temRotulo": "O que tem",
+      "tem1": "Uma obra ativa de cada vez (quando a concluir, abre a seguinte).",
+      "tem2": "Registo do dia: o que se fez, o tempo, observações e até 10 fotografias.",
+      "tem3": "Relatório do dia em PDF, com o seu nome.",
+      "tem4": "Na mesma app e na mesma conta. Sem mensalidade.",
+      "maisRotulo": "Se precisar de mais, é o Diário de Obra:",
+      "maisTexto": "várias obras ao mesmo tempo, relatório da semana, o seu logótipo, e quem esteve na obra e os equipamentos usados, no registo e no relatório do dia. Se um dia precisar, compra o Diário de Obra dentro da app.",
+      "mas1P": "«Já tiro fotos no telemóvel.»",
+      "mas1R": "São essas que vai usar, agora na obra certa, com o que se fez nesse dia.",
+      "mas2P": "«Não tenho tempo ao fim do dia.»",
+      "mas2R": "São as fotos que já tira e umas linhas. O relatório do dia monta-se sozinho.",
+      "mas3P": "«É mais uma coisa para pagar.»",
+      "mas3R": "São 9,90 €, uma vez. Um terço do Diário de Obra, para a obra que tem nas mãos."
+    }
   }
 }

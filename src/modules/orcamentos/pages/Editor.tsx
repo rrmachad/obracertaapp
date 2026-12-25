@@ -11,6 +11,7 @@ import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
 import PerguntaIva from "../components/PerguntaIva";
+import PonteObra from "../components/PonteObra";
 import PosAprovacao from "../components/PosAprovacao";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
@@ -406,6 +407,8 @@ const Editor = () => {
       {orc.id && orc.estado === "aprovado" && (
         <PosAprovacao orcamento={orc} perfil={perfil} total={totais.total} />
       )}
+
+      <PonteObra orc={orc} />
 
       <section className="space-y-2" aria-labelledby="sec-cliente">
         <h2

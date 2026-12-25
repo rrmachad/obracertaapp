@@ -83,6 +83,7 @@ export function interpretar(corpo: unknown): EventoCompra | null {
   const data = Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : new Date().toISOString();
 
   const preco = compra.price ?? {};
+  const sck = texto(compra.origin?.sck);
   return {
     plataforma: "hotmart",
     event_id: eventId,
@@ -95,6 +96,7 @@ export function interpretar(corpo: unknown): EventoCompra | null {
     valor: typeof preco.value === "number" ? preco.value : undefined,
     moeda: texto(preco.currency_code) ?? texto(preco.currency_value),
     data,
+    referencia: sck && sck.startsWith("oc1.") ? sck : undefined,
     bruto: corpo,
   };
 }

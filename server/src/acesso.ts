@@ -4,8 +4,11 @@ import type { EnviadorEmail, Repositorio, SessaoCriada } from "./compras/nucleo.
 import { criarLinkAcesso, criarLinkAcessoOuNada, formatoTokenValido, hashToken, validadeDepoisDeUsar } from "./linkAcesso.js";
 
 export const CHAVE_PRODUTO = "orcamento_voz";
-/** Direitos que deixam entrar na app: o produto e cada extra (quem só comprou um extra entra para o usar). */
-export const CHAVES_ENTRADA = [CHAVE_PRODUTO, "materiais", "clientes"] as const;
+/**
+ * Direitos que deixam entrar na app: o produto, cada extra (quem só comprou um extra entra para o usar)
+ * e o Diário (quem pagou o front por Multibanco e o Diário por cartão tem só o Diário até o front confirmar).
+ */
+export const CHAVES_ENTRADA = [CHAVE_PRODUTO, "materiais", "clientes", "diario_obra", "diario_obra_lite"] as const;
 export const JANELA_MS = 10 * 60 * 1000;
 export const MAX_POR_EMAIL = 3;
 export const MAX_POR_IP = 20;

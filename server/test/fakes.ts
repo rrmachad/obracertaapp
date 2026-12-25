@@ -71,6 +71,14 @@ export class RepoMemoria implements Repositorio {
   async utilizadorIdPorEmail(email: string) {
     return this.utilizadores.find((u) => u.email === email)?.id ?? null;
   }
+  async emailDoUtilizador(userId: string) {
+    return this.utilizadores.find((u) => u.id === userId)?.email ?? null;
+  }
+  async temOutroAcessoAtivo(userId: string, plataforma: string, pedido: string) {
+    return this.acessos.some(
+      (a) => a.userId === userId && a.status === "active" && !(a.plataforma === plataforma && a.pedido === pedido),
+    );
+  }
   async criarContaDeCompra(d: { email: string; nome: string; telefone?: string }) {
     this.teste("criarContaDeCompra");
     const u: Utilizador = {
@@ -107,6 +115,7 @@ export class RepoMemoria implements Repositorio {
     return this.acessos.some((a) => a.email === email && a.productKey === productKey && a.status === "active");
   }
   async gerarCodigoAcesso(_email: string): Promise<CodigoAcesso> {
+    this.teste("gerarCodigoAcesso");
     this.codigos++;
     return { codigo: String(100000 + this.codigos) };
   }
@@ -136,6 +145,7 @@ export class EmailMemoria implements EnviadorEmail {
   boasVindas: { para: string; nome?: string; codigo: string; linkToken?: string }[] = [];
   codigos: { para: string; codigo: string; linkToken?: string }[] = [];
   linksEnviados: { para: string; linkToken: string }[] = [];
+  adicionados: { para: string; nome?: string; produtos: string[] }[] = [];
   async enviarLink(d: { para: string; linkToken: string }) {
     this.linksEnviados.push(d);
   }
@@ -144,6 +154,9 @@ export class EmailMemoria implements EnviadorEmail {
   }
   async enviarCodigo(d: { para: string; codigo: string; linkToken?: string }) {
     this.codigos.push(d);
+  }
+  async enviarProdutoAdicionado(d: { para: string; nome?: string; produtos: string[] }) {
+    this.adicionados.push(d);
   }
 }
 

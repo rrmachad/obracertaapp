@@ -1,9 +1,14 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import LimiteErro from "./components/LimiteErro";
+import { t } from "./i18n/t";
+import { comNovaTentativa } from "./lib/carregar";
 import Layout from "./layout/Layout";
 import ModuloRoute from "./ModuloRoute";
 import Editor from "./pages/Editor";
 import AcessoLink from "./pages/AcessoLink";
 import Entrar from "./pages/Entrar";
+import Funil from "./pages/Funil";
 import Legal from "./pages/Legal";
 import Lista from "./pages/Lista";
 import Materiais from "./pages/Materiais";
@@ -12,6 +17,16 @@ import NaoEncontrado from "./pages/NaoEncontrado";
 import Obrigado from "./pages/Obrigado";
 import Perfil from "./pages/Perfil";
 import Vendas from "./pages/Vendas";
+
+// O Diário (obras, fotos e PDF com jsPDF) só se descarrega quando se abre: o pacote base fica leve.
+const ObrasLista = lazy(comNovaTentativa(() => import("./diario/ObrasLista")));
+const DiarioModulo = lazy(comNovaTentativa(() => import("./diario/DiarioModulo")));
+
+const Preguicoso = ({ children }: { children: ReactNode }) => (
+  <LimiteErro>
+    <Suspense fallback={<p className="text-muted-foreground">{t("carregar.aCarregar")}</p>}>{children}</Suspense>
+  </LimiteErro>
+);
 
 // Sem sessão: a raiz mostra a página de vendas; os outros ecrãs do produto pedem para entrar.
 const SemSessao = () => (useLocation().pathname === "/" ? <Vendas /> : <Navigate to="/entrar" replace />);
@@ -34,6 +49,8 @@ const App = () => (
         <Route path="perfil" element={<Perfil />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="materiais" element={<Materiais />} />
+        <Route path="obras" element={<Preguicoso><ObrasLista /></Preguicoso>} />
+        <Route path="obras/:id" element={<Preguicoso><DiarioModulo /></Preguicoso>} />
       </Route>
       <Route path="/novo" element={<Navigate to="/o/novo" replace />} />
       <Route path="/conhecer" element={<Vendas />} />
@@ -46,6 +63,23 @@ const App = () => (
         element={
           <Layout>
             <Obrigado />
+          </Layout>
+        }
+      />
+      {/* Funil depois da compra do front: obrigado da Hotmart do 9109377 → /upsell → (recusa) /downsell → /obrigado. */}
+      <Route
+        path="/upsell"
+        element={
+          <Layout semRotulo>
+            <Funil passo="upsell" />
+          </Layout>
+        }
+      />
+      <Route
+        path="/downsell"
+        element={
+          <Layout semRotulo>
+            <Funil passo="downsell" />
           </Layout>
         }
       />

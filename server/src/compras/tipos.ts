@@ -22,6 +22,8 @@ export interface EventoCompra {
   moeda?: string;
   /** ISO 8601 */
   data: string;
+  /** Referência assinada da conta (sck do link de compra dentro da app); tem prioridade sobre o email. */
+  referencia?: string;
   /** Corpo original da plataforma (guardado em purchase_events.payload). */
   bruto?: unknown;
 }

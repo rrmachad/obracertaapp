@@ -7,11 +7,12 @@ vi.mock("./supabase", () => {
   const consulta = {
     select: () => consulta,
     in: (_c: string, v: unknown) => (filtros.push(v), consulta),
-    eq: () => Promise.resolve({ data: linhas, error: null }),
+    eq: () => consulta,
+    then: (ok: (r: unknown) => unknown) => Promise.resolve({ data: linhas, error: null }).then(ok),
   };
   return { supabase: { auth: { getSession: async () => ({ data: { session: sessao } }) }, from: () => consulta } };
 });
-import { obterEstadoAcesso } from "./acesso";
+import { obterDireitos, obterEstadoAcesso } from "./acesso";
 
 beforeEach(() => {
   sessao = { user: { id: "u" } };
@@ -38,5 +39,34 @@ describe("obterEstadoAcesso", () => {
   it("sem sessão", async () => {
     sessao = null;
     expect(await obterEstadoAcesso()).toBe("sem_sessao");
+  });
+});
+
+describe("obterDireitos", () => {
+  const comEscopo = (escopo: string) => ({ user: { id: "u", app_metadata: { escopo } } });
+  it("só o Diário de Obra (app reembolsada): entra só nas obras e extras, nunca nos orçamentos", async () => {
+    sessao = comEscopo("orcamentos");
+    linhas = [{ product_key: "diario_obra" }];
+    const r = await obterDireitos();
+    expect(r.estado).toBe("extras");
+    expect(r.estado === "extras" && r.direitos.orcamento).toBe(false);
+    expect(r.estado === "extras" && r.direitos.diario).toBe("completo");
+  });
+  it("só o Diário Essencial: também entra nas obras", async () => {
+    sessao = comEscopo("orcamentos");
+    linhas = [{ product_key: "diario_obra_lite" }];
+    const r = await obterDireitos();
+    expect(r.estado).toBe("extras");
+    expect(r.estado === "extras" && r.direitos.diario).toBe("essencial");
+  });
+  it("com o Orçamentos por Voz: ok", async () => {
+    sessao = comEscopo("orcamentos");
+    linhas = [{ product_key: "orcamento_voz" }, { product_key: "diario_obra" }];
+    expect((await obterDireitos()).estado).toBe("ok");
+  });
+  it("sem nada: sem acesso", async () => {
+    sessao = comEscopo("orcamentos");
+    linhas = [];
+    expect((await obterDireitos()).estado).toBe("sem_acesso");
   });
 });
