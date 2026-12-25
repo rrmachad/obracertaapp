@@ -1,5 +1,5 @@
 -- U8 · Ponte «Começar a obra»: um orçamento aprovado fica ligado à obra do Diário que gerou.
--- Correr no SQL Editor do projeto pkqizjqrvwwdpjhtkocd DEPOIS de 20261221000000_diario_trava_acesso.sql.
+-- Correr no SQL Editor do projeto pkqizjqrvwwdpjhtkocd DEPOIS de 20261228000000_diario_trava_acesso.sql.
 -- Pode correr-se mais de uma vez.
 
 alter table public.orcamentos

@@ -160,6 +160,15 @@ test("acesso/codigo: quem só tem um extra (materiais ou clientes) também receb
   assert.deepEqual(email.codigos.slice(antes).map((c) => c.para), ["so-calc@exemplo.pt", "so-kit@exemplo.pt"]);
 });
 
+test("acesso/codigo: quem só tem o Diário (front ainda por Multibanco) também recebe o código", async () => {
+  repo.adicionarUtilizadorExistente("so-diario@exemplo.pt");
+  repo.acessos.push({ userId: "u", plataforma: "hotmart", pedido: "d", email: "so-diario@exemplo.pt", productKey: "diario_obra", status: "active" });
+  const antes = email.codigos.length;
+  assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "so-diario@exemplo.pt" }))).status, 200);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(email.codigos.slice(antes).map((c) => c.para), ["so-diario@exemplo.pt"]);
+});
+
 test("acesso/codigo: email inválido 400; limite por email (3) devolve 429", async () => {
   assert.equal((await post("/api/orcamentos/acesso/codigo", JSON.stringify({ email: "x" }))).status, 400);
   const e = JSON.stringify({ email: "limite@exemplo.pt" });

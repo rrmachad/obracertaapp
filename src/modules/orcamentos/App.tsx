@@ -8,6 +8,7 @@ import ModuloRoute from "./ModuloRoute";
 import Editor from "./pages/Editor";
 import AcessoLink from "./pages/AcessoLink";
 import Entrar from "./pages/Entrar";
+import Funil from "./pages/Funil";
 import Legal from "./pages/Legal";
 import Lista from "./pages/Lista";
 import Materiais from "./pages/Materiais";
@@ -62,6 +63,23 @@ const App = () => (
         element={
           <Layout>
             <Obrigado />
+          </Layout>
+        }
+      />
+      {/* Funil depois da compra do front: obrigado da Hotmart do 9109377 → /upsell → (recusa) /downsell → /obrigado. */}
+      <Route
+        path="/upsell"
+        element={
+          <Layout>
+            <Funil passo="upsell" />
+          </Layout>
+        }
+      />
+      <Route
+        path="/downsell"
+        element={
+          <Layout>
+            <Funil passo="downsell" />
           </Layout>
         }
       />

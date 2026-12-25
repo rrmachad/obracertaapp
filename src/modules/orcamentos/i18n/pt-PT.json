@@ -724,7 +724,10 @@
     }
   },
   "diario": {
-    "plano": { "completo": "Diário Completo", "essencial": "Diário Essencial" },
+    "plano": {
+      "completo": "Diário Completo",
+      "essencial": "Diário Essencial"
+    },
     "cancelar": "Cancelar",
     "aGuardar": "A guardar…",
     "estado": {
@@ -845,5 +848,10 @@
     "outro": "Abra esta página no telemóvel para instalar a app.",
     "perfilItem": "Instalar a app no telemóvel",
     "fechar": "Fechar"
+  },
+  "funil": {
+    "compraFeita": "A sua encomenda da app foi recebida.",
+    "mesmoEmail": "Use o mesmo e-mail da compra da app: o Diário junta-se à mesma conta.",
+    "recusar": "Não, obrigado"
   }
 }

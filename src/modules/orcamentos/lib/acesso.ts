@@ -3,9 +3,17 @@ import { supabase } from "./supabase";
 export const CHAVE_PRODUTO = "orcamento_voz";
 export const CHAVE_DIARIO = "diario_obra";
 export const CHAVE_DIARIO_LITE = "diario_obra_lite";
-// Checkouts da Hotmart do Diário (upsell ~29 € e downsell 9 €). Vazio = oferta sem botão de compra.
-export const URL_COMPRA_DIARIO = "";
-export const URL_COMPRA_DIARIO_LITE = "";
+// Checkouts da Hotmart do Diário: Diário de Obra (produto 9344567) e Diário Essencial (9344660), registados a 20/12.
+// Só funcionam depois de a Hotmart aprovar os produtos. Vazio = oferta sem botão de compra («Disponível em breve»).
+export const URL_COMPRA_DIARIO = "https://pay.hotmart.com/R109081964S?off=bmn2zaue";
+export const URL_COMPRA_DIARIO_LITE = "https://pay.hotmart.com/N109082089U?off=ik9thcox";
+/** Vídeo das páginas /upsell e /downsell. null = sem vídeo (o lugar fica pronto; os vídeos ainda não existem). */
+export interface VideoOferta {
+  mp4: string;
+  poster?: string;
+}
+export const VIDEO_UPSELL: VideoOferta | null = null;
+export const VIDEO_DOWNSELL: VideoOferta | null = null;
 /** Preços do Diário com IVA (aprovados pelo dono a 20/12/2026). Mudam só aqui. */
 export const PRECO_DIARIO = 29.9;
 export const PRECO_DIARIO_LITE = 9.9;

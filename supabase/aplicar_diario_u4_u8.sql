@@ -1,5 +1,5 @@
 -- Obra Certa · Diário de Obra · SQL ÚNICO para colar no SQL Editor do projeto pkqizjqrvwwdpjhtkocd.
--- Junta, por esta ordem, U4 (20261221000000_diario_trava_acesso.sql) e U8 (20261222000000_orcamento_obra_ponte.sql).
+-- Junta, por esta ordem, U4 (20261228000000_diario_trava_acesso.sql) e U8 (20261228000001_orcamento_obra_ponte.sql).
 -- Correr só quando os produtos do Diário estiverem à venda na Hotmart: a U4 corta o Diário a contas de Orçamentos que não o compraram.
 -- Pode correr-se mais de uma vez.
 
@@ -159,7 +159,7 @@ create policy "diario_trava_fotos_delete"
 
 -- ===================== U8 =====================
 -- U8 · Ponte «Começar a obra»: um orçamento aprovado fica ligado à obra do Diário que gerou.
--- Correr no SQL Editor do projeto pkqizjqrvwwdpjhtkocd DEPOIS de 20261221000000_diario_trava_acesso.sql.
+-- Correr no SQL Editor do projeto pkqizjqrvwwdpjhtkocd DEPOIS de 20261228000000_diario_trava_acesso.sql.
 -- Pode correr-se mais de uma vez.
 
 alter table public.orcamentos

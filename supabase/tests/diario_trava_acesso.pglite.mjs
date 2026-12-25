@@ -1,6 +1,6 @@
-// Teste da migração 20261221000000_diario_trava_acesso.sql num Postgres em memória (PGlite), sem tocar no Supabase.
+// Teste da migração 20261228000000_diario_trava_acesso.sql num Postgres em memória (PGlite), sem tocar no Supabase.
 // Correr: numa pasta temporária `npm i @electric-sql/pglite@0.2`, copiar este ficheiro para lá e
-//   node diario_trava_acesso.pglite.mjs <caminho>/supabase/migrations/20261221000000_diario_trava_acesso.sql
+//   node diario_trava_acesso.pglite.mjs <caminho>/supabase/migrations/20261228000000_diario_trava_acesso.sql
 import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 const MIG = process.argv[2];

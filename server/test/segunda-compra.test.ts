@@ -115,3 +115,35 @@ test("email «produto adicionado»: nome do produto, sem código, com link para 
   assert.doesNotMatch(m.html, /código é válido/);
   assert.match(m.texto, /Não precisa de código novo/);
 });
+
+test("funil: recusa o Diário e compra o Essencial na mesma conta (sem código novo)", async () => {
+  const { repo, email, deps } = cenario();
+  await processarEvento(evento(), deps);
+  const r = await processarEvento(evento({ event_id: "ev-e", pedido: "HP0003", produtos: [{ id: "789" }] }), deps);
+  assert.deepEqual([r.resultado, r.detalhe], ["concedido", "produto_adicionado"]);
+  assert.equal(repo.utilizadores.length, 1);
+  assert.deepEqual(repo.acessos.map((a) => a.productKey), ["orcamento_voz", "diario_obra_lite"]);
+  assert.equal(email.boasVindas.length, 1);
+});
+
+test("reembolso só do Diário: a app continua; reembolso só da app: o Diário continua", async () => {
+  const { repo, deps } = cenario();
+  await processarEvento(evento(), deps);
+  await processarEvento(evento({ event_id: "ev-d", pedido: "HP0002", produtos: [{ id: "456" }] }), deps);
+  await processarEvento(evento({ event_id: "ev-d-r", pedido: "HP0002", tipo: "reembolsado", produtos: [{ id: "456" }] }), deps);
+  const estado = () => Object.fromEntries(repo.acessos.map((a) => [a.productKey, a.status]));
+  assert.deepEqual(estado(), { orcamento_voz: "active", diario_obra: "refunded" });
+  await processarEvento(evento({ event_id: "ev-e", pedido: "HP0003", produtos: [{ id: "789" }] }), deps);
+  await processarEvento(evento({ event_id: "ev-f-r", tipo: "reembolsado" }), deps);
+  assert.deepEqual(estado(), { orcamento_voz: "refunded", diario_obra: "refunded", diario_obra_lite: "active" });
+});
+
+test("Multibanco: Diário pago antes do front cria a conta com código; o front depois chega como «adicionado»", async () => {
+  const { repo, email, deps } = cenario();
+  const d = await processarEvento(evento({ event_id: "ev-d", pedido: "HP0002", produtos: [{ id: "456" }] }), deps);
+  assert.equal(d.resultado, "concedido");
+  assert.equal(email.boasVindas.length, 1, "a conta nova recebe o código para poder entrar");
+  const f = await processarEvento(evento(), deps);
+  assert.deepEqual([f.resultado, f.detalhe], ["concedido", "produto_adicionado"]);
+  assert.equal(repo.utilizadores.length, 1);
+});

@@ -1,0 +1,87 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../lib/supabase", () => ({
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }) } },
+}));
+
+import { destino } from "../lib/funil";
+import Funil from "./Funil";
+
+const abrir = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/upsell" element={<Funil passo="upsell" />} />
+        <Route path="/downsell" element={<Funil passo="downsell" />} />
+        <Route path="/obrigado" element={<p>pagina obrigado</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+describe("destino do funil", () => {
+  it("sem escolhas mostra cada oferta; depois não as repete", () => {
+    expect(destino("upsell", {})).toBeNull();
+    expect(destino("downsell", {})).toBeNull();
+    expect(destino("upsell", { upsell: "recusar" })).toBe("/downsell");
+    expect(destino("upsell", { upsell: "recusar", downsell: "recusar" })).toBe("/obrigado");
+    expect(destino("upsell", { upsell: "comprar" })).toBe("/obrigado");
+    expect(destino("downsell", { upsell: "comprar" })).toBe("/obrigado");
+    expect(destino("downsell", { upsell: "recusar", downsell: "comprar" })).toBe("/obrigado");
+  });
+});
+
+describe("páginas /upsell e /downsell", () => {
+  let href = "";
+  beforeEach(() => {
+    localStorage.clear();
+    href = "";
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: {
+        ...window.location,
+        set href(v: string) {
+          href = v;
+        },
+        get href() {
+          return href;
+        },
+      },
+    });
+  });
+
+  it("upsell: Diário de Obra a 29,90 €, sem sessão vai para o checkout da Hotmart (sem dados no link)", async () => {
+    abrir("/upsell?transaction=HP1&email=ana%40exemplo.pt");
+    expect(screen.getByRole("heading", { name: "Diário de Obra" })).toBeInTheDocument();
+    expect(screen.getByText("29,90 €")).toBeInTheDocument();
+    expect(screen.getByText(/mesmo e-mail da compra da app/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Quero o Diário Completo" }));
+    await waitFor(() => expect(href).toBe("https://pay.hotmart.com/R109081964S?off=bmn2zaue"));
+    expect(JSON.parse(localStorage.getItem("orcamentos_funil")!)).toEqual({ upsell: "comprar" });
+  });
+
+  it("recusa → Essencial a 9,90 € → recusa → obrigado; voltar ao upsell não repete a oferta", async () => {
+    const { unmount } = abrir("/upsell");
+    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado" }));
+    expect(await screen.findByRole("heading", { name: "Diário Essencial" })).toBeInTheDocument();
+    expect(screen.getByText("9,90 €")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado" }));
+    expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
+    unmount();
+    abrir("/upsell");
+    expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
+  });
+
+  it("downsell: compra do Essencial vai para o checkout do 9344660", async () => {
+    abrir("/downsell");
+    fireEvent.click(screen.getByRole("button", { name: "Quero o Essencial" }));
+    await waitFor(() => expect(href).toBe("https://pay.hotmart.com/N109082089U?off=ik9thcox"));
+  });
+
+  it("quem comprou o Diário de Obra não vê o Essencial", async () => {
+    localStorage.setItem("orcamentos_funil", JSON.stringify({ upsell: "comprar" }));
+    abrir("/downsell");
+    expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
+  });
+});

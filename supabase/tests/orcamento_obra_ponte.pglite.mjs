@@ -1,5 +1,5 @@
-// Teste da migração 20261222000000_orcamento_obra_ponte.sql em PGlite (igual a diario_trava_acesso.pglite.mjs).
-//   node orcamento_obra_ponte.pglite.mjs <caminho>/supabase/migrations/20261222000000_orcamento_obra_ponte.sql
+// Teste da migração 20261228000001_orcamento_obra_ponte.sql em PGlite (igual a diario_trava_acesso.pglite.mjs).
+//   node orcamento_obra_ponte.pglite.mjs <caminho>/supabase/migrations/20261228000001_orcamento_obra_ponte.sql
 import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
