@@ -1,7 +1,9 @@
 """Gera os conteúdos do módulo de orçamentos a partir das entregas do cofre.
 
 Uso (da raiz do repositório):
-  python scripts/gerar_conteudos_orcamentos.py <paginas-legais.md> <bonus-mensagens.md>
+  python scripts/gerar_conteudos_orcamentos.py <paginas-legais.md> <bonus-mensagens.md> ["26 de dezembro de 2026"]
+
+O 3.º argumento é a data da publicação: substitui o marcador «[INSERIR data da publicação…]» do cofre nas três páginas.
 
 Saídas:
   src/modules/orcamentos/conteudos/legais.ts    (secções 1, 2 e 3; sem cabeçalho, notas, Resultado nem Ajustes)
@@ -48,7 +50,7 @@ TRANSFERENCIAS = (
 )
 
 
-def legais(caminho: Path) -> dict[str, str]:
+def legais(caminho: Path, data: str | None = None) -> dict[str, str]:
     s = seccoes_h2(caminho.read_text(encoding="utf-8"))
     mapa = {"privacidade": "1 · Política de Privacidade", "termos": "2 · Termos e Condições", "reembolso": "3 · Política de Reembolso"}
     saida = {}
@@ -58,7 +60,11 @@ def legais(caminho: Path) -> dict[str, str]:
         # 1.ª linha: «**URL:** `…` · **Última atualização:** 19 de dezembro de 2026» -> só a data.
         m = re.search(r"Última atualização:\*\*\s*(.+)$", linhas[0])
         if m:
-            linhas[0] = f"*Última atualização: {m.group(1).strip()}*"
+            valor = m.group(1).strip()
+            if valor.startswith("[INSERIR"):
+                assert data, "o cofre pede a data da publicação: passe-a como 3.º argumento"
+                valor = data
+            linhas[0] = f"*Última atualização: {valor}*"
         corpo = "\n".join(linhas).strip()
         corpo = re.sub(r"\n-{3,}\s*$", "", corpo).strip()
         # A app não tem link público do orçamento (o PDF segue como ficheiro): tira a linha da tabela
@@ -127,7 +133,8 @@ def mensagens(caminho: Path) -> list[dict]:
 def main():
     legal, bonus = Path(sys.argv[1]), Path(sys.argv[2])
     DESTINO.mkdir(parents=True, exist_ok=True)
-    l = legais(legal)
+    l = legais(legal, sys.argv[3] if len(sys.argv) > 3 else None)
+    assert not any("[INSERIR" in v for v in l.values())
     (DESTINO / "legais.ts").write_text(
         CABECALHO + "export const LEGAIS = " + json.dumps(l, ensure_ascii=False, indent=2) + " as const;\n",
         encoding="utf-8", newline="\n")
