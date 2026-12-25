@@ -64,6 +64,7 @@ let extras = new Set<string>();
 vi.mock("../lib/extras", async (original) => ({
   ...(await original<typeof import("../lib/extras")>()),
   listarExtras: () => Promise.resolve(extras),
+  listarExtrasSemCartao: () => Promise.resolve(new Set()),
   emailDaConta: () => Promise.resolve("paulo@exemplo.pt"),
 }));
 vi.mock("../pdf/orcamentoPdf", () => ({
@@ -377,5 +378,49 @@ describe("Editor · ver materiais (Calculadora de Materiais)", () => {
     fireEvent.click(within(painel).getByRole("button", { name: "Fechar a calculadora" }));
     expect(screen.queryByTestId("painel-materiais")).toBeNull();
     expect(screen.getByText("Reboco interior")).toBeInTheDocument();
+  });
+});
+
+describe("Editor · cartões de oferta (P-0076)", () => {
+  const gerarEFechar = async () => {
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o1", numero: 1, total: 664.2, valido_ate: "2027-01-18" }));
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    fireEvent.change(screen.getByPlaceholderText("Quantidade"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    const painel = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(painel).getAllByRole("button").some((b) => !(b as HTMLButtonElement).disabled)).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    fireEvent.click(within(painel).getByRole("button", { name: "Fechar" }));
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("oc.ivaPerguntado", "1");
+    guardar.mockReset();
+    nomePerfil = "João Obras";
+    perfilExtra = {};
+    extras = new Set();
+    URL_COMPRA_EXTRA.materiais = "https://pay.hotmart.com/TESTE00000?checkoutMode=10";
+  });
+
+  it("orçamento com um serviço da Calculadora: ao fechar o PDF aparece o cartão; «Agora não» guarda a recusa", async () => {
+    await gerarEFechar();
+    const cartao = await screen.findByTestId("cartao-materiais");
+    expect(within(cartao).getByText("Quantos sacos leva esta obra?")).toBeInTheDocument();
+    expect(within(cartao).getByText(/confirme na ficha técnica/)).toBeInTheDocument();
+    expect(within(cartao).getByText(/Use o mesmo e-mail desta conta/)).toBeInTheDocument();
+    expect(await within(cartao).findByTestId("desbloquear-materiais")).toBeInTheDocument();
+    fireEvent.click(within(cartao).getByRole("button", { name: "Agora não" }));
+    expect(screen.queryByTestId("cartao-materiais")).toBeNull();
+    const guardado = JSON.parse(localStorage.getItem("oc.cartoes")!);
+    expect(guardado.produtos.materiais.recusas).toBe(1);
+  });
+
+  it("quem já tem a Calculadora não vê o cartão", async () => {
+    extras = new Set(["materiais"]);
+    await gerarEFechar();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByTestId("cartao-materiais")).toBeNull();
   });
 });

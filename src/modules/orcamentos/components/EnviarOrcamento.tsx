@@ -13,10 +13,12 @@ interface Props {
   aoFechar: () => void;
   /** Chamado quando o PDF fica pronto (serve para o aviso de instalar a app, depois de fechar). */
   aoPdfPronto?: () => void;
+  /** Chamado quando a pessoa toca em enviar pelo WhatsApp (partilha ou link): serve o cartão do Kit. */
+  aoTocarWhatsapp?: () => void;
 }
 
 // O PDF é gerado assim que o painel abre: no iPhone a partilha tem de acontecer logo a seguir ao toque.
-const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar, aoPdfPronto }: Props) => {
+const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar, aoPdfPronto, aoTocarWhatsapp }: Props) => {
   const [ficheiro, setFicheiro] = useState<File | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -54,6 +56,7 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar, aoPdfPronto }
 
   async function partilhar() {
     if (!ficheiro) return;
+    aoTocarWhatsapp?.();
     try {
       await navigator.share({ files: [ficheiro], title: nome });
       marcarEnviado();
@@ -80,6 +83,7 @@ const EnviarOrcamento = ({ orcamento, perfil, aoEnviado, aoFechar, aoPdfPronto }
   }
 
   function abrirWhatsapp() {
+    aoTocarWhatsapp?.();
     const msg = mensagemWhatsapp({
       cliente_nome: orcamento.cliente_nome,
       numero: orcamento.numero,

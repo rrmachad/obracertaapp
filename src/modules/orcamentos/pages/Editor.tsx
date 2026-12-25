@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import CalculadoraMateriais from "../components/CalculadoraMateriais";
 import { useAvisoInstalar, useDepoisDoPdf } from "../components/AvisoInstalar";
+import { useCartaoOferta } from "../components/CartaoOferta";
 import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
@@ -99,9 +100,21 @@ const Editor = () => {
   const [perguntarIva, setPerguntarIva] = useState(false);
   // Calculadora de Materiais (order bump): «Ver materiais» nas linhas e painel por cima do orçamento.
   // Sem o extra (e com link de compra): «🔒 Ver materiais», que abre o painel fechado com «Desbloquear».
-  const { extras } = useExtras();
+  const { extras, comecarCompra } = useExtras();
   const avisoInstalar = useAvisoInstalar();
-  const depoisDoPdf = useDepoisDoPdf(avisoInstalar.tentar);
+  // Cartões de oferta (Calculadora e Kit): quando o painel do PDF fecha e o aviso de instalar não apareceu.
+  const itensAtuais = useRef(itens);
+  itensAtuais.current = itens;
+  const cartaoOferta = useCartaoOferta({
+    extras,
+    comecarCompra,
+    temServicoDaCalculadora: () => itensAtuais.current.some((i) => !!servicoDaCalculadora(i.servico_chave)),
+  });
+  const depoisDoPdf = useDepoisDoPdf(
+    useCallback(async () => {
+      if (!(await avisoInstalar.tentar())) cartaoOferta.tentar();
+    }, [avisoInstalar.tentar, cartaoOferta.tentar]),
+  );
   const temMateriais = !!extras?.has("materiais");
   const mostrarMateriais =
     temMateriais || (!!extras && !!URL_COMPRA_EXTRA.materiais);
@@ -819,6 +832,7 @@ const Editor = () => {
           orcamento={guardado}
           perfil={perfil}
           aoPdfPronto={depoisDoPdf.aoPdfPronto}
+          aoTocarWhatsapp={cartaoOferta.enviou}
           aoEnviado={() => {
             setGuardado(null);
             depoisDoPdf.aoFecharPainel();
@@ -834,6 +848,7 @@ const Editor = () => {
         />
       )}
       {avisoInstalar.aviso}
+      {!guardado && !avisoInstalar.aviso && cartaoOferta.cartao}
     </div>
   );
 };

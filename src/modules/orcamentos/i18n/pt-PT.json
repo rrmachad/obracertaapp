@@ -615,6 +615,21 @@
         "abrir": "Abrir"
       }
     },
+    "cartoes": {
+      "agoraNao": "Agora não",
+      "fechar": "Fechar",
+      "linha": "Pagamento único, IVA incluído · 30 dias de garantia · Use o mesmo e-mail desta conta.",
+      "materiais": {
+        "titulo": "Quantos sacos leva esta obra?",
+        "texto": "Peça a menos e perde a manhã na loja. Peça a mais e alguém paga as sobras. Ponha a medida e a Calculadora diz-lhe quantos sacos, latas e caixas comprar. Depois toque em «Enviar pelo WhatsApp» e a lista segue para o cliente.",
+        "aviso": "Quantidades de referência: confirme na ficha técnica do produto."
+      },
+      "clientes": {
+        "titulo": "Orçamento enviado. De onde vem o próximo pedido?",
+        "texto": "O Kit Clientes Diretos traz 3 anúncios prontos para o OLX, 2 publicações para grupos de bairro e o passo a passo do seu perfil de empresa no Google. Não lhe prometemos clientes: damos-lhe a montra pronta.",
+        "aviso": ""
+      }
+    },
     "materiais": {
       "menu": "Materiais",
       "titulo": "Calculadora de Materiais",
@@ -750,12 +765,12 @@
       "b1": "Escreva o que se fez hoje e junte até 10 fotografias, direto do telemóvel.",
       "b2": "Tempo, trabalhos e observações de cada dia guardados por obra.",
       "b3": "PDF do dia com o nome da sua empresa, para mandar pelo WhatsApp.",
-      "b4": "Prova do que foi feito e quando, se o cliente tiver dúvidas.",
+      "b4": "O que foi feito e quando, registado dia a dia, para mostrar ao cliente.",
       "completo": "Diário de Obra",
       "completoTexto": "Obras sem limite, relatório semanal em PDF e o seu logótipo nos relatórios.",
       "comprarCompleto": "Quero o Diário de Obra",
       "essencial": "Diário Essencial",
-      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Se um dia precisar de mais obras, compra o Diário de Obra à parte.",
+      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Se um dia precisar de mais, compra o Diário de Obra aqui.",
       "comprarEssencial": "Quero o Essencial",
       "emBreve": "Disponível em breve",
       "aAbrir": "A abrir o pagamento…",
