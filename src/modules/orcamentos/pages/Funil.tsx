@@ -16,24 +16,11 @@ import { formatarEuro } from "../lib/moeda";
 import imgDiario from "../assets/diario-de-obra.jpg";
 import imgEssencial from "../assets/diario-essencial.jpg";
 
-// Textos da Copy (páginas de 20/12, revistas a 25/12 para o P-0074). A página lê-se inteira sem vídeo:
-// o preço e o botão aparecem logo no primeiro ecrã, com ou sem vídeo.
-const CONFIG: Record<
-  Passo,
-  {
-    preTitulo: boolean;
-    boca: boolean;
-    tem: number;
-    fora: number;
-    botaoNoFim: boolean;
-    preco: number;
-    base: string;
-    video: VideoOferta | null;
-    imagem: string;
-  }
-> = {
-  upsell: { preTitulo: true, boca: true, tem: 6, fora: 0, botaoNoFim: true, preco: PRECO_DIARIO, base: URL_COMPRA_DIARIO, video: VIDEO_UPSELL, imagem: imgDiario },
-  downsell: { preTitulo: false, boca: false, tem: 4, fora: 4, botaoNoFim: false, preco: PRECO_DIARIO_LITE, base: URL_COMPRA_DIARIO_LITE, video: VIDEO_DOWNSELL, imagem: imgEssencial },
+// Textos da Copy (3.ª versão das páginas, P-0074). A página lê-se inteira sem vídeo, e a primeira dobra
+// no telemóvel tem título, prova do produto (imagem ou vídeo), preço e botão.
+const CONFIG: Record<Passo, { preco: number; base: string; video: VideoOferta | null; imagem: string }> = {
+  upsell: { preco: PRECO_DIARIO, base: URL_COMPRA_DIARIO, video: VIDEO_UPSELL, imagem: imgDiario },
+  downsell: { preco: PRECO_DIARIO_LITE, base: URL_COMPRA_DIARIO_LITE, video: VIDEO_DOWNSELL, imagem: imgEssencial },
 };
 
 const lista = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -46,6 +33,7 @@ const Funil = ({ passo }: { passo: Passo }) => {
   const k = (chave: string) => t(`funil.${passo}.${chave}`);
   const ir = destino(passo, lerFunil());
   const preco = formatarEuro(c.preco);
+  const up = passo === "upsell";
 
   useEffect(() => {
     const anterior = document.title;
@@ -75,109 +63,151 @@ const Funil = ({ passo }: { passo: Passo }) => {
       data-testid={`comprar-${id}`}
       disabled={!c.base || aAbrir}
       onClick={() => void comprar()}
-      className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-center font-bold text-primary-foreground shadow disabled:opacity-60"
+      className="flex min-h-14 w-full items-center justify-center rounded-xl bg-orange-700 px-4 py-3 text-center text-base font-extrabold uppercase tracking-wide text-white min-[380px]:text-lg shadow-lg shadow-orange-900/30 active:bg-orange-800 disabled:opacity-60"
     >
       {!c.base ? t("diario.oferta.emBreve") : aAbrir ? t("diario.oferta.aAbrir") : k("comprar")}
     </button>
   );
 
-  const Preco = () => (
-    <p className="text-center">
-      <span className="font-bold">{k("plano")}</span> · <span className="text-xl font-bold">{preco}</span>
-      <span className="block text-xs text-muted-foreground">{t("funil.precoLinha")}</span>
-    </p>
+  const Preco = ({ grande = true }: { grande?: boolean }) => (
+    <div className="text-center leading-tight">
+      <p className="text-sm font-semibold">
+        {k("plano")} · {t("funil.umaVez")}
+      </p>
+      <p className={`${grande ? "text-4xl" : "text-3xl"} font-extrabold tracking-tight`} data-testid="preco">
+        {preco}
+      </p>
+      <p className="text-xs text-muted-foreground">{t("funil.precoLinha")}</p>
+    </div>
   );
 
   const Selos = () => <p className="text-center text-xs text-muted-foreground">{t("funil.selos")}</p>;
 
+  const Conta = () => (
+    <p className="text-center text-sm font-semibold">
+      {k("conta")} <span className="font-normal text-muted-foreground">{t("funil.exemplo")}</span>
+    </p>
+  );
+
+  const Mas = ({ n }: { n: number }) => (
+    <div className="space-y-3">
+      <h2 className="text-xl font-extrabold">{t("funil.masTitulo")}</h2>
+      {lista(n).map((i) => (
+        <div key={i} className="rounded-xl border border-border p-3 text-sm">
+          <p className="font-bold">{k(`mas${i}P`)}</p>
+          <p className="mt-1">{k(`mas${i}R`)}</p>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
-    <section className="space-y-5" data-testid={`funil-${passo}`}>
-      <p className="rounded-lg bg-green-100 p-2 text-center text-sm font-medium text-green-800">{t("funil.compraFeita")}</p>
-
-      <div className="space-y-2">
-        {c.preTitulo && <p className="text-sm font-medium text-muted-foreground">{k("preTitulo")}</p>}
-        <h1 className="text-2xl font-bold leading-tight">{k("titulo")}</h1>
-      </div>
-
-      {/* Com vídeo, o vídeo; sem vídeo, a imagem do produto (ecrãs reais, dados de exemplo). O preço e o botão vêm logo a seguir. */}
-      {!c.video && (
-        <img
-          src={c.imagem}
-          alt={k("imagemAlt")}
-          width={720}
-          height={540}
-          className="-mx-2 h-auto w-[calc(100%+1rem)] max-w-none"
-          data-testid="imagem-produto"
-        />
-      )}
-      {c.video && (
-        <video
-          className="aspect-[9/16] w-full rounded-xl bg-black"
-          src={c.video.mp4}
-          poster={c.video.poster}
-          controls
-          playsInline
-          preload="metadata"
-        />
-      )}
-      <div className="space-y-2">
+    <section className="space-y-6" data-testid={`funil-${passo}`}>
+      {/* Primeira dobra: barra, título, subtítulo, prova (vídeo 9×16 ou imagem), preço e botão. */}
+      <div className="space-y-2.5">
+        <p className="rounded-lg bg-green-100 px-3 py-1.5 text-center text-xs font-medium text-green-800">{t("funil.compraFeita")}</p>
+        <h1 className="text-[1.6rem] font-extrabold leading-[1.15] tracking-tight">{k("titulo")}</h1>
+        <p className="text-[0.95rem] leading-snug text-muted-foreground">{k("subtitulo")}</p>
+        {c.video ? (
+          // Vídeo 9×16 com altura limitada (o preço e o botão continuam no primeiro ecrã) e sem descarregar
+          // nada antes do toque: só o poster.
+          <video
+            className="mx-auto block aspect-[9/16] h-[38svh] max-h-[420px] rounded-xl bg-black"
+            src={c.video.mp4}
+            poster={c.video.poster}
+            controls
+            playsInline
+            preload="none"
+            data-testid="video-produto"
+          />
+        ) : (
+          <img
+            src={c.imagem}
+            alt={k("imagemAlt")}
+            width={720}
+            height={540}
+            fetchPriority="high"
+            className="-mx-2 h-[34svh] max-h-[300px] w-[calc(100%+1rem)] max-w-none object-contain"
+            data-testid="imagem-produto"
+          />
+        )}
         <Preco />
+        {!up && <p className="text-center text-xs leading-snug text-muted-foreground" data-testid="fora-linha">{k("foraLinha")}</p>}
         <Botao id="topo" />
         <Selos />
       </div>
 
-      <p className="text-muted-foreground">{k("subtitulo")}</p>
-
-      {c.boca && (
-        <div className="space-y-2">
-          <h2 className="text-lg font-bold">{k("bocaTitulo")}</h2>
-          <p className="text-sm">{k("bocaIntro")}</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {lista(4).map((i) => (
-              <li key={i}>{k(`boca${i}`)}</li>
-            ))}
-          </ul>
+      {up ? (
+        <div className="-mx-4 space-y-3 bg-neutral-900 px-4 py-6 text-white">
+          <h2 className="text-xl font-extrabold">{k("bocaTitulo")}</h2>
+          <p className="text-sm text-neutral-300">{k("bocaIntro")}</p>
+          {lista(4).map((i) => (
+            <div key={i} className="rounded-xl border-l-4 border-orange-500 bg-white/5 p-3 text-sm">
+              <p className="font-bold text-orange-300">{k(`boca${i}T`)}</p>
+              <p className="mt-1 text-neutral-200">{k(`boca${i}`)}</p>
+            </div>
+          ))}
+          <p className="pt-1 font-bold">{k("bocaFecho")}</p>
+        </div>
+      ) : (
+        <div className="-mx-4 space-y-2 bg-neutral-900 px-4 py-5 text-white">
+          <p className="text-lg font-bold leading-snug">{k("obra")}</p>
+          <p className="text-sm font-semibold text-orange-300">
+            {k("conta")} <span className="font-normal text-neutral-400">{t("funil.exemplo")}</span>
+          </p>
         </div>
       )}
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-bold">{t("funil.comoFunciona")}</h2>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
+      <div className="space-y-3">
+        <h2 className="text-xl font-extrabold">{t("funil.comoFunciona")}</h2>
+        <ol className="space-y-2 text-sm">
           {lista(3).map((i) => (
-            <li key={i}>{k(`passo${i}`)}</li>
-          ))}
-        </ol>
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="text-lg font-bold">{k("temTitulo")}</h2>
-        <ul className="space-y-2 text-sm">
-          {lista(c.tem).map((i) => (
-            <li key={i} className="flex gap-2">
-              <span className="text-primary">✓</span>
-              <span>{k(`tem${i}`)}</span>
+            <li key={i} className="flex gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-700 text-sm font-bold text-white">{i}</span>
+              <span className="pt-0.5">{k(`passo${i}`)}</span>
             </li>
           ))}
-        </ul>
+        </ol>
+        {!up && <p className="text-sm font-medium">{k("passosFecho")}</p>}
       </div>
 
-      {c.fora > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-lg font-bold">{k("foraTitulo")}</h2>
-          <ul className="space-y-1 text-sm">
-            {lista(c.fora).map((i) => (
+      {up ? (
+        <div className="space-y-3">
+          <h2 className="text-xl font-extrabold">{k("temTitulo")}</h2>
+          <ul className="space-y-2 text-sm">
+            {lista(6).map((i) => (
               <li key={i} className="flex gap-2">
-                <span className="text-muted-foreground">–</span>
-                <span>{k(`fora${i}`)}</span>
+                <span className="font-bold text-orange-700">✓</span>
+                <span>{k(`tem${i}`)}</span>
               </li>
             ))}
           </ul>
-          <p className="text-sm text-muted-foreground">{k("foraNota")}</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <h2 className="text-xl font-extrabold">{k("paraQuemTitulo")}</h2>
+          <ul className="space-y-2 text-sm">
+            {lista(3).map((i) => (
+              <li key={i} className="flex gap-2">
+                <span className="font-bold text-orange-700">✓</span>
+                <span>{k(`paraQuem${i}`)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm">
+            <span className="font-bold">{k("temRotulo")}</span> {k("temTexto")}
+          </p>
+          <p className="rounded-xl bg-muted p-3 text-sm" data-testid="mais-diario-obra">
+            <span className="font-bold">{k("maisRotulo")}</span> {k("maisTexto")}
+          </p>
         </div>
       )}
 
-      <div className="space-y-3 rounded-xl border-2 border-primary bg-card p-4">
+      <Mas n={up ? 4 : 3} />
+
+      <div className="space-y-3 rounded-2xl border-2 border-orange-700 bg-card p-4">
         <Preco />
+        <Conta />
         <Botao id="preco" />
         <Selos />
         <p className="text-center text-xs text-muted-foreground">{t("funil.mesmoEmail")}</p>
@@ -188,7 +218,7 @@ const Funil = ({ passo }: { passo: Passo }) => {
         <p>{t("funil.garantia", { preco })}</p>
       </div>
 
-      {c.botaoNoFim && (
+      {up && (
         <div className="space-y-2">
           <Botao id="fim" />
           <Selos />

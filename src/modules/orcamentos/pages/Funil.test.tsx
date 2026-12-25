@@ -53,7 +53,7 @@ describe("páginas /upsell e /downsell", () => {
 
   it("upsell: Diário de Obra a 29,90 €, sem sessão vai para o checkout da Hotmart (sem dados no link)", async () => {
     abrir("/upsell?transaction=HP1&email=ana%40exemplo.pt");
-    expect(screen.getByRole("heading", { level: 1, name: /Numa obra de boca/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Quem paga o extra\?/ })).toBeInTheDocument();
     // Sem vídeo, o preço e o botão aparecem logo a seguir ao subtítulo (e outra vez no cartão e no fim).
     expect(screen.queryByTestId("funil-upsell")!.querySelector("video")).toBeNull();
     expect(screen.getByTestId("imagem-produto")).toBeInTheDocument();
@@ -62,6 +62,12 @@ describe("páginas /upsell e /downsell", () => {
     expect(screen.getAllByText("29,90 €")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "SIM, QUERO O DIÁRIO DE OBRA" })).toHaveLength(3);
     expect(screen.getByText(/Quem esteve na obra e os equipamentos usados, no registo/)).toBeInTheDocument();
+    expect(screen.getByText("O que a obra de boca lhe custa")).toBeInTheDocument();
+    expect(screen.getByText("O extra que sai de graça.")).toBeInTheDocument();
+    expect(screen.getAllByText(/Um extra de 50 € esquecido já custa mais/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/O extra que o cliente pediu vai nas observações/)).toBeInTheDocument();
+    expect(screen.getByText("«O meu cliente é de confiança.»")).toBeInTheDocument();
+    expect(screen.getByText(/Não tem de provar nada/)).toBeInTheDocument();
     expect(screen.getByText(/mesmo e-mail da compra da app/)).toBeInTheDocument();
     expect(screen.getByText(/Devolvemos os 29,90 € na totalidade/)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("comprar-topo"));
@@ -72,9 +78,12 @@ describe("páginas /upsell e /downsell", () => {
   it("recusa → Essencial a 9,90 € → recusa → obrigado; voltar ao upsell não repete a oferta", async () => {
     const { unmount } = abrir("/upsell");
     fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
-    expect(await screen.findByRole("heading", { level: 1, name: /Só tem uma obra de cada vez/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /Uma obra de cada vez\? Então pague só por ela/ })).toBeInTheDocument();
     expect(screen.getAllByText("9,90 €")).toHaveLength(2);
-    expect(screen.getByText("Quem esteve na obra e os equipamentos usados, no registo e no relatório do dia.")).toBeInTheDocument();
+    // O que fica de fora logo por baixo do preço, e o Diário de Obra comprado dentro da app.
+    expect(screen.getByTestId("fora-linha").textContent).toContain("Sem logótipo, relatório da semana, equipa nem equipamentos");
+    expect(screen.getByTestId("mais-diario-obra").textContent).toContain("compra o Diário de Obra dentro da app");
+    expect(screen.getAllByText(/custa mais do que cinco Diários Essenciais/)).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
     expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
     unmount();
