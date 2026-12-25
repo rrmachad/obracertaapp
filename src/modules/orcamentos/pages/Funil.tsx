@@ -14,50 +14,43 @@ import {
 import { depoisDeRecusar, destino, lerFunil, marcar, type Passo } from "../lib/funil";
 import { formatarEuro } from "../lib/moeda";
 
-// Textos PROVISÓRIOS: os do ecrã «Conhecer o Diário» (já aprovados na app). As páginas finais da Copy
-// (em revisão) substituem-nos quando tiverem o ok do dono.
+// Textos da Copy (páginas de 20/12, revistas a 25/12 para o P-0074). A página lê-se inteira sem vídeo:
+// o preço e o botão aparecem logo no primeiro ecrã, com ou sem vídeo.
 const CONFIG: Record<
   Passo,
-  { titulo: string; subtitulo: string; beneficios: string[]; plano: string; planoTexto: string; preco: number; base: string; comprar: string; video: VideoOferta | null }
+  {
+    preTitulo: boolean;
+    boca: boolean;
+    tem: number;
+    fora: number;
+    botaoNoFim: boolean;
+    preco: number;
+    base: string;
+    video: VideoOferta | null;
+  }
 > = {
-  upsell: {
-    titulo: "diario.oferta.titulo",
-    subtitulo: "diario.oferta.subtitulo",
-    beneficios: ["b1", "b2", "b3", "b4"],
-    plano: "diario.oferta.completo",
-    planoTexto: "diario.oferta.completoTexto",
-    preco: PRECO_DIARIO,
-    base: URL_COMPRA_DIARIO,
-    comprar: "diario.oferta.comprarCompleto",
-    video: VIDEO_UPSELL,
-  },
-  downsell: {
-    titulo: "diario.oferta.essencial",
-    subtitulo: "diario.oferta.subtitulo",
-    beneficios: ["b1", "b2", "b3"],
-    plano: "diario.oferta.essencial",
-    planoTexto: "diario.oferta.essencialTexto",
-    preco: PRECO_DIARIO_LITE,
-    base: URL_COMPRA_DIARIO_LITE,
-    comprar: "diario.oferta.comprarEssencial",
-    video: VIDEO_DOWNSELL,
-  },
+  upsell: { preTitulo: true, boca: true, tem: 6, fora: 0, botaoNoFim: true, preco: PRECO_DIARIO, base: URL_COMPRA_DIARIO, video: VIDEO_UPSELL },
+  downsell: { preTitulo: false, boca: false, tem: 4, fora: 4, botaoNoFim: false, preco: PRECO_DIARIO_LITE, base: URL_COMPRA_DIARIO_LITE, video: VIDEO_DOWNSELL },
 };
+
+const lista = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** /upsell e /downsell: oferta depois da compra do front. Funciona sem sessão (quem pagou por Multibanco ainda não tem conta). */
 const Funil = ({ passo }: { passo: Passo }) => {
   const navegar = useNavigate();
   const [aAbrir, setAAbrir] = useState(false);
   const c = CONFIG[passo];
+  const k = (chave: string) => t(`funil.${passo}.${chave}`);
   const ir = destino(passo, lerFunil());
+  const preco = formatarEuro(c.preco);
 
   useEffect(() => {
     const anterior = document.title;
-    document.title = `${t(c.titulo)} · ${t("marca")}`;
+    document.title = `${t(`funil.${passo}.plano`)} · ${t("marca")}`;
     return () => {
       document.title = anterior;
     };
-  }, [c.titulo]);
+  }, [passo]);
 
   if (ir) return <Navigate to={ir} replace />;
 
@@ -73,15 +66,36 @@ const Funil = ({ passo }: { passo: Passo }) => {
     navegar(depoisDeRecusar(passo), { replace: true });
   }
 
+  const Botao = ({ id }: { id: string }) => (
+    <button
+      type="button"
+      data-testid={`comprar-${id}`}
+      disabled={!c.base || aAbrir}
+      onClick={() => void comprar()}
+      className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-center font-bold text-primary-foreground shadow disabled:opacity-60"
+    >
+      {!c.base ? t("diario.oferta.emBreve") : aAbrir ? t("diario.oferta.aAbrir") : k("comprar")}
+    </button>
+  );
+
+  const Preco = () => (
+    <p className="text-center">
+      <span className="font-bold">{k("plano")}</span> · <span className="text-xl font-bold">{preco}</span>
+      <span className="block text-xs text-muted-foreground">{t("funil.precoLinha")}</span>
+    </p>
+  );
+
   return (
-    <section className="space-y-4" data-testid={`funil-${passo}`}>
+    <section className="space-y-5" data-testid={`funil-${passo}`}>
       <p className="rounded-lg bg-green-100 p-2 text-center text-sm font-medium text-green-800">{t("funil.compraFeita")}</p>
-      <div>
-        <h1 className="text-2xl font-bold">{t(c.titulo)}</h1>
-        <p className="mt-1 text-muted-foreground">{t(c.subtitulo)}</p>
+
+      <div className="space-y-2">
+        {c.preTitulo && <p className="text-sm font-medium text-muted-foreground">{k("preTitulo")}</p>}
+        <h1 className="text-2xl font-bold leading-tight">{k("titulo")}</h1>
+        <p className="text-muted-foreground">{k("subtitulo")}</p>
       </div>
 
-      {/* Lugar do vídeo: aparece quando houver ficheiro em VIDEO_UPSELL / VIDEO_DOWNSELL. */}
+      {/* Vídeo opcional (VIDEO_UPSELL / VIDEO_DOWNSELL). Com ou sem ele, o preço e o botão vêm logo a seguir. */}
       {c.video && (
         <video
           className="aspect-[9/16] w-full rounded-xl bg-black"
@@ -92,34 +106,73 @@ const Funil = ({ passo }: { passo: Passo }) => {
           preload="metadata"
         />
       )}
+      <div className="space-y-2">
+        <Preco />
+        <Botao id="topo" />
+      </div>
 
-      <ul className="space-y-2 text-sm">
-        {c.beneficios.map((b) => (
-          <li key={b} className="flex gap-2">
-            <span className="text-primary">✓</span>
-            <span>{t(`diario.oferta.${b}`)}</span>
-          </li>
-        ))}
-      </ul>
+      {c.boca && (
+        <div className="space-y-2">
+          <h2 className="text-lg font-bold">{k("bocaTitulo")}</h2>
+          <p className="text-sm">{k("bocaIntro")}</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {lista(4).map((i) => (
+              <li key={i}>{k(`boca${i}`)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <h2 className="text-lg font-bold">{t("funil.comoFunciona")}</h2>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          {lista(3).map((i) => (
+            <li key={i}>{k(`passo${i}`)}</li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-lg font-bold">{k("temTitulo")}</h2>
+        <ul className="space-y-2 text-sm">
+          {lista(c.tem).map((i) => (
+            <li key={i} className="flex gap-2">
+              <span className="text-primary">✓</span>
+              <span>{k(`tem${i}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {c.fora > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-lg font-bold">{k("foraTitulo")}</h2>
+          <ul className="space-y-1 text-sm">
+            {lista(c.fora).map((i) => (
+              <li key={i} className="flex gap-2">
+                <span className="text-muted-foreground">–</span>
+                <span>{k(`fora${i}`)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">{k("foraNota")}</p>
+        </div>
+      )}
 
       <div className="space-y-3 rounded-xl border-2 border-primary bg-card p-4">
-        <div className="flex items-baseline justify-between">
-          <p className="font-bold">{t(c.plano)}</p>
-          <p className="text-xl font-bold">{formatarEuro(c.preco)}</p>
-        </div>
-        <p className="text-sm text-muted-foreground">{t(c.planoTexto)}</p>
-        <button
-          type="button"
-          disabled={!c.base || aAbrir}
-          onClick={() => void comprar()}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 font-bold text-primary-foreground shadow disabled:opacity-60"
-        >
-          {!c.base ? t("diario.oferta.emBreve") : aAbrir ? t("diario.oferta.aAbrir") : t(c.comprar)}
-        </button>
+        <Preco />
+        <Botao id="preco" />
         <p className="text-center text-xs text-muted-foreground">{t("funil.mesmoEmail")}</p>
       </div>
 
-      <button type="button" onClick={recusar} className="h-11 w-full text-sm font-medium text-muted-foreground underline">
+      <div className="space-y-1 rounded-xl bg-muted p-4 text-sm">
+        <p className="font-bold">{t("funil.garantiaTitulo")}</p>
+        <p>{t("funil.garantia", { preco })}</p>
+      </div>
+
+      {c.botaoNoFim && <Botao id="fim" />}
+
+      <button type="button" onClick={recusar} className="min-h-11 w-full text-sm text-muted-foreground underline">
         {t("funil.recusar")}
       </button>
     </section>

@@ -53,20 +53,26 @@ describe("páginas /upsell e /downsell", () => {
 
   it("upsell: Diário de Obra a 29,90 €, sem sessão vai para o checkout da Hotmart (sem dados no link)", async () => {
     abrir("/upsell?transaction=HP1&email=ana%40exemplo.pt");
-    expect(screen.getByRole("heading", { name: "Diário de Obra" })).toBeInTheDocument();
-    expect(screen.getByText("29,90 €")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Numa obra de boca/ })).toBeInTheDocument();
+    // Sem vídeo, o preço e o botão aparecem logo a seguir ao subtítulo (e outra vez no cartão e no fim).
+    expect(screen.queryByTestId("funil-upsell")!.querySelector("video")).toBeNull();
+    expect(screen.getAllByText("29,90 €")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "SIM, QUERO O DIÁRIO DE OBRA" })).toHaveLength(3);
+    expect(screen.getByText(/Quem esteve na obra e os equipamentos usados, no registo/)).toBeInTheDocument();
     expect(screen.getByText(/mesmo e-mail da compra da app/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Quero o Diário Completo" }));
+    expect(screen.getByText(/Devolvemos os 29,90 € na totalidade/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("comprar-topo"));
     await waitFor(() => expect(href).toBe("https://pay.hotmart.com/R109081964S?off=bmn2zaue"));
     expect(JSON.parse(localStorage.getItem("orcamentos_funil")!)).toEqual({ upsell: "comprar" });
   });
 
   it("recusa → Essencial a 9,90 € → recusa → obrigado; voltar ao upsell não repete a oferta", async () => {
     const { unmount } = abrir("/upsell");
-    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado" }));
-    expect(await screen.findByRole("heading", { name: "Diário Essencial" })).toBeInTheDocument();
-    expect(screen.getByText("9,90 €")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Só tem uma obra de cada vez/ })).toBeInTheDocument();
+    expect(screen.getAllByText("9,90 €")).toHaveLength(2);
+    expect(screen.getByText("Quem esteve na obra e os equipamentos usados.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
     expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();
     unmount();
     abrir("/upsell");
@@ -75,7 +81,8 @@ describe("páginas /upsell e /downsell", () => {
 
   it("downsell: compra do Essencial vai para o checkout do 9344660", async () => {
     abrir("/downsell");
-    fireEvent.click(screen.getByRole("button", { name: "Quero o Essencial" }));
+    expect(screen.getAllByRole("button", { name: "SIM, QUERO O DIÁRIO ESSENCIAL" })).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("comprar-preco"));
     await waitFor(() => expect(href).toBe("https://pay.hotmart.com/N109082089U?off=ik9thcox"));
   });
 
