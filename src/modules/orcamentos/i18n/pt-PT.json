@@ -725,7 +725,7 @@
   },
   "diario": {
     "plano": {
-      "completo": "Diário Completo",
+      "completo": "Diário de Obra",
       "essencial": "Diário Essencial"
     },
     "cancelar": "Cancelar",
@@ -749,11 +749,11 @@
       "b2": "Tempo, trabalhos e observações de cada dia guardados por obra.",
       "b3": "PDF do dia com o nome da sua empresa, para mandar pelo WhatsApp.",
       "b4": "Prova do que foi feito e quando, se o cliente tiver dúvidas.",
-      "completo": "Diário Completo",
+      "completo": "Diário de Obra",
       "completoTexto": "Obras sem limite, relatório semanal em PDF e o seu logótipo nos relatórios.",
-      "comprarCompleto": "Quero o Diário Completo",
+      "comprarCompleto": "Quero o Diário de Obra",
       "essencial": "Diário Essencial",
-      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Pode passar ao Completo quando quiser.",
+      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Pode passar ao Diário de Obra quando quiser.",
       "comprarEssencial": "Quero o Essencial",
       "emBreve": "Disponível em breve",
       "aAbrir": "A abrir o pagamento…",
@@ -772,9 +772,9 @@
     },
     "limite": {
       "titulo": "O Diário Essencial tem uma obra ativa de cada vez",
-      "texto": "Para abrir outra obra, marque a atual como concluída ou passe ao Diário Completo (obras sem limite).",
-      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro ou passe ao Diário Completo (obras sem limite).",
-      "passar": "Passar ao Diário Completo"
+      "texto": "Para abrir outra obra, marque a atual como concluída ou passe ao Diário de Obra (obras sem limite).",
+      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro ou passe ao Diário de Obra (obras sem limite).",
+      "passar": "Passar ao Diário de Obra"
     },
     "obra": {
       "voltar": "← As minhas obras",
@@ -804,7 +804,7 @@
       "titulo": "Relatório da semana",
       "texto": "Os últimos 7 dias desta obra num só PDF, com o seu logótipo.",
       "gerar": "PDF da semana",
-      "soCompleto": "O relatório semanal com logótipo faz parte do Diário Completo."
+      "soCompleto": "O relatório semanal com logótipo faz parte do Diário de Obra."
     },
     "historico": {
       "titulo": "Dias anteriores",
@@ -862,7 +862,8 @@
     "compraFeita": "✔ A sua encomenda foi recebida. O acesso aos Orçamentos por Voz chega ao seu e-mail assim que o pagamento for confirmado. Se escolheu Multibanco, isso acontece depois de pagar a referência.",
     "mesmoEmail": "Abre um novo pagamento seguro na Hotmart: cartão, MB WAY ou Multibanco. Use o mesmo e-mail da compra da app: o Diário junta-se à mesma conta e aparece assim que o pagamento for confirmado.",
     "recusar": "Não, obrigado. Fico só com os orçamentos.",
-    "precoLinha": "IVA incluído · pagamento único",
+    "precoLinha": "IVA incluído · pagamento único, sem mensalidade",
+    "selos": "30 dias de garantia · Cartão, MB WAY ou Multibanco",
     "comoFunciona": "Como funciona: Fotografa → Anota → Envia",
     "garantiaTitulo": "30 dias para experimentar",
     "garantia": "Se não lhe servir, peça o reembolso na Hotmart (no e-mail de confirmação da compra ou na sua conta de comprador) ou escreva para apoio.obracerta@gmail.com. Devolvemos os {preco} na totalidade. Não tem de explicar nem provar nada.",
@@ -872,6 +873,7 @@
       "subtitulo": "O Diário de Obra põe a obra por escrito: cada dia registado, com fotografias e o que se fez, e o relatório do dia no WhatsApp do cliente, com o seu nome e o seu logótipo. Na mesma app dos orçamentos.",
       "comprar": "SIM, QUERO O DIÁRIO DE OBRA",
       "plano": "Diário de Obra",
+      "imagemAlt": "Exemplo ilustrativo: registo do dia no telemóvel e relatório do dia em PDF, com logótipo, equipa, equipamentos e fotografias.",
       "bocaTitulo": "A Obra de Boca",
       "bocaIntro": "O orçamento já ficou escrito. Se o resto da obra fica de boca:",
       "boca1": "o cliente liga a meio do trabalho a perguntar como vai a obra;",
@@ -894,6 +896,7 @@
       "subtitulo": "O Diário Essencial regista a obra que está a fazer, dia a dia, com fotografias e o que se fez, e envia ao cliente o relatório do dia pelo WhatsApp. Por 9,90 €, uma vez.",
       "comprar": "SIM, QUERO O DIÁRIO ESSENCIAL",
       "plano": "Diário Essencial",
+      "imagemAlt": "Exemplo ilustrativo: registo do dia no telemóvel e relatório do dia em PDF, com fotografias.",
       "passo1": "Crie a obra que está a fazer.",
       "passo2": "No fim do dia, tire as fotografias do que avançou (até 10) e escreva o que se fez.",
       "passo3": "Envie ao cliente o relatório do dia, em PDF, pelo WhatsApp.",
@@ -907,7 +910,7 @@
       "fora2": "Relatório da semana.",
       "fora3": "O seu logótipo nos relatórios.",
       "fora4": "Quem esteve na obra e os equipamentos usados.",
-      "foraNota": "Se um dia precisar de mais, pode passar ao Diário completo dentro da app."
+      "foraNota": "Se um dia precisar de mais, pode passar ao Diário de Obra dentro da app."
     }
   }
 }

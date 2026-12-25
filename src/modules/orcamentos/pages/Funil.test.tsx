@@ -56,6 +56,9 @@ describe("páginas /upsell e /downsell", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Numa obra de boca/ })).toBeInTheDocument();
     // Sem vídeo, o preço e o botão aparecem logo a seguir ao subtítulo (e outra vez no cartão e no fim).
     expect(screen.queryByTestId("funil-upsell")!.querySelector("video")).toBeNull();
+    expect(screen.getByTestId("imagem-produto")).toBeInTheDocument();
+    expect(screen.getAllByText("IVA incluído · pagamento único, sem mensalidade")).toHaveLength(2);
+    expect(screen.getAllByText("30 dias de garantia · Cartão, MB WAY ou Multibanco")).toHaveLength(3);
     expect(screen.getAllByText("29,90 €")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "SIM, QUERO O DIÁRIO DE OBRA" })).toHaveLength(3);
     expect(screen.getByText(/Quem esteve na obra e os equipamentos usados, no registo/)).toBeInTheDocument();
