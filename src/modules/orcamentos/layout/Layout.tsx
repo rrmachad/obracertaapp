@@ -28,14 +28,15 @@ const Navegacao = () => {
   );
 };
 
-const Layout = ({ children }: { children: ReactNode }) => {
+// semRotulo: nas páginas do funil (/upsell e /downsell) o cabeçalho fica só com a marca; a única saída é comprar ou recusar.
+const Layout = ({ children, semRotulo = false }: { children: ReactNode; semRotulo?: boolean }) => {
   const comDireitos = useDireitos() !== null;
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
           <span className="text-lg font-bold text-primary">{t("marca")}</span>
-          {!comDireitos && <span className="text-sm font-medium text-muted-foreground">{t("layout.rotulo")}</span>}
+          {!comDireitos && !semRotulo && <span className="text-sm font-medium text-muted-foreground">{t("layout.rotulo")}</span>}
         </div>
         {comDireitos && <Navegacao />}
       </header>

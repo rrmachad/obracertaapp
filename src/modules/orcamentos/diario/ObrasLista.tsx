@@ -1,11 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { t } from "../i18n/t";
-import { URL_COMPRA_DIARIO } from "../lib/acesso";
 import { criarObra, LimiteEssencial, listarObras, obraAtiva, type Obra } from "../lib/diario";
 import { useDireitos } from "../lib/direitos";
-import { BotaoCompra } from "./OfertaDiario";
-import OfertaDiario from "./OfertaDiario";
+import OfertaDiario, { BotaoPassar } from "./OfertaDiario";
 import { COR_ESTADO_OBRA } from "./estados";
 
 const ObrasLista = () => {
@@ -65,7 +63,7 @@ const ObrasLista = () => {
         <div className="space-y-3 rounded-xl border border-accent bg-accent/15 p-4 text-sm" data-testid="limite-essencial">
           <p className="font-semibold">{t("diario.limite.titulo")}</p>
           <p>{t("diario.limite.texto")}</p>
-          <BotaoCompra base={URL_COMPRA_DIARIO}>{t("diario.limite.passar")}</BotaoCompra>
+          <BotaoPassar />
         </div>
       )}
 

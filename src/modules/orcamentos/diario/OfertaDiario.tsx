@@ -28,6 +28,17 @@ export const BotaoCompra = ({ base, children, principal = true }: { base: string
   );
 };
 
+/** Essencial → Diário de Obra: é uma compra nova (preço à vista), e só aparece com a oferta ligada (DIARIO_OFERTA). */
+export const BotaoPassar = ({ principal = true }: { principal?: boolean }) => {
+  const oferta = useOfertaDiario();
+  if (oferta !== true) return null;
+  return (
+    <BotaoCompra base={URL_COMPRA_DIARIO} principal={principal}>
+      {t("diario.limite.passar", { preco: formatarEuro(PRECO_DIARIO) })}
+    </BotaoCompra>
+  );
+};
+
 /** Quem tem só os Orçamentos vê o que o Diário faz e os dois planos. */
 const OfertaDiario = () => {
   const oferta = useOfertaDiario();

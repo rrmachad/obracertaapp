@@ -34,12 +34,19 @@ const Funil = ({ passo }: { passo: Passo }) => {
   const ir = destino(passo, lerFunil());
   const preco = formatarEuro(c.preco);
   const up = passo === "upsell";
+  const frases = k("titulo").split(/(?<=[.?!])\s+/);
 
   useEffect(() => {
     const anterior = document.title;
     document.title = `${t(`funil.${passo}.plano`)} · ${t("marca")}`;
+    // Fora dos motores de busca (o servidor também manda X-Robots-Tag nestas duas rotas).
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex, nofollow";
+    document.head.appendChild(robots);
     return () => {
       document.title = anterior;
+      robots.remove();
     };
   }, [passo]);
 
@@ -57,13 +64,16 @@ const Funil = ({ passo }: { passo: Passo }) => {
     navegar(depoisDeRecusar(passo), { replace: true });
   }
 
-  const Botao = ({ id }: { id: string }) => (
+  // compacto: no cartão do preço, o texto cabe numa linha (letra e margens menores).
+  const Botao = ({ id, compacto = false }: { id: string; compacto?: boolean }) => (
     <button
       type="button"
       data-testid={`comprar-${id}`}
       disabled={!c.base || aAbrir}
       onClick={() => void comprar()}
-      className="flex min-h-14 w-full items-center justify-center rounded-xl bg-orange-700 px-4 py-3 text-center text-base font-extrabold uppercase tracking-wide text-white min-[380px]:text-lg shadow-lg shadow-orange-900/30 active:bg-orange-800 disabled:opacity-60"
+      className={`flex min-h-14 w-full items-center justify-center rounded-xl bg-orange-700 py-3 text-center font-extrabold uppercase text-white ${
+        compacto ? "whitespace-nowrap px-2 text-[0.9rem] tracking-normal min-[380px]:text-base" : "px-4 text-base tracking-wide min-[380px]:text-lg"
+      } shadow-lg shadow-orange-900/30 active:bg-orange-800 disabled:opacity-60`}
     >
       {!c.base ? t("diario.oferta.emBreve") : aAbrir ? t("diario.oferta.aAbrir") : k("comprar")}
     </button>
@@ -106,7 +116,16 @@ const Funil = ({ passo }: { passo: Passo }) => {
       {/* Primeira dobra: barra, título, subtítulo, prova (vídeo 9×16 ou imagem), preço e botão. */}
       <div className="space-y-2.5">
         <p className="rounded-lg bg-green-100 px-3 py-1.5 text-center text-xs font-medium text-green-800">{t("funil.compraFeita")}</p>
-        <h1 className="text-[1.6rem] font-extrabold leading-[1.15] tracking-tight">{k("titulo")}</h1>
+        <h1 className="text-[1.6rem] font-extrabold leading-[1.15] tracking-tight" data-testid="titulo">
+          {up
+            ? // Upsell: uma frase por linha, a última (a pergunta) em laranja.
+              frases.map((f, i) => (
+                <span key={i} className={`block ${i === frases.length - 1 ? "text-orange-700" : ""}`}>
+                  {f}
+                </span>
+              ))
+            : k("titulo")}
+        </h1>
         <p className="text-[0.95rem] leading-snug text-muted-foreground">{k("subtitulo")}</p>
         {c.video ? (
           // Vídeo 9×16 com altura limitada (o preço e o botão continuam no primeiro ecrã) e sem descarregar
@@ -194,9 +213,15 @@ const Funil = ({ passo }: { passo: Passo }) => {
               </li>
             ))}
           </ul>
-          <p className="text-sm">
-            <span className="font-bold">{k("temRotulo")}</span> {k("temTexto")}
-          </p>
+          <h3 className="pt-1 text-base font-extrabold">{k("temRotulo")}</h3>
+          <ul className="space-y-2 text-sm" data-testid="tem-lista">
+            {lista(4).map((i) => (
+              <li key={i} className="flex gap-2">
+                <span className="font-bold text-orange-700">✓</span>
+                <span>{k(`tem${i}`)}</span>
+              </li>
+            ))}
+          </ul>
           <p className="rounded-xl bg-muted p-3 text-sm" data-testid="mais-diario-obra">
             <span className="font-bold">{k("maisRotulo")}</span> {k("maisTexto")}
           </p>
@@ -208,7 +233,7 @@ const Funil = ({ passo }: { passo: Passo }) => {
       <div className="space-y-3 rounded-2xl border-2 border-orange-700 bg-card p-4">
         <Preco />
         <Conta />
-        <Botao id="preco" />
+        <Botao id="preco" compacto />
         <Selos />
         <p className="text-center text-xs text-muted-foreground">{t("funil.mesmoEmail")}</p>
       </div>

@@ -70,7 +70,7 @@ const App = () => (
       <Route
         path="/upsell"
         element={
-          <Layout>
+          <Layout semRotulo>
             <Funil passo="upsell" />
           </Layout>
         }
@@ -78,7 +78,7 @@ const App = () => (
       <Route
         path="/downsell"
         element={
-          <Layout>
+          <Layout semRotulo>
             <Funil passo="downsell" />
           </Layout>
         }

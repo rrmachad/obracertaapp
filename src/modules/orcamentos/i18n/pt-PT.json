@@ -373,7 +373,7 @@
     "ponte": {
       "titulo": "Orçamento aprovado: começar a obra?",
       "texto": "Abra o Diário desta obra com o nome do cliente e a morada já preenchidos.",
-      "comecar": "Começar a obra no Diário",
+      "comecar": "Começar a obra",
       "ligadaTitulo": "Este orçamento já tem a obra no Diário.",
       "abrir": "Abrir a obra",
       "semDiario": "Com o Diário de Obra regista cada dia, com fotografias, e envia o PDF ao cliente.",
@@ -755,7 +755,7 @@
       "completoTexto": "Obras sem limite, relatório semanal em PDF e o seu logótipo nos relatórios.",
       "comprarCompleto": "Quero o Diário de Obra",
       "essencial": "Diário Essencial",
-      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Pode passar ao Diário de Obra quando quiser.",
+      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Se um dia precisar de mais obras, compra o Diário de Obra à parte.",
       "comprarEssencial": "Quero o Essencial",
       "emBreve": "Disponível em breve",
       "aAbrir": "A abrir o pagamento…",
@@ -774,9 +774,9 @@
     },
     "limite": {
       "titulo": "O Diário Essencial tem uma obra ativa de cada vez",
-      "texto": "Para abrir outra obra, marque a atual como concluída ou passe ao Diário de Obra (obras sem limite).",
-      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro ou passe ao Diário de Obra (obras sem limite).",
-      "passar": "Passar ao Diário de Obra"
+      "texto": "Para abrir outra obra, marque a atual como concluída. Para várias obras ao mesmo tempo, é o Diário de Obra (compra à parte).",
+      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro.",
+      "passar": "Comprar o Diário de Obra · {preco}"
     },
     "obra": {
       "voltar": "← As minhas obras",
@@ -912,7 +912,7 @@
     "downsell": {
       "plano": "Diário Essencial",
       "titulo": "Uma obra de cada vez? Então pague só por ela.",
-      "subtitulo": "O Diário Essencial regista a obra que tem agora e envia ao cliente o relatório do dia pelo WhatsApp, com o seu nome.",
+      "subtitulo": "Registe a obra que tem agora, dia a dia, e envie ao cliente o relatório pelo WhatsApp, com o seu nome.",
       "imagemAlt": "Exemplo ilustrativo: registo do dia no telemóvel e relatório do dia em PDF, com fotografias.",
       "comprar": "SIM, QUERO O DIÁRIO ESSENCIAL",
       "foraLinha": "Para quem tem uma obra de cada vez. Sem logótipo, relatório da semana, equipa nem equipamentos: isso é do Diário de Obra.",
@@ -926,8 +926,11 @@
       "paraQuem1": "tem uma obra de cada vez;",
       "paraQuem2": "quer que o cliente veja, dia a dia, o que se fez, com fotografias;",
       "paraQuem3": "quer o relatório do dia com o seu nome, sem pagar pelo resto.",
-      "temRotulo": "O que tem:",
-      "temTexto": "uma obra ativa de cada vez (quando a concluir, abre a seguinte) · registo do dia com o que se fez, o tempo, observações e até 10 fotografias · relatório do dia em PDF com o seu nome · na mesma app e na mesma conta, sem mensalidade.",
+      "temRotulo": "O que tem",
+      "tem1": "Uma obra ativa de cada vez (quando a concluir, abre a seguinte).",
+      "tem2": "Registo do dia: o que se fez, o tempo, observações e até 10 fotografias.",
+      "tem3": "Relatório do dia em PDF, com o seu nome.",
+      "tem4": "Na mesma app e na mesma conta. Sem mensalidade.",
       "maisRotulo": "Se precisar de mais, é o Diário de Obra:",
       "maisTexto": "várias obras ao mesmo tempo, relatório da semana, o seu logótipo, e quem esteve na obra e os equipamentos usados, no registo e no relatório do dia. Se um dia precisar, compra o Diário de Obra dentro da app.",
       "mas1P": "«Já tiro fotos no telemóvel.»",

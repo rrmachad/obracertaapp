@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { format, subDays } from "date-fns";
 import type { DiarioLog } from "@/types/database";
 import { t } from "../i18n/t";
-import { URL_COMPRA_DIARIO } from "../lib/acesso";
 import { obterPerfil, type Perfil } from "../lib/dados";
 import {
   CLIMAS,
@@ -26,7 +25,7 @@ import {
 import { useDireitos } from "../lib/direitos";
 import EquipaEquipamentos from "./EquipaEquipamentos";
 import { COR_ESTADO_OBRA } from "./estados";
-import OfertaDiario, { BotaoCompra } from "./OfertaDiario";
+import OfertaDiario, { BotaoPassar } from "./OfertaDiario";
 import { opcoesPdf } from "./textosPdf";
 
 const ICONE_CLIMA: Record<Clima, string> = {
@@ -281,7 +280,7 @@ const DiarioModulo = () => {
         <div className="space-y-3 rounded-xl border border-accent bg-accent/15 p-4 text-sm" data-testid="limite-essencial">
           <p className="font-semibold">{t("diario.limite.titulo")}</p>
           <p>{t("diario.limite.reabrir")}</p>
-          <BotaoCompra base={URL_COMPRA_DIARIO}>{t("diario.limite.passar")}</BotaoCompra>
+          <BotaoPassar />
         </div>
       )}
 
@@ -428,9 +427,7 @@ const DiarioModulo = () => {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">{t("diario.semana.soCompleto")}</p>
-            <BotaoCompra base={URL_COMPRA_DIARIO} principal={false}>
-              {t("diario.limite.passar")}
-            </BotaoCompra>
+            <BotaoPassar principal={false} />
           </>
         )}
       </div>

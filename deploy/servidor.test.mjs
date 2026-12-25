@@ -61,6 +61,18 @@ test("/ e rotas da app devolvem index.html", async () => {
   }
 });
 
+test("/orcamentos/upsell e /downsell levam noindex; o resto não", async () => {
+  for (const p of ["/orcamentos/upsell", "/orcamentos/downsell", "/orcamentos/upsell/?x=1"]) {
+    const r = await pedir(p);
+    assert.equal(r.status, 200, p);
+    assert.equal(r.headers["x-robots-tag"], "noindex, nofollow", p);
+  }
+  for (const p of ["/orcamentos", "/orcamentos/conhecer", "/orcamentos/upsell-x"]) {
+    const r = await pedir(p);
+    assert.equal(r.headers["x-robots-tag"], undefined, p);
+  }
+});
+
 test("/orcamentos e sub-caminhos devolvem orcamentos.html", async () => {
   for (const p of ["/orcamentos", "/orcamentos/", "/orcamentos/entrar", "/orcamentos/a/b?x=1"]) {
     const r = await pedir(p);

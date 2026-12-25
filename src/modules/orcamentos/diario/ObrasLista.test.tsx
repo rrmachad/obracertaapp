@@ -63,8 +63,19 @@ describe("ObrasLista", () => {
     listarObras.mockResolvedValue([obra("pausada")]);
     montar("essencial");
     expect(await screen.findByTestId("limite-essencial")).toBeInTheDocument();
+    // Compra nova, com o preço à vista.
+    expect(screen.getByRole("button", { name: /Comprar o Diário de Obra · 29,90\s€/ })).toBeInTheDocument();
     expect(screen.queryByText(/Nova obra/)).toBeNull();
     expect(screen.getByText("Parada")).toBeInTheDocument();
+  });
+
+  it("Essencial com a oferta desligada: o aviso fica, o botão de compra não aparece", async () => {
+    ofertaLigada = false;
+    listarObras.mockResolvedValue([obra("pausada")]);
+    montar("essencial");
+    expect(await screen.findByTestId("limite-essencial")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Comprar o Diário de Obra/ })).toBeNull();
+    ofertaLigada = true;
   });
 
   it("Essencial com obras concluídas pode criar", async () => {

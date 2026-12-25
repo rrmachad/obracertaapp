@@ -56,6 +56,10 @@ describe("páginas /upsell e /downsell", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Quem paga o extra\?/ })).toBeInTheDocument();
     // Sem vídeo, o preço e o botão aparecem logo a seguir ao subtítulo (e outra vez no cartão e no fim).
     expect(screen.queryByTestId("funil-upsell")!.querySelector("video")).toBeNull();
+    const linhas = [...screen.getByTestId("titulo").querySelectorAll("span")].map((e) => e.textContent);
+    expect(linhas).toEqual(["Orçamento por escrito.", "Obra de boca.", "Quem paga o extra?"]);
+    expect(screen.getByTestId("titulo").querySelector("span:last-child")!.className).toContain("text-orange-700");
+    expect(document.head.querySelector('meta[name="robots"]')!.getAttribute("content")).toBe("noindex, nofollow");
     expect(screen.getByTestId("imagem-produto")).toBeInTheDocument();
     expect(screen.getAllByText("IVA incluído · pagamento único, sem mensalidade")).toHaveLength(2);
     expect(screen.getAllByText("30 dias de garantia · Cartão, MB WAY ou Multibanco")).toHaveLength(3);
@@ -83,6 +87,8 @@ describe("páginas /upsell e /downsell", () => {
     // O que fica de fora logo por baixo do preço, e o Diário de Obra comprado dentro da app.
     expect(screen.getByTestId("fora-linha").textContent).toContain("Sem logótipo, relatório da semana, equipa nem equipamentos");
     expect(screen.getByTestId("mais-diario-obra").textContent).toContain("compra o Diário de Obra dentro da app");
+    expect(screen.getByTestId("tem-lista").querySelectorAll("li")).toHaveLength(4);
+    expect(screen.getByText(/Registe a obra que tem agora, dia a dia/)).toBeInTheDocument();
     expect(screen.getAllByText(/custa mais do que cinco Diários Essenciais/)).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Não, obrigado. Fico só com os orçamentos." }));
     expect(await screen.findByText("pagina obrigado")).toBeInTheDocument();

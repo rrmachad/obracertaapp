@@ -85,7 +85,7 @@ describe("PonteObra", () => {
   it("começa a obra e abre-a", async () => {
     comecar.mockResolvedValue({ id: "nova" });
     montar(orc(), "completo");
-    fireEvent.click(screen.getByText("Começar a obra no Diário"));
+    fireEvent.click(screen.getByText("Começar a obra"));
     expect(await screen.findByText("ecrã da obra")).toBeInTheDocument();
     expect(comecar).toHaveBeenCalledWith({ id: "o1", cliente_nome: "D. Ana", local_obra: "Ovar", numero: 7 });
   });
@@ -95,7 +95,7 @@ describe("PonteObra", () => {
       throw new LimiteEssencial();
     });
     montar(orc(), "essencial");
-    fireEvent.click(screen.getByText("Começar a obra no Diário"));
+    fireEvent.click(screen.getByText("Começar a obra"));
     await waitFor(() => expect(screen.getByText(/marque a atual como concluída/)).toBeInTheDocument());
     expect(screen.queryByText("ecrã da obra")).toBeNull();
   });
