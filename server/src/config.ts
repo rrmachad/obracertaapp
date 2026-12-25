@@ -12,6 +12,8 @@ export interface Config {
   hotmartSandbox: boolean;
   hotmartApiBase?: string;
   genericoSegredo?: string;
+  /** Oferta do Diário dentro da app (DIARIO_OFERTA=1). Desligada por omissão. */
+  ofertaDiario: boolean;
   /** Voz: só ativa com as duas chaves. */
   voz?: {
     elevenlabsApiKey: string;
@@ -55,6 +57,7 @@ export function lerConfig(env: Record<string, string | undefined>): Config {
     hotmartSandbox: em("HOTMART_SANDBOX") === "1",
     hotmartApiBase: em("HOTMART_API_BASE") || undefined,
     genericoSegredo: em("GENERICO_SEGREDO") || undefined,
+    ofertaDiario: em("DIARIO_OFERTA") === "1",
     voz:
       em("ELEVENLABS_API_KEY") && em("APIMART_API_KEY")
         ? {

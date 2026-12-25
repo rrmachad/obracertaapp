@@ -55,6 +55,7 @@ const manipular = criarManipulador({
     apiBase: config.hotmartApiBase,
   }),
   genericoSegredo: config.genericoSegredo,
+  ofertaDiario: config.ofertaDiario,
   voz,
   agora: agoraMs,
   log,

@@ -6,6 +6,8 @@ import { novoOrcamento, PERFIL_VAZIO, type Orcamento } from "../lib/dados";
 import { DireitosContexto } from "../lib/direitos";
 
 const comecar = vi.fn();
+let ofertaLigada = true;
+vi.mock("../lib/ofertaDiario", () => ({ useOfertaDiario: () => ofertaLigada }));
 vi.mock("../lib/diario", async (orig) => {
   const real = await orig<typeof import("../lib/diario")>();
   return { ...real, comecarObraDoOrcamento: (o: unknown) => comecar(o) };
@@ -56,8 +58,23 @@ describe("PonteObra", () => {
   });
 
   it("sem Diário leva à oferta", () => {
+    ofertaLigada = true;
     montar(orc(), null);
     expect(screen.getByText("Conhecer o Diário de Obra").getAttribute("href")).toBe("/obras");
+  });
+
+  it("sem Diário e com a oferta desligada (chave DIARIO_OFERTA): não mostra nada", () => {
+    ofertaLigada = false;
+    montar(orc(), null);
+    expect(screen.queryByTestId("ponte-obra")).toBeNull();
+    ofertaLigada = true;
+  });
+
+  it("com o Diário, a oferta desligada não esconde «Começar a obra»", () => {
+    ofertaLigada = false;
+    montar(orc(), "completo");
+    expect(screen.getByTestId("ponte-obra")).toBeInTheDocument();
+    ofertaLigada = true;
   });
 
   it("já ligado abre a obra", () => {

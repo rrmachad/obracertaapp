@@ -7,6 +7,8 @@ import { DireitosContexto } from "../lib/direitos";
 
 const listarObras = vi.fn();
 const criarObra = vi.fn();
+let ofertaLigada = true;
+vi.mock("../lib/ofertaDiario", () => ({ useOfertaDiario: () => ofertaLigada }));
 vi.mock("../lib/diario", async (orig) => {
   const real = await orig<typeof import("../lib/diario")>();
   return { ...real, listarObras: () => listarObras(), criarObra: (d: unknown) => criarObra(d) };
@@ -43,9 +45,18 @@ describe("calcularDireitos", () => {
 
 describe("ObrasLista", () => {
   it("sem Diário mostra a oferta e não lê obras", () => {
+    ofertaLigada = true;
     montar(null);
     expect(screen.getByTestId("oferta-diario")).toBeInTheDocument();
     expect(listarObras).not.toHaveBeenCalled();
+  });
+
+  it("sem Diário e com a oferta desligada: não mostra a oferta (volta aos orçamentos)", () => {
+    ofertaLigada = false;
+    montar(null);
+    expect(screen.queryByTestId("oferta-diario")).toBeNull();
+    expect(listarObras).not.toHaveBeenCalled();
+    ofertaLigada = true;
   });
 
   it("Essencial com uma obra ativa não deixa criar outra", async () => {

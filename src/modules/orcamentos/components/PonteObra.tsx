@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { t } from "../i18n/t";
 import type { Orcamento } from "../lib/dados";
 import { useDireitos } from "../lib/direitos";
+import { useOfertaDiario } from "../lib/ofertaDiario";
 
 /**
  * U8 · Orçamento aprovado → obra do Diário. Quem não tem o Diário vê a oferta (/obras).
@@ -10,6 +11,7 @@ import { useDireitos } from "../lib/direitos";
  */
 const PonteObra = ({ orc }: { orc: Orcamento }) => {
   const plano = useDireitos()?.direitos.diario ?? null;
+  const oferta = useOfertaDiario();
   const navegar = useNavigate();
   const [aCriar, setACriar] = useState(false);
   const [erro, setErro] = useState<"" | "limite" | "falhou">("");
@@ -30,6 +32,7 @@ const PonteObra = ({ orc }: { orc: Orcamento }) => {
   }
 
   if (!plano) {
+    if (!oferta) return null; // oferta do Diário desligada (chave DIARIO_OFERTA)
     return (
       <div className={caixa} data-testid="ponte-obra">
         <p className="font-semibold">{t("orc.ponte.titulo")}</p>

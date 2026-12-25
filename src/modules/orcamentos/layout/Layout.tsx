@@ -2,15 +2,20 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n/t";
 import { useDireitos } from "../lib/direitos";
+import { useOfertaDiario } from "../lib/ofertaDiario";
 
 // Navegação entre produtos: só aparece dentro das rotas protegidas (onde há direitos lidos).
 const Navegacao = () => {
   const { pathname } = useLocation();
+  const temDiario = !!useDireitos()?.direitos.diario;
+  const oferta = useOfertaDiario();
   const emObras = pathname === "/obras" || pathname.startsWith("/obras/");
   const separador = (ativo: boolean) =>
     `flex h-11 flex-1 items-center justify-center rounded-lg text-sm font-semibold ${
       ativo ? "bg-primary text-primary-foreground" : "text-muted-foreground"
     }`;
+  // Sem o Diário e com a oferta desligada (chave DIARIO_OFERTA), não há separadores: só os orçamentos.
+  if (!temDiario && !oferta) return null;
   return (
     <nav aria-label={t("layout.navegacao")} className="mx-auto flex max-w-md gap-1 px-4 pb-3">
       <Link to="/" className={separador(!emObras)} aria-current={!emObras ? "page" : undefined}>

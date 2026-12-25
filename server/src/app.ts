@@ -19,6 +19,8 @@ export interface DepsApp {
   voz?: DepsVoz;
   /** Referência assinada da conta para os links de compra dentro da app. Ausente = 404. */
   referencia?: { utilizadorDoToken: (token: string) => Promise<string | null>; segredo: string };
+  /** Oferta do Diário dentro da app (chave DIARIO_OFERTA). Ausente = desligada. */
+  ofertaDiario?: boolean;
   agora: () => number;
   log: (linha: string) => void;
 }
@@ -107,7 +109,7 @@ export function criarManipulador(deps: DepsApp) {
         res.setHeader("Allow", metodo);
         return responder(res, 405, { ok: false, erro: "metodo_nao_permitido" });
       }
-      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true, voz: Boolean(deps.voz) });
+      if (caminho.endsWith("/saude")) return responder(res, 200, { ok: true, voz: Boolean(deps.voz), diario: Boolean(deps.ofertaDiario) });
 
       if (caminho.endsWith("/voz/interpretar") && deps.voz) {
         const audio = await lerBytes(req, LIMITE_AUDIO);

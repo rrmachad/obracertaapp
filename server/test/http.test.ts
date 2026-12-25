@@ -65,7 +65,7 @@ function webhookHotmart(id: string, event: string, tx = "HP1", emailComprador = 
 }
 
 test("saúde, 404, 405", async () => {
-  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true, voz: false });
+  assert.deepEqual(await (await fetch(base + "/api/orcamentos/saude")).json(), { ok: true, voz: false, diario: false });
   assert.equal((await fetch(base + "/api/nada")).status, 404);
   assert.equal((await fetch(base + "/api/orcamentos/saude", { method: "POST" })).status, 405);
   assert.equal((await fetch(base + "/api/orcamentos/compra/hotmart")).status, 405);
@@ -345,4 +345,12 @@ test("referência da conta: sem sessão 401; com sessão devolve uma referência
   assert.equal(r.headers.get("cache-control"), "no-store");
   const j = (await r.json()) as { referencia: string };
   assert.equal(lerReferencia(j.referencia, "segredo-ref"), "6c28f95b-e1ab-434e-a777-9dbbf352b15c");
+});
+
+test("chave da oferta do Diário: DIARIO_OFERTA=1 liga, tudo o resto deixa desligada", () => {
+  const base = { SUPABASE_URL: "u", SUPABASE_SECRET_KEY: "s", RESEND_API_KEY: "r", HOTMART_HOTTOK: "h", HOTMART_CLIENT_ID: "c", HOTMART_CLIENT_SECRET: "c", HOTMART_BASIC: "b" };
+  assert.equal(lerConfig(base).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: "0" }).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: "sim" }).ofertaDiario, false);
+  assert.equal(lerConfig({ ...base, DIARIO_OFERTA: " 1 " }).ofertaDiario, true);
 });

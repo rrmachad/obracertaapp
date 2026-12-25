@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useOfertaDiario } from "../lib/ofertaDiario";
 import { t } from "../i18n/t";
 import { linkCompraDiario, PRECO_DIARIO, PRECO_DIARIO_LITE, URL_COMPRA_DIARIO, URL_COMPRA_DIARIO_LITE } from "../lib/acesso";
 import { formatarEuro } from "../lib/moeda";
@@ -27,7 +29,15 @@ export const BotaoCompra = ({ base, children, principal = true }: { base: string
 };
 
 /** Quem tem só os Orçamentos vê o que o Diário faz e os dois planos. */
-const OfertaDiario = () => (
+const OfertaDiario = () => {
+  const oferta = useOfertaDiario();
+  // Oferta desligada (chave DIARIO_OFERTA): quem não tem o Diário volta aos orçamentos.
+  if (oferta === null) return null;
+  if (!oferta) return <Navigate to="/" replace />;
+  return <OfertaConteudo />;
+};
+
+const OfertaConteudo = () => (
   <section className="space-y-4" data-testid="oferta-diario">
     <div>
       <h1 className="text-2xl font-bold">{t("diario.oferta.titulo")}</h1>
