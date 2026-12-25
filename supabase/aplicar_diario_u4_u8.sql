@@ -1,6 +1,9 @@
 -- Obra Certa · Diário de Obra · SQL ÚNICO para colar no SQL Editor do projeto pkqizjqrvwwdpjhtkocd.
 -- Junta, por esta ordem, U4 (20261228000000_diario_trava_acesso.sql) e U8 (20261228000001_orcamento_obra_ponte.sql).
--- Correr só quando os produtos do Diário estiverem à venda na Hotmart: a U4 corta o Diário a contas de Orçamentos que não o compraram.
+-- NÃO APLICADO. Passo P4 da ordem de publicação, só com o ok do dono: corre-se ANTES de submeter os dois produtos
+-- à Hotmart (um revisor pode comprar), primeiro este ficheiro e depois aplicar_diario_produtos.sql.
+-- Antes, correr supabase/consulta_antes_do_p4.sql (só leitura): se a 1.ª contagem não for 0, parar e avisar o Dev.
+-- A U4 corta o Diário às contas de Orçamentos (escopo 'orcamentos') que não o compraram; hoje nenhuma tem ecrã para o usar.
 -- Pode correr-se mais de uma vez.
 
 -- ===================== U4 =====================

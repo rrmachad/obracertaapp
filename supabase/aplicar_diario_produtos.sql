@@ -1,6 +1,7 @@
 -- Obra Certa · Diário de Obra · produtos da Hotmart → direito que dão.
--- NÃO APLICADO. Correr no SQL Editor só com o ok do dono, DEPOIS do aplicar_diario_u4_u8.sql
--- e depois de a Hotmart aprovar os dois produtos (registados a 20/12/2026, em rascunho).
+-- NÃO APLICADO. Passo P4 da ordem de publicação, só com o ok do dono: corre-se logo DEPOIS do aplicar_diario_u4_u8.sql
+-- e ANTES de submeter os dois produtos à Hotmart (registados a 20/12/2026, em rascunho), para que uma compra
+-- do revisor da Hotmart já dê acesso. Não muda nada a quem já é cliente: só junta estas duas linhas.
 -- Pode correr-se mais de uma vez.
 --
 --   9344567  Diário de Obra   29,90 €  https://pay.hotmart.com/R109081964S?off=bmn2zaue
