@@ -84,6 +84,8 @@ export interface Orcamento {
   adenda_de?: string | null;
   /** Número do orçamento original, para o título e o PDF (só na interface). */
   adenda_numero?: number | null;
+  /** Obra do Diário começada a partir deste orçamento (U8). */
+  obra_id?: string | null;
   itens: Item[];
 }
 
@@ -358,6 +360,7 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
     valor_material: "valor_material" in data ? num(data.valor_material) : undefined,
     enviado_em: data.enviado_em ?? null,
     ...("adenda_de" in data ? { adenda_de: data.adenda_de ?? null, adenda_numero: await numeroDoOrcamento(data.adenda_de) } : {}),
+    obra_id: data.obra_id ?? null,
     itens,
   };
 }

@@ -1,6 +1,14 @@
 import { supabase } from "./supabase";
 
 export const CHAVE_PRODUTO = "orcamento_voz";
+export const CHAVE_DIARIO = "diario_obra";
+export const CHAVE_DIARIO_LITE = "diario_obra_lite";
+// Checkouts da Hotmart do Diário (upsell ~29 € e downsell 9 €). Vazio = oferta sem botão de compra.
+export const URL_COMPRA_DIARIO = "";
+export const URL_COMPRA_DIARIO_LITE = "";
+/** Preços do Diário com IVA (aprovados pelo dono a 20/12/2026). Mudam só aqui. */
+export const PRECO_DIARIO = 29.9;
+export const PRECO_DIARIO_LITE = 9.9;
 // Checkout da Hotmart (produto 9109377, oferta «Preço base», 14,90 €). Vazio = botões em "em breve".
 export const URL_COMPRA = "https://pay.hotmart.com/O108726626T?checkoutMode=10";
 // Preço ao consumidor, IVA incluído (Hotmart, produto 9109377).
@@ -42,6 +50,64 @@ export type EstadoAcesso = "sem_sessao" | "sem_acesso" | "extras" | "ok";
 
 /** Direitos que deixam entrar: o produto e cada extra (igual a CHAVES_ENTRADA no servidor). */
 export const CHAVES_ENTRADA = [CHAVE_PRODUTO, "materiais", "clientes"];
+
+/** Plano do Diário: igual à função diario_plano() da base (U4). */
+export type PlanoDiario = "completo" | "essencial" | null;
+export interface Direitos {
+  orcamento: boolean;
+  diario: PlanoDiario;
+}
+/** "extras": só tem extras (Calculadora e/ou Kit): entra, mas só nos ecrãs dos extras. */
+export type EstadoDireitos =
+  | { estado: "sem_sessao" | "sem_acesso" }
+  | { estado: "ok" | "extras"; direitos: Direitos };
+
+/** Contas sem escopo «orcamentos» (clientes do Brasil) têm o Diário completo, como na base. */
+export function calcularDireitos(chavesAtivas: Iterable<string>, escopo: string | undefined): Direitos {
+  const k = new Set(chavesAtivas);
+  const diario: PlanoDiario =
+    escopo !== "orcamentos" || k.has(CHAVE_DIARIO) ? "completo" : k.has(CHAVE_DIARIO_LITE) ? "essencial" : null;
+  return { orcamento: k.has(CHAVE_PRODUTO), diario };
+}
+
+/** Todos os direitos da conta numa só leitura. Lança se não conseguir verificar (rede, etc.). */
+export async function obterDireitos(): Promise<EstadoDireitos> {
+  const { data: sessao } = await supabase.auth.getSession();
+  if (!sessao.session) return { estado: "sem_sessao" };
+  const { data, error } = await supabase
+    .from("entitlements")
+    .select("product_key")
+    .eq("status", "active")
+    .in("product_key", [...CHAVES_ENTRADA, CHAVE_DIARIO, CHAVE_DIARIO_LITE]);
+  if (error) throw error;
+  const escopo = (sessao.session.user.app_metadata as { escopo?: string } | undefined)?.escopo;
+  const chaves = (data ?? []).map((l: { product_key: string }) => l.product_key);
+  const direitos = calcularDireitos(chaves, escopo);
+  if (direitos.orcamento || (escopo === "orcamentos" && direitos.diario)) return { estado: "ok", direitos };
+  return chaves.some((c) => CHAVES_ENTRADA.includes(c)) ? { estado: "extras", direitos } : { estado: "sem_acesso" };
+}
+
+/**
+ * Link de compra do Diário com a referência assinada da conta no `sck` (U7): a compra cai nesta conta
+ * mesmo que se escreva outro email no checkout. Sem referência (rede), segue o link simples.
+ */
+export async function linkCompraDiario(base: string): Promise<string> {
+  if (!base) return "";
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return base;
+    const r = await fetch("/api/orcamentos/compra/referencia", { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return base;
+    const j = (await r.json()) as { referencia?: string };
+    if (!j.referencia) return base;
+    const url = new URL(base);
+    url.searchParams.set("sck", j.referencia);
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
 
 /** Lança se não conseguir verificar (rede, etc.), para a interface não confundir falha com "sem acesso". */
 export async function obterEstadoAcesso(): Promise<EstadoAcesso> {

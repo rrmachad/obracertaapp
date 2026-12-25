@@ -9,6 +9,10 @@ const estado = () =>
 vi.mock("./lib/acesso", async (original) => ({
   ...(await original<typeof import("./lib/acesso")>()),
   obterEstadoAcesso: async () => estado(),
+  obterDireitos: async () => {
+    const e = estado();
+    return e === "sem_acesso" ? { estado: e } : { estado: e, direitos: { orcamento: e === "ok", diario: null } };
+  },
 }));
 const linkDoExtra = vi.fn((_c: string) => Promise.resolve("https://storage.test/kit.pdf"));
 vi.mock("./lib/extras", async (original) => ({

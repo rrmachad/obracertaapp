@@ -2,6 +2,9 @@
   "marca": "Obra Certa",
   "layout": {
     "rotulo": "Orçamentos",
+    "navegacao": "Secções",
+    "orcamentos": "Orçamentos",
+    "obras": "Obras",
     "rodape": "© {ano} Obra Certa. Orçamentos para quem trabalha em obras."
   },
   "inicio": {
@@ -99,6 +102,11 @@
     "definir": "Criar senha",
     "sair": "Sair desta conta",
     "cancelar": "Cancelar"
+  },
+  "carregar": {
+    "aCarregar": "A carregar…",
+    "erroTitulo": "Não foi possível abrir esta página",
+    "erroTexto": "A ligação pode estar fraca. Tente de novo."
   },
   "acesso": {
     "aVerificar": "A verificar o acesso…",
@@ -359,6 +367,16 @@
         "media": "Confiança média.",
         "baixa": "Confiança baixa: confirme com o seu preço."
       }
+    },
+    "ponte": {
+      "titulo": "Orçamento aprovado: começar a obra?",
+      "texto": "Abra o Diário desta obra com o nome do cliente e a morada já preenchidos.",
+      "comecar": "Começar a obra no Diário",
+      "ligadaTitulo": "Este orçamento já tem a obra no Diário.",
+      "abrir": "Abrir a obra",
+      "semDiario": "Com o Diário de Obra regista cada dia, com fotografias, e envia o PDF ao cliente.",
+      "conhecer": "Conhecer o Diário de Obra",
+      "verObras": "Ver as minhas obras"
     },
     "voltarLista": "Orçamentos",
     "estado": {
@@ -703,6 +721,97 @@
         "titulo": "Calculadora de Materiais",
         "texto": "Esta parte não está incluída no seu acesso."
       }
+    }
+  },
+  "diario": {
+    "plano": { "completo": "Diário Completo", "essencial": "Diário Essencial" },
+    "cancelar": "Cancelar",
+    "aGuardar": "A guardar…",
+    "estado": {
+      "planejamento": "A preparar",
+      "em_andamento": "Em curso",
+      "pausada": "Parada",
+      "concluida": "Concluída"
+    },
+    "clima": {
+      "ensolarado": "Sol",
+      "parcialmente_nublado": "Sol e nuvens",
+      "nublado": "Nublado",
+      "chuvoso": "Chuva"
+    },
+    "oferta": {
+      "titulo": "Diário de Obra",
+      "subtitulo": "O registo de cada dia da obra, com fotografias, pronto a enviar ao cliente em PDF.",
+      "b1": "Escreva o que se fez hoje e junte até 10 fotografias, direto do telemóvel.",
+      "b2": "Tempo, trabalhos e observações de cada dia guardados por obra.",
+      "b3": "PDF do dia com o nome da sua empresa, para mandar pelo WhatsApp.",
+      "b4": "Prova do que foi feito e quando, se o cliente tiver dúvidas.",
+      "completo": "Diário Completo",
+      "completoTexto": "Obras sem limite, relatório semanal em PDF e o seu logótipo nos relatórios.",
+      "comprarCompleto": "Quero o Diário Completo",
+      "essencial": "Diário Essencial",
+      "essencialTexto": "Uma obra ativa de cada vez e o PDF do dia. Pode passar ao Completo quando quiser.",
+      "comprarEssencial": "Quero o Essencial",
+      "emBreve": "Disponível em breve",
+      "aAbrir": "A abrir o pagamento…",
+      "rodape": "Use o mesmo email desta conta. O Diário aparece aqui assim que o pagamento for confirmado."
+    },
+    "obras": {
+      "titulo": "As minhas obras",
+      "nova": "Nova obra",
+      "nome": "Nome da obra",
+      "nomeExemplo": "Ex.: Remodelação cozinha — D. Ana",
+      "morada": "Morada (opcional)",
+      "moradaExemplo": "Ex.: Rua da Praia 12, Ovar",
+      "criar": "Criar obra",
+      "vazioTitulo": "Ainda não tem obras",
+      "vazioTexto": "Crie a primeira obra e comece o registo de hoje."
+    },
+    "limite": {
+      "titulo": "O Diário Essencial tem uma obra ativa de cada vez",
+      "texto": "Para abrir outra obra, marque a atual como concluída ou passe ao Diário Completo (obras sem limite).",
+      "reabrir": "Já tem outra obra ativa. Conclua-a primeiro ou passe ao Diário Completo (obras sem limite).",
+      "passar": "Passar ao Diário Completo"
+    },
+    "obra": {
+      "voltar": "← As minhas obras",
+      "estado": "Estado da obra",
+      "naoEncontrada": "Não encontrei esta obra."
+    },
+    "hoje": {
+      "titulo": "Registo de hoje",
+      "tituloEditar": "Registo de hoje (guardado)",
+      "tempo": "Tempo",
+      "trabalhos": "O que se fez hoje",
+      "trabalhosExemplo": "Ex.: Picagem da parede da cozinha e assentamento de 12 m² de azulejo.",
+      "observacoes": "Observações (opcional)",
+      "observacoesExemplo": "Ex.: Falta o material da casa de banho; cliente pediu mudar a cor.",
+      "fotos": "Fotografias ({n} de {max})",
+      "juntarFoto": "Juntar",
+      "tirarFoto": "Tirar fotografia",
+      "guardar": "Guardar o dia",
+      "guardado": "Dia guardado."
+    },
+    "pdf": {
+      "doDia": "PDF do dia para o cliente",
+      "curto": "PDF",
+      "aGerar": "A preparar…"
+    },
+    "semana": {
+      "titulo": "Relatório da semana",
+      "texto": "Os últimos 7 dias desta obra num só PDF, com o seu logótipo.",
+      "gerar": "PDF da semana",
+      "soCompleto": "O relatório semanal com logótipo faz parte do Diário Completo."
+    },
+    "historico": {
+      "titulo": "Dias anteriores",
+      "vazio": "Ainda não há dias anteriores.",
+      "fotos": "{n} fotografia(s)"
+    },
+    "erro": {
+      "carregar": "Não consegui carregar o Diário. Verifique a internet e tente de novo.",
+      "guardar": "Não consegui guardar. Verifique a internet e tente de novo.",
+      "foto": "Uma fotografia não foi enviada. Tente de novo."
     }
   },
   "legal": {

@@ -8,6 +8,7 @@ import { assinar } from "../src/compras/adaptadores/generico.js";
 import { lerConfig } from "../src/config.js";
 import { criarEnviadorCompraAntiga, criarEnviadorResend, modeloBoasVindas, modeloCodigo, modeloCompraAntiga, modeloLink } from "../src/email.js";
 import { hashToken } from "../src/linkAcesso.js";
+import { lerReferencia } from "../src/compras/referencia.js";
 import { EmailMemoria, RepoMemoria } from "./fakes.js";
 
 const HOTTOK = "hottok-teste";
@@ -33,6 +34,10 @@ before(async () => {
     hottok: HOTTOK,
     hotmartApi: { obterEstadoTransacao: async () => estadoApi },
     genericoSegredo: SEGREDO,
+    referencia: {
+      utilizadorDoToken: async (t) => (t === "token-bom" ? "6c28f95b-e1ab-434e-a777-9dbbf352b15c" : null),
+      segredo: "segredo-ref",
+    },
     agora: () => agora,
     log,
   });
@@ -320,4 +325,15 @@ test("config: lista os nomes em falta sem imprimir valores", () => {
   assert.equal(c.porta, 3001);
   assert.equal(c.siteUrl, "https://obracerta.pro");
   assert.equal(c.genericoSegredo, undefined);
+});
+
+test("referência da conta: sem sessão 401; com sessão devolve uma referência assinada da própria conta", async () => {
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia")).status, 401);
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia", { headers: { Authorization: "Bearer mau" } })).status, 401);
+  assert.equal((await fetch(base + "/api/orcamentos/compra/referencia", { method: "POST" })).status, 405);
+  const r = await fetch(base + "/api/orcamentos/compra/referencia", { headers: { Authorization: "Bearer token-bom" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  const j = (await r.json()) as { referencia: string };
+  assert.equal(lerReferencia(j.referencia, "segredo-ref"), "6c28f95b-e1ab-434e-a777-9dbbf352b15c");
 });
