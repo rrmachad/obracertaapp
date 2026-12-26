@@ -72,18 +72,21 @@
       "diario": {
         "titulo": "Orçamento por escrito. Obra de boca. Quem paga o extra?",
         "texto": "O Diário de Obra põe a obra por escrito, dia a dia, e o cliente recebe o relatório no WhatsApp com o seu nome e o seu logótipo.",
-        "botao": "Quero o Diário de Obra · {preco}"
+        "botao": "Quero o Diário de Obra · {preco}",
+        "imagem": "Telemóvel com o registo do dia no Diário de Obra e, ao lado, o relatório em PDF que o cliente recebe."
       },
       "materiais": {
         "titulo": "Quantos sacos leva esta obra?",
         "texto": "Ponha a medida e a Calculadora diz-lhe quantos sacos, latas e caixas comprar.",
         "aviso": "Quantidades de referência: confirme na ficha técnica do produto.",
-        "botao": "Quero a Calculadora · {preco}"
+        "botao": "Quero a Calculadora · {preco}",
+        "imagem": "Telemóvel com a Calculadora de Materiais, 24 m² de cerâmico, e a lista do que comprar: 17 caixas de cerâmico, 8 sacos de cimento-cola e 1 saco de argamassa de juntas. Quantidades de referência."
       },
       "clientes": {
         "titulo": "De onde vem o próximo pedido?",
         "texto": "O Kit traz 3 anúncios prontos para o OLX, 2 publicações para grupos de bairro e o passo a passo do seu perfil de empresa no Google. Não lhe prometemos clientes: damos-lhe a montra pronta.",
-        "botao": "Quero o Kit · {preco}"
+        "botao": "Quero o Kit · {preco}",
+        "imagem": "Páginas do Kit: à frente, o anúncio 1 para o OLX, preenchido como exemplo; atrás, as publicações para grupos do Facebook e o perfil de empresa no Google."
       }
     }
   },

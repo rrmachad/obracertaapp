@@ -4,8 +4,14 @@ import { linkCompraDiario, PRECO_DIARIO, URL_COMPRA_DIARIO } from "../lib/acesso
 import { PRECO_EXTRA, URL_COMPRA_EXTRA } from "../lib/extras";
 import { lerFunil, marcar, mostrarDiarioNoObrigado } from "../lib/funil";
 import { formatarEuro } from "../lib/moeda";
+import imgClientes from "../assets/kit-clientes-diretos.jpg";
+import imgDiario from "../assets/diario-de-obra.jpg";
+import imgMateriais from "../assets/calculadora-materiais.jpg";
 
-// Textos da Copy (P-0074, 26/12/2026) em obrigado.ofertas. À ESPERA DO OK DO DONO: não publicar antes disso.
+// Textos da Copy (P-0074, 26/12/2026) em obrigado.ofertas, aprovados. À ESPERA DO OK DO DONO para as imagens: não publicar antes.
+
+// O produto por dentro: ecrãs e páginas reais. Os números da Calculadora são os que a app calcula.
+const IMAGEM = { diario: imgDiario, materiais: imgMateriais, clientes: imgClientes };
 
 interface CartaoProps {
   id: "diario" | "materiais" | "clientes";
@@ -17,19 +23,30 @@ interface CartaoProps {
 
 // Botão só com contorno: o botão cheio desta página continua a ser «Entrar agora».
 const Cartao = ({ id, preco, href, aviso, aoAbrir }: CartaoProps) => (
-  <div className="space-y-2 rounded-xl border border-border bg-card p-4" data-testid={`oferta-${id}`}>
-    <h3 className="text-base font-bold leading-snug">{t(`obrigado.ofertas.${id}.titulo`)}</h3>
-    <p className="text-sm text-muted-foreground">{t(`obrigado.ofertas.${id}.texto`)}</p>
-    {aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={aoAbrir}
-      className="flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-primary px-3 py-2 text-center font-semibold text-foreground"
-    >
-      {t(`obrigado.ofertas.${id}.botao`, { preco: formatarEuro(preco) })}
-    </a>
+  <div className="overflow-hidden rounded-xl border border-border bg-card" data-testid={`oferta-${id}`}>
+    <img
+      src={IMAGEM[id]}
+      width={720}
+      height={540}
+      loading="lazy"
+      decoding="async"
+      alt={t(`obrigado.ofertas.${id}.imagem`)}
+      className="block h-auto w-full"
+    />
+    <div className="space-y-2 p-4 pt-3">
+      <h3 className="text-base font-bold leading-snug">{t(`obrigado.ofertas.${id}.titulo`)}</h3>
+      <p className="text-sm text-muted-foreground">{t(`obrigado.ofertas.${id}.texto`)}</p>
+      {aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={aoAbrir}
+        className="flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-primary px-3 py-2 text-center font-semibold text-foreground"
+      >
+        {t(`obrigado.ofertas.${id}.botao`, { preco: formatarEuro(preco) })}
+      </a>
+    </div>
   </div>
 );
 

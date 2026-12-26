@@ -80,6 +80,23 @@ describe("Obrigado · ofertas por baixo do acesso", () => {
     expect(botoes()).toHaveLength(2);
   });
 
+  it("cada cartão mostra o produto por dentro: imagem com medidas, descrição e carregada só quando é precisa", () => {
+    abrir("/obrigado");
+    const imagens = [...screen.getByTestId("ofertas-obrigado").querySelectorAll("img")];
+    expect(imagens.map((i) => i.closest("[data-testid]")!.getAttribute("data-testid"))).toEqual([
+      "oferta-diario",
+      "oferta-materiais",
+      "oferta-clientes",
+    ]);
+    expect(new Set(imagens.map((i) => i.src)).size).toBe(3);
+    for (const i of imagens) {
+      expect(i).toHaveAttribute("loading", "lazy");
+      expect([i.getAttribute("width"), i.getAttribute("height")]).toEqual(["720", "540"]);
+      expect(i.alt.length).toBeGreaterThan(40);
+      expect(i.alt).not.toMatch(/^obrigado\./);
+    }
+  });
+
   it("abrir o pagamento do Diário regista a escolha, para não se repetir", () => {
     abrir("/obrigado");
     const a = screen.getByTestId("oferta-diario").querySelector("a")!;
