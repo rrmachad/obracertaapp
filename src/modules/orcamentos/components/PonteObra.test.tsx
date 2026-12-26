@@ -13,7 +13,7 @@ vi.mock("../lib/diario", async (orig) => {
   return { ...real, comecarObraDoOrcamento: (o: unknown) => comecar(o) };
 });
 
-import PonteObra from "./PonteObra";
+import PonteObra, { useOfertaNaPonte } from "./PonteObra";
 import { LimiteEssencial, nomeObraDoOrcamento } from "../lib/diario";
 
 const orc = (extra: Partial<Orcamento> = {}): Orcamento => ({
@@ -98,5 +98,31 @@ describe("PonteObra", () => {
     fireEvent.click(screen.getByText("Começar a obra"));
     await waitFor(() => expect(screen.getByText(/marque a atual como concluída/)).toBeInTheDocument());
     expect(screen.queryByText("ecrã da obra")).toBeNull();
+  });
+});
+
+describe("useOfertaNaPonte", () => {
+  const Sonda = ({ o }: { o: Orcamento | null }) => <p>{useOfertaNaPonte(o) ? "oferta" : "livre"}</p>;
+  const ver = (o: Orcamento | null, diario: Direitos["diario"]) => {
+    const { container, unmount } = render(
+      <DireitosContexto.Provider value={{ direitos: { orcamento: true, diario }, reler: () => {} }}>
+        <Sonda o={o} />
+      </DireitosContexto.Provider>,
+    );
+    const r = container.textContent;
+    unmount();
+    return r;
+  };
+
+  it("diz que há oferta só quando a caixa do Diário está mesmo a oferecer", () => {
+    ofertaLigada = true;
+    expect(ver(orc(), null)).toBe("oferta");
+    expect(ver(orc({ estado: "enviado" }), null)).toBe("livre");
+    expect(ver(orc({ obra_id: "x" }), null)).toBe("livre");
+    expect(ver(orc(), "essencial")).toBe("livre");
+    expect(ver(null, null)).toBe("livre");
+    ofertaLigada = false;
+    expect(ver(orc(), null)).toBe("livre");
+    ofertaLigada = true;
   });
 });

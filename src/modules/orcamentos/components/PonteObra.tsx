@@ -5,6 +5,13 @@ import type { Orcamento } from "../lib/dados";
 import { useDireitos } from "../lib/direitos";
 import { useOfertaDiario } from "../lib/ofertaDiario";
 
+/** O orçamento aberto mostra a caixa que oferece o Diário? (serve para não juntar outra oferta no mesmo ecrã) */
+export function useOfertaNaPonte(orc: Pick<Orcamento, "id" | "estado" | "obra_id"> | null): boolean {
+  const plano = useDireitos()?.direitos.diario ?? null;
+  const oferta = useOfertaDiario();
+  return !!orc?.id && orc.estado === "aprovado" && !orc.obra_id && !plano && oferta === true;
+}
+
 /**
  * U8 · Orçamento aprovado → obra do Diário. Quem não tem o Diário vê a oferta (/obras).
  * A camada do Diário só se descarrega ao tocar no botão, para o Editor continuar leve.

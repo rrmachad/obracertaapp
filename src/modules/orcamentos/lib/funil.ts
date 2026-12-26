@@ -20,6 +20,9 @@ export function destino(passo: Passo, e: EstadoFunil): "/downsell" | "/obrigado"
   return null;
 }
 
+/** Diário de Obra em /obrigado: só para quem ainda não decidiu (quem o recusou, o comprou ou levou o Essencial não o volta a ver). */
+export const mostrarDiarioNoObrigado = (e: EstadoFunil): boolean => !e.upsell && e.downsell !== "comprar";
+
 /** Depois de recusar: o próximo passo. */
 export const depoisDeRecusar = (passo: Passo): "/downsell" | "/obrigado" =>
   passo === "upsell" ? "/downsell" : "/obrigado";

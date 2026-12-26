@@ -12,7 +12,7 @@ import EnviarOrcamento from "../components/EnviarOrcamento";
 import FalarServicos from "../components/FalarServicos";
 import LinhaServico from "../components/LinhaServico";
 import PerguntaIva from "../components/PerguntaIva";
-import PonteObra from "../components/PonteObra";
+import PonteObra, { useOfertaNaPonte } from "../components/PonteObra";
 import PosAprovacao from "../components/PosAprovacao";
 import ProcurarServico from "../components/ProcurarServico";
 import { t } from "../i18n/t";
@@ -101,27 +101,28 @@ const Editor = () => {
   // Calculadora de Materiais (order bump): «Ver materiais» nas linhas e painel por cima do orçamento.
   // Sem o extra (e com link de compra): «🔒 Ver materiais», que abre o painel fechado com «Desbloquear».
   const { extras, comecarCompra } = useExtras();
+  const ofertaNaPonte = useOfertaNaPonte(orc);
+  const [painelMateriais, setPainelMateriais] = useState<{
+    servico: string;
+    area: string;
+  } | null>(null);
   const avisoInstalar = useAvisoInstalar();
   // Cartões de oferta (Calculadora e Kit): quando o painel do PDF fecha e o aviso de instalar não apareceu.
   const itensAtuais = useRef(itens);
   itensAtuais.current = itens;
   const cartaoOferta = useCartaoOferta({
-    extras,
+    outraOferta: ofertaNaPonte || !!painelMateriais,
     comecarCompra,
     temServicoDaCalculadora: () => itensAtuais.current.some((i) => !!servicoDaCalculadora(i.servico_chave)),
   });
   const depoisDoPdf = useDepoisDoPdf(
     useCallback(async () => {
-      if (!(await avisoInstalar.tentar())) cartaoOferta.tentar();
+      if (!(await avisoInstalar.tentar())) await cartaoOferta.tentar();
     }, [avisoInstalar.tentar, cartaoOferta.tentar]),
   );
   const temMateriais = !!extras?.has("materiais");
   const mostrarMateriais =
     temMateriais || (!!extras && !!URL_COMPRA_EXTRA.materiais);
-  const [painelMateriais, setPainelMateriais] = useState<{
-    servico: string;
-    area: string;
-  } | null>(null);
 
   useEffect(() => {
     let ativo = true;

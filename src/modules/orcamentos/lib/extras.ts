@@ -76,15 +76,23 @@ export async function listarExtras(): Promise<Set<ChaveExtra>> {
   return new Set(data.map((d) => d.product_key as ChaveExtra));
 }
 
-/** Extras reembolsados, com estorno ou cancelados (e não comprados de novo): o cartão de oferta desse produto não volta. */
-export async function listarExtrasSemCartao(): Promise<Set<ChaveExtra>> {
-  const { data, error } = await supabase
-    .from("entitlements")
-    .select("product_key")
-    .in("product_key", CHAVES as string[])
-    .in("status", ["refunded", "chargeback", "cancelled"]);
-  if (error || !data) return new Set();
-  return new Set(data.map((d) => d.product_key as ChaveExtra));
+/**
+ * Leitura feita na hora de mostrar um cartão de oferta: o que a conta tem e o que já devolveu (reembolso, estorno ou
+ * cancelamento). null = não se conseguiu confirmar; nesse caso não se oferece nada, para não vender o que a pessoa já tem.
+ */
+export async function lerExtrasParaOferta(): Promise<{ tem: Set<ChaveExtra>; semCartao: Set<ChaveExtra> } | null> {
+  try {
+    const { data, error } = await supabase
+      .from("entitlements")
+      .select("product_key, status")
+      .in("product_key", CHAVES as string[]);
+    if (error || !data) return null;
+    const com = (estados: string[]) =>
+      new Set(data.filter((d) => estados.includes(d.status as string)).map((d) => d.product_key as ChaveExtra));
+    return { tem: com(["active"]), semCartao: com(["refunded", "chargeback", "cancelled"]) };
+  } catch {
+    return null;
+  }
 }
 
 /** Link temporário (5 min) para descarregar o ficheiro do extra. Só funciona com o direito ativo (regra no Storage). */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { t } from "../i18n/t";
 import {
   depoisDeEnviar,
@@ -8,7 +8,7 @@ import {
   estadoGuardado,
   guardarEstado,
 } from "../lib/cartoesOferta";
-import { listarExtrasSemCartao, URL_COMPRA_EXTRA, type ChaveExtra } from "../lib/extras";
+import { compraPendente, lerExtrasParaOferta, URL_COMPRA_EXTRA, type ChaveExtra } from "../lib/extras";
 import Desbloquear from "./Desbloquear";
 
 interface Props {
@@ -58,48 +58,42 @@ const CartaoOferta = ({ chave, aoComprar, aoRecusar }: Props) => {
  * do PDF fecha (e o aviso de instalar não apareceu). Nunca mais de um cartão; no máximo um por dia.
  */
 export function useCartaoOferta(opcoes: {
-  extras: ReadonlySet<ChaveExtra> | null;
+  /** Já há outra oferta neste ecrã (caixa do Diário no orçamento aprovado): não se junta um cartão. */
+  outraOferta: boolean;
   temServicoDaCalculadora: () => boolean;
   comecarCompra: (c: ChaveExtra) => void;
 }) {
   const [aberto, setAberto] = useState<ChaveExtra | null>(null);
-  const [semCartao, setSemCartao] = useState<Set<ChaveExtra>>(new Set());
   const enviouAgora = useRef(false);
   const o = useRef(opcoes);
   o.current = opcoes;
-
-  useEffect(() => {
-    let ativo = true;
-    listarExtrasSemCartao().then((s) => ativo && setSemCartao(s), () => {});
-    return () => {
-      ativo = false;
-    };
-  }, []);
 
   const enviou = useCallback(() => {
     if (!enviouAgora.current) guardarEstado(depoisDeEnviar(estadoGuardado()));
     enviouAgora.current = true;
   }, []);
 
-  const tentar = useCallback(() => {
-    const { extras } = o.current;
+  const tentar = useCallback(async () => {
     const enviouPeloWhatsapp = enviouAgora.current;
     enviouAgora.current = false;
-    if (!extras) return;
+    if (o.current.outraOferta) return;
+    const direitos = await lerExtrasParaOferta();
+    if (!direitos || o.current.outraOferta) return;
     const agora = Date.now();
     const estado = estadoGuardado();
-    const aVenda = new Set((["materiais", "clientes"] as ChaveExtra[]).filter((c) => !!URL_COMPRA_EXTRA[c]));
+    // Uma compra começada e ainda por confirmar (MB WAY, Multibanco) não se volta a oferecer.
+    const aVenda = new Set((["materiais", "clientes"] as ChaveExtra[]).filter((c) => !!URL_COMPRA_EXTRA[c] && !compraPendente(c)));
     const c = escolherCartao(
-      { temServicoDaCalculadora: o.current.temServicoDaCalculadora(), enviouPeloWhatsapp, tem: extras, semCartao, aVenda },
+      { temServicoDaCalculadora: o.current.temServicoDaCalculadora(), enviouPeloWhatsapp, ...direitos, aVenda },
       estado,
       agora,
     );
     if (!c) return;
     guardarEstado(depoisDeMostrar(estado, agora));
     setAberto(c);
-  }, [semCartao]);
+  }, []);
 
-  const cartao = aberto ? (
+  const cartao = aberto && !opcoes.outraOferta ? (
     <CartaoOferta
       chave={aberto}
       aoComprar={() => {

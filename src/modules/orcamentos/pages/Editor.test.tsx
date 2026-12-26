@@ -61,10 +61,16 @@ vi.mock("../lib/dados", async (original) => {
   };
 });
 let extras = new Set<string>();
+let falhaDireitos = false;
+let ofertaNaPonte = false;
+vi.mock("../components/PonteObra", async (original) => ({
+  ...(await original<typeof import("../components/PonteObra")>()),
+  useOfertaNaPonte: () => ofertaNaPonte,
+}));
 vi.mock("../lib/extras", async (original) => ({
   ...(await original<typeof import("../lib/extras")>()),
   listarExtras: () => Promise.resolve(extras),
-  listarExtrasSemCartao: () => Promise.resolve(new Set()),
+  lerExtrasParaOferta: () => Promise.resolve(falhaDireitos ? null : { tem: extras, semCartao: new Set() }),
   emailDaConta: () => Promise.resolve("paulo@exemplo.pt"),
 }));
 vi.mock("../pdf/orcamentoPdf", () => ({
@@ -401,6 +407,7 @@ describe("Editor · cartões de oferta (P-0076)", () => {
     nomePerfil = "João Obras";
     perfilExtra = {};
     extras = new Set();
+    falhaDireitos = false;
     URL_COMPRA_EXTRA.materiais = "https://pay.hotmart.com/TESTE00000?checkoutMode=10";
   });
 
@@ -422,5 +429,28 @@ describe("Editor · cartões de oferta (P-0076)", () => {
     await gerarEFechar();
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByTestId("cartao-materiais")).toBeNull();
+  });
+
+  const semCartao = async () => {
+    await gerarEFechar();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByTestId("cartao-materiais")).toBeNull();
+    expect(localStorage.getItem("oc.cartoes")).toBeNull();
+  };
+
+  it("se não der para confirmar o que a conta tem, não oferece nada", async () => {
+    falhaDireitos = true;
+    await semCartao();
+  });
+
+  it("uma compra começada e ainda por confirmar não se volta a oferecer", async () => {
+    localStorage.setItem("oc.compraPendente.materiais", String(Date.now()));
+    await semCartao();
+  });
+
+  it("com a caixa do Diário no orçamento aprovado, não junta o cartão", async () => {
+    ofertaNaPonte = true;
+    await semCartao();
+    ofertaNaPonte = false;
   });
 });

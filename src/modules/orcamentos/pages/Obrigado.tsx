@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import OfertasObrigado from "../components/OfertasObrigado";
 import { t } from "../i18n/t";
 import { EMAIL_APOIO } from "../lib/acesso";
 
 /**
  * /obrigado — página de obrigado externa da Hotmart (produto 9109377, com ou sem bump).
  * Funciona antes e depois de o pagamento ser confirmado: não lê nem usa os parâmetros do endereço
- * (a Hotmart junta os seus) e não guarda nada. O rastreio é o mesmo de todo o módulo (CashFlow no
+ * (a Hotmart junta os seus). O acesso e o Multibanco vêm primeiro; as ofertas ficam por baixo. O rastreio é o mesmo de todo o módulo (CashFlow no
  * <head> de orcamentos.html); esta página não acrescenta nenhum.
  */
 const Obrigado = () => {
@@ -47,6 +48,8 @@ const Obrigado = () => {
           </a>
         </span>
       </p>
+
+      <OfertasObrigado />
     </section>
   );
 };

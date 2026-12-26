@@ -63,7 +63,29 @@
     "multibancoTitulo": "Pagou com referência Multibanco?",
     "multibancoTexto": "Assim que o pagamento for confirmado (normalmente em minutos, às vezes até 1 dia útil), recebe o e-mail com o botão de acesso.",
     "semEmail": "Não encontra o e-mail? Veja no Spam ou em Promoções, ou peça um link novo em Entrar.",
-    "contacto": "Dúvidas:"
+    "contacto": "Dúvidas:",
+    "ofertas": {
+      "titulo": "Quer juntar mais alguma coisa à sua compra?",
+      "linha": "Cada extra paga-se à parte, uma vez, IVA incluído. Use o mesmo e-mail da compra, para o extra ficar na mesma conta.",
+      "jaTem": "Já tem algum destes? Não pague outra vez: o que comprou aparece na mesma conta quando o pagamento for confirmado.",
+      "garantia": "30 dias de garantia em cada um. Pagamento com cartão, MB WAY ou Multibanco.",
+      "diario": {
+        "titulo": "Orçamento por escrito. Obra de boca. Quem paga o extra?",
+        "texto": "O Diário de Obra põe a obra por escrito, dia a dia, e o cliente recebe o relatório no WhatsApp com o seu nome e o seu logótipo.",
+        "botao": "Quero o Diário de Obra · {preco}"
+      },
+      "materiais": {
+        "titulo": "Quantos sacos leva esta obra?",
+        "texto": "Ponha a medida e a Calculadora diz-lhe quantos sacos, latas e caixas comprar.",
+        "aviso": "Quantidades de referência: confirme na ficha técnica do produto.",
+        "botao": "Quero a Calculadora · {preco}"
+      },
+      "clientes": {
+        "titulo": "De onde vem o próximo pedido?",
+        "texto": "O Kit traz 3 anúncios prontos para o OLX, 2 publicações para grupos de bairro e o passo a passo do seu perfil de empresa no Google. Não lhe prometemos clientes: damos-lhe a montra pronta.",
+        "botao": "Quero o Kit · {preco}"
+      }
+    }
   },
   "linkAcesso": {
     "titulo": "Olá, toque para entrar",
