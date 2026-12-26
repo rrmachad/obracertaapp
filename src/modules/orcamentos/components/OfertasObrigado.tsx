@@ -8,7 +8,7 @@ import imgClientes from "../assets/kit-clientes-diretos.jpg";
 import imgDiario from "../assets/diario-de-obra.jpg";
 import imgMateriais from "../assets/calculadora-materiais.jpg";
 
-// Textos da Copy (P-0074, 26/12/2026) em obrigado.ofertas, aprovados. À ESPERA DO OK DO DONO para as imagens: não publicar antes.
+// Textos da Copy (P-0074, 26/12/2026) em obrigado.ofertas; textos e imagens aprovados pelo dono.
 
 // O produto por dentro: ecrãs e páginas reais. Os números da Calculadora são os que a app calcula.
 const IMAGEM = { diario: imgDiario, materiais: imgMateriais, clientes: imgClientes };
