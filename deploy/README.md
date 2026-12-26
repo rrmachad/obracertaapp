@@ -37,6 +37,36 @@ exec node deploy/servidor.mjs
 
 mantendo `PORT=3000`.
 
+## Arranque sem queda (proposto, ainda NÃO ligado no hPanel)
+
+Hoje, cada Reiniciar deixa o site e a API em 502 enquanto descarregam, instalam e montam. O `deploy/arranque.mjs` guarda as versões num volume: serve logo a última boa, monta a nova ao lado e só troca no fim. Se a montagem falhar ou a nova não responder, fica a anterior.
+
+Em cada serviço, juntar o volume e trocar o `command` (sem mexer em `environment`, `networks` nem `labels`):
+
+```yaml
+  site:
+    volumes:
+      - obracerta_site:/dados
+    command:
+      - sh
+      - -c
+      - |
+        [ -s /dados/arranque.mjs ] || wget -qO /dados/arranque.mjs https://raw.githubusercontent.com/rrmachad/obracertaapp/main/deploy/arranque.mjs
+        exec node /dados/arranque.mjs site
+  api:
+    volumes:
+      - obracerta_api:/dados
+    # igual, com «api» na última linha
+volumes:
+  obracerta_site:
+  obracerta_api:
+```
+
+- O primeiro arranque ainda tem a queda de sempre (o volume está vazio).
+- Depois de cada Reiniciar, a versão nova só entra no fim da montagem. `https://obracerta.pro/versao.txt` diz o commit que está no ar; se não mudar, ver nos registos a linha «ATENÇÃO».
+- Reverter: repor o `command` antigo. O volume pode ficar, não é usado.
+- Teste: `node --test deploy/arranque.test.mjs`.
+
 ## Reverter
 
 Voltar a colocar a linha antiga no `command` e reiniciar o projeto:
@@ -82,6 +112,8 @@ npm test
 
 Os valores vêm do bloco "Ambiente" do hPanel, referenciados com `${VAR}` no compose.
 
+**Uma variável nova tem de entrar nos dois sítios:** no «Ambiente» e na lista `environment` do serviço certo no compose (guardado em JSON no hPanel). Só no «Ambiente», não chega ao servidor.
+
 | Variável | Notas |
 | --- | --- |
 | `SUPABASE_URL` | URL do projeto Supabase |
@@ -94,6 +126,7 @@ Os valores vêm do bloco "Ambiente" do hPanel, referenciados com `${VAR}` no com
 | `GENERICO_SEGREDO` | opcional; sem ele a rota `/compra/generico` responde 404 |
 | `ELEVENLABS_API_KEY` + `APIMART_API_KEY` | opcionais; sem as duas a voz fica desligada (rota 404, o app esconde o microfone) |
 | `ELEVENLABS_STT_MODEL`, `APIMART_BASE_URL`, `VOZ_MODELO_EXTRACAO` | opcionais: `scribe_v1`, `https://api.apimart.ai`, `claude-haiku-5-5` |
+| `DIARIO_OFERTA` | `1` mostra a oferta do Diário dentro da app; qualquer outro valor desliga. Ver em `/api/orcamentos/saude` (`diario`) |
 | `SITE_URL` | opcional, por omissão `https://obracerta.pro` |
 | `PORT` | opcional, por omissão 3001 |
 
@@ -124,6 +157,7 @@ Segundo serviço ao lado do site. Mesmo padrão de descarga do `codeload`; ajust
       - GENERICO_SEGREDO=${GENERICO_SEGREDO}
       - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
       - APIMART_API_KEY=${APIMART_API_KEY}
+      - DIARIO_OFERTA=${DIARIO_OFERTA}
     command:
       - sh
       - -c
