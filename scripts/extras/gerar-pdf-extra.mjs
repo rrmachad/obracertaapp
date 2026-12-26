@@ -62,7 +62,28 @@ export function markdownParaHtml(md) {
     para.push(l.trim());
   }
   fecharTudo();
-  return out.join("\n");
+  return juntarTitulos(out).join("\n");
+}
+
+// O Chromium nem sempre respeita break-after: avoid: um título (## ou ###) podia ficar sozinho no fundo da página
+// com «Título:» e o texto só na seguinte. Junta o título aos parágrafos curtos que o seguem e à primeira caixa/tabela,
+// numa caixa que não se parte.
+function juntarTitulos(out) {
+  const res = [];
+  for (let i = 0; i < out.length; i++) {
+    if (!/^<h[23]>/.test(out[i])) { res.push(out[i]); continue; }
+    const grupo = [out[i]];
+    let j = i + 1;
+    while (j < out.length && grupo.length < 4) {
+      const e = out[j];
+      if (e.startsWith("<p>")) { grupo.push(e); j++; continue; }
+      if (e.startsWith('<div class="copiar">') || e.startsWith("<table>")) { grupo.push(e); j++; }
+      break;
+    }
+    res.push(grupo.length > 1 ? `<div class="junto">${grupo.join("\n")}</div>` : grupo[0]);
+    i = j - 1;
+  }
+  return res;
 }
 
 const LARANJA = "#F97316";
@@ -81,6 +102,7 @@ const html = (corpo, titulo) => `<!doctype html><html lang="pt-PT"><head><meta c
   .opcional { border: 1px dotted #999; border-radius: 4px; padding: 0 4px; color: #444; }
   .opcional .tag { font-size: .8em; font-weight: 700; color: #888; }
   .quebra { break-after: page; }
+  .junto { break-inside: avoid; }
   table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; break-inside: avoid; }
   th, td { border: 1px solid #E5D5C5; padding: 6px 8px; text-align: left; vertical-align: top; }
   th { background: #FFF7ED; }

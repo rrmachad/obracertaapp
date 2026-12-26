@@ -76,6 +76,17 @@ export async function listarExtras(): Promise<Set<ChaveExtra>> {
   return new Set(data.map((d) => d.product_key as ChaveExtra));
 }
 
+/** Extras reembolsados, com estorno ou cancelados (e não comprados de novo): o cartão de oferta desse produto não volta. */
+export async function listarExtrasSemCartao(): Promise<Set<ChaveExtra>> {
+  const { data, error } = await supabase
+    .from("entitlements")
+    .select("product_key")
+    .in("product_key", CHAVES as string[])
+    .in("status", ["refunded", "chargeback", "cancelled"]);
+  if (error || !data) return new Set();
+  return new Set(data.map((d) => d.product_key as ChaveExtra));
+}
+
 /** Link temporário (5 min) para descarregar o ficheiro do extra. Só funciona com o direito ativo (regra no Storage). */
 export async function linkDoExtra(chave: ChaveExtra): Promise<string | null> {
   const f = FICHEIRO_EXTRA[chave];

@@ -162,9 +162,10 @@ export function useAvisoInstalar() {
     const plataforma = plataformaAtual();
     const meta = await metadadosConta();
     const estado = juntar(estadoLocal(), lerEstado(meta?.aviso_instalar));
-    if (!deveMostrar(plataforma, estado, Date.now())) return;
+    if (!deveMostrar(plataforma, estado, Date.now())) return false;
     guardar(depoisDeMostrar(estado));
     setAberto({ forcado: false, plataforma, temSenha: !!meta?.tem_senha });
+    return true;
   }, []);
 
   const abrir = useCallback(async () => {
@@ -200,7 +201,7 @@ export const ItemInstalarPerfil = () => {
 };
 
 /** Liga o aviso ao fecho do painel de envio do PDF. */
-export function useDepoisDoPdf(tentar: () => Promise<void>) {
+export function useDepoisDoPdf(tentar: () => Promise<unknown>) {
   const [pdfPronto, setPdfPronto] = useState(false);
   const [pendente, setPendente] = useState(false);
   useEffect(() => {
