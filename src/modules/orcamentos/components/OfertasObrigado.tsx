@@ -5,7 +5,7 @@ import { PRECO_EXTRA, URL_COMPRA_EXTRA } from "../lib/extras";
 import { lerFunil, marcar, mostrarDiarioNoObrigado } from "../lib/funil";
 import { formatarEuro } from "../lib/moeda";
 
-// TEXTOS PROVISÓRIOS (obrigado.ofertas): rascunho da Copy de 26/12/2026, à espera do ok do dono. Não publicar antes disso.
+// Textos da Copy (P-0074, 26/12/2026) em obrigado.ofertas. À ESPERA DO OK DO DONO: não publicar antes disso.
 
 interface CartaoProps {
   id: "diario" | "materiais" | "clientes";
