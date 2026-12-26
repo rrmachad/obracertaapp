@@ -9,16 +9,17 @@ import {
   URL_COMPRA_DIARIO_LITE,
   VIDEO_DOWNSELL,
   VIDEO_UPSELL,
-  type VideoOferta,
+  type VideoOferta as Video,
 } from "../lib/acesso";
 import { depoisDeRecusar, destino, lerFunil, marcar, type Passo } from "../lib/funil";
 import { formatarEuro } from "../lib/moeda";
 import imgDiario from "../assets/diario-de-obra.jpg";
 import imgEssencial from "../assets/diario-essencial.jpg";
+import VideoOferta from "./VideoOferta";
 
 // Textos da Copy (3.ª versão das páginas, P-0074). A página lê-se inteira sem vídeo, e a primeira dobra
 // no telemóvel tem título, prova do produto (imagem ou vídeo), preço e botão.
-const CONFIG: Record<Passo, { preco: number; base: string; video: VideoOferta | null; imagem: string }> = {
+const CONFIG: Record<Passo, { preco: number; base: string; video: Video | null; imagem: string }> = {
   upsell: { preco: PRECO_DIARIO, base: URL_COMPRA_DIARIO, video: VIDEO_UPSELL, imagem: imgDiario },
   downsell: { preco: PRECO_DIARIO_LITE, base: URL_COMPRA_DIARIO_LITE, video: VIDEO_DOWNSELL, imagem: imgEssencial },
 };
@@ -111,6 +112,18 @@ const Funil = ({ passo }: { passo: Passo }) => {
     </div>
   );
 
+  const imagem = (
+    <img
+      src={c.imagem}
+      alt={k("imagemAlt")}
+      width={720}
+      height={540}
+      fetchPriority="high"
+      className="-mx-2 h-[34svh] max-h-[300px] w-[calc(100%+1rem)] max-w-none object-contain"
+      data-testid="imagem-produto"
+    />
+  );
+
   return (
     <section className="space-y-6" data-testid={`funil-${passo}`}>
       {/* Primeira dobra: barra, título, subtítulo, prova (vídeo 9×16 ou imagem), preço e botão. */}
@@ -127,29 +140,7 @@ const Funil = ({ passo }: { passo: Passo }) => {
             : k("titulo")}
         </h1>
         <p className="text-[0.95rem] leading-snug text-muted-foreground">{k("subtitulo")}</p>
-        {c.video ? (
-          // Vídeo 9×16 com altura limitada (o preço e o botão continuam no primeiro ecrã) e sem descarregar
-          // nada antes do toque: só o poster.
-          <video
-            className="mx-auto block aspect-[9/16] h-[38svh] max-h-[420px] rounded-xl bg-black"
-            src={c.video.mp4}
-            poster={c.video.poster}
-            controls
-            playsInline
-            preload="none"
-            data-testid="video-produto"
-          />
-        ) : (
-          <img
-            src={c.imagem}
-            alt={k("imagemAlt")}
-            width={720}
-            height={540}
-            fetchPriority="high"
-            className="-mx-2 h-[34svh] max-h-[300px] w-[calc(100%+1rem)] max-w-none object-contain"
-            data-testid="imagem-produto"
-          />
-        )}
+        {c.video ? <VideoOferta video={c.video} rotulo={k("plano")} reserva={imagem} /> : imagem}
         <Preco />
         {!up && <p className="text-center text-xs leading-snug text-muted-foreground" data-testid="fora-linha">{k("foraLinha")}</p>}
         <Botao id="topo" />

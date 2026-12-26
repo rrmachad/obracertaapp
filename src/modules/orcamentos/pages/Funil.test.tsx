@@ -54,13 +54,10 @@ describe("páginas /upsell e /downsell", () => {
   it("upsell: Diário de Obra a 29,90 €, sem sessão vai para o checkout da Hotmart (sem dados no link)", async () => {
     abrir("/upsell?transaction=HP1&email=ana%40exemplo.pt");
     expect(screen.getByRole("heading", { level: 1, name: /Quem paga o extra\?/ })).toBeInTheDocument();
-    // Sem vídeo, o preço e o botão aparecem logo a seguir ao subtítulo (e outra vez no cartão e no fim).
-    expect(screen.queryByTestId("funil-upsell")!.querySelector("video")).toBeNull();
     const linhas = [...screen.getByTestId("titulo").querySelectorAll("span")].map((e) => e.textContent);
     expect(linhas).toEqual(["Orçamento por escrito.", "Obra de boca.", "Quem paga o extra?"]);
     expect(screen.getByTestId("titulo").querySelector("span:last-child")!.className).toContain("text-orange-700");
     expect(document.head.querySelector('meta[name="robots"]')!.getAttribute("content")).toBe("noindex, nofollow");
-    expect(screen.getByTestId("imagem-produto")).toBeInTheDocument();
     expect(screen.getAllByText("IVA incluído · pagamento único, sem mensalidade")).toHaveLength(2);
     expect(screen.getAllByText("30 dias de garantia · Cartão, MB WAY ou Multibanco")).toHaveLength(3);
     expect(screen.getAllByText("29,90 €")).toHaveLength(2);
@@ -102,6 +99,28 @@ describe("páginas /upsell e /downsell", () => {
     expect(screen.getAllByRole("button", { name: "SIM, QUERO O DIÁRIO ESSENCIAL" })).toHaveLength(2);
     fireEvent.click(screen.getByTestId("comprar-preco"));
     await waitFor(() => expect(href).toBe("https://pay.hotmart.com/N109082089U?off=ik9thcox"));
+  });
+
+  it.each(["upsell", "downsell"] as const)("%s: o vídeo só começa com um toque, e a compra não depende dele", async (passo) => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new Error("sem rede"));
+    abrir(`/${passo}`);
+    const video = screen.getByTestId("video-produto") as HTMLVideoElement;
+    expect(video.getAttribute("src")).toBe(`/video/diario-${passo}-v010.mp4`);
+    expect(video.getAttribute("poster")).toBe(`/video/diario-${passo}-v010-capa.jpg`);
+    expect(video.getAttribute("preload")).toBe("none");
+    expect(video.autoplay).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Ver o vídeo/ }));
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(video.controls).toBe(true);
+    // Ficheiro em falta: fica a imagem do produto, com o preço e o botão a funcionar.
+    fireEvent.error(video);
+    expect(screen.queryByTestId("video-produto")).toBeNull();
+    expect(screen.getByTestId("imagem-produto")).toBeInTheDocument();
+    expect(screen.getAllByTestId("preco")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("comprar-topo"));
+    await waitFor(() => expect(href).toMatch(/^https:\/\/pay\.hotmart\.com\//));
+    play.mockRestore();
   });
 
   it("quem comprou o Diário de Obra não vê o Essencial", async () => {

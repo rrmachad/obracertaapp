@@ -7,13 +7,13 @@ export const CHAVE_DIARIO_LITE = "diario_obra_lite";
 // Só funcionam depois de a Hotmart aprovar os produtos. Vazio = oferta sem botão de compra («Disponível em breve»).
 export const URL_COMPRA_DIARIO = "https://pay.hotmart.com/R109081964S?off=bmn2zaue";
 export const URL_COMPRA_DIARIO_LITE = "https://pay.hotmart.com/N109082089U?off=ik9thcox";
-/** Vídeo das páginas /upsell e /downsell. null = sem vídeo (o lugar fica pronto; os vídeos ainda não existem). */
+/** Vídeo das páginas /upsell e /downsell. null = sem vídeo (fica a imagem do produto). Ficheiros em public/video/. */
 export interface VideoOferta {
   mp4: string;
   poster?: string;
 }
-export const VIDEO_UPSELL: VideoOferta | null = null;
-export const VIDEO_DOWNSELL: VideoOferta | null = null;
+export const VIDEO_UPSELL: VideoOferta | null = { mp4: "/video/diario-upsell-v010.mp4", poster: "/video/diario-upsell-v010-capa.jpg" };
+export const VIDEO_DOWNSELL: VideoOferta | null = { mp4: "/video/diario-downsell-v010.mp4", poster: "/video/diario-downsell-v010-capa.jpg" };
 /** Preços do Diário com IVA (aprovados pelo dono a 20/12/2026). Mudam só aqui. */
 export const PRECO_DIARIO = 29.9;
 export const PRECO_DIARIO_LITE = 9.9;
