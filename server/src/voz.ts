@@ -24,6 +24,8 @@ export interface ItemExtraido {
   preco_unitario: number | null;
   /** Preço global do serviço dito sem quantidade (ex.: «500 euros pela pintura»). */
   preco_total: number | null;
+  /** Passos ditos para este serviço («com proteção do chão e lixagem»). Só vai na resposta quando há algum. */
+  incluido?: string[];
 }
 
 export interface DepsVoz {
@@ -59,8 +61,42 @@ export function limparCliente(bruto: unknown): string | null {
   return /\p{L}{2,}/u.test(nome) ? nome : null;
 }
 
+const LIGACOES = new Set("a o as os e de do da dos das em no na nos nas com para por um uma ao aos que".split(" "));
+const NUMEROS: Record<string, string> = { uma: "1", um: "1", duas: "2", dois: "2", tres: "3", quatro: "4", cinco: "5", seis: "6" };
+
+const palavrasDe = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((p) => NUMEROS[p] ?? p);
+const raiz = (p: string) => p.slice(0, 4);
+
+/**
+ * Passos incluídos que foram mesmo ditos. O que vai no PDF é um compromisso do profissional, por isso não se confia
+ * só no modelo: todas as palavras do passo têm de estar na mesma frase da fala, e sem um «sem» ou «não» antes.
+ */
+export function limparIncluido(bruto: unknown, fala: string): string[] {
+  if (!Array.isArray(bruto)) return [];
+  const frases = fala.split(/[.,;:!?\n]+|\s(?:mas|porém)\s/i).map(palavrasDe);
+  const saida: string[] = [];
+  for (const x of bruto) {
+    if (typeof x !== "string") continue;
+    const passo = x.replace(/\s+/g, " ").trim().slice(0, 120).trim();
+    const pedidas = palavrasDe(passo).filter((p) => !LIGACOES.has(p));
+    if (!pedidas.length || saida.some((s) => s.toLowerCase() === passo.toLowerCase())) continue;
+    const dito = frases.some((frase) => {
+      const onde = pedidas.map((p) => frase.findIndex((f) => (p.length < 4 ? f === p : raiz(f) === raiz(p))));
+      if (onde.some((i) => i < 0)) return false;
+      const inicio = Math.min(...onde);
+      const antes = frase.slice(0, inicio);
+      // A negação vale até ao fim da frase, salvo se depois vier um «com» («sem primário, com lixagem»).
+      return !antes.slice(antes.lastIndexOf("com") + 1).some((p) => p === "sem" || p === "nao" || p === "nem");
+    });
+    if (dito) saida.push(passo[0].toUpperCase() + passo.slice(1));
+    if (saida.length === 20) break;
+  }
+  return saida;
+}
+
 /** Valida e limpa o que o modelo devolveu: só chaves do catálogo, números positivos, unidades conhecidas. */
-export function limparItens(bruto: unknown, catalogo: ServicoCatalogo[]): ItemExtraido[] {
+export function limparItens(bruto: unknown, catalogo: ServicoCatalogo[], fala = ""): ItemExtraido[] {
   const lista = (bruto as { itens?: unknown } | null)?.itens;
   if (!Array.isArray(lista)) return [];
   const porChave = new Map(catalogo.map((s) => [s.chave, s]));
@@ -85,7 +121,8 @@ export function limparItens(bruto: unknown, catalogo: ServicoCatalogo[]): ItemEx
       preco_total = null;
     }
     if (preco_unitario !== null) preco_total = null;
-    saida.push({ chave, descricao, quantidade, unidade, preco_unitario, preco_total });
+    const incluido = limparIncluido(o.incluido, fala);
+    saida.push({ chave, descricao, quantidade, unidade, preco_unitario, preco_total, ...(incluido.length ? { incluido } : {}) });
   }
   return saida;
 }
@@ -126,7 +163,7 @@ export async function interpretarVoz(
   try {
     const catalogo = await deps.catalogo();
     const bruto = await deps.extrair(texto, catalogo);
-    const itens = limparItens(bruto, catalogo);
+    const itens = limparItens(bruto, catalogo, texto);
     const cliente_nome = limparCliente(bruto);
     deps.log(`voz: ${itens.length} item(ns) em ${deps.agora() - t0} ms`);
     return { status: 200, corpo: { ok: true, texto, itens, cliente_nome } };

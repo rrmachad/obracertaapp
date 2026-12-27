@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n/t";
 import type { Item, Servico } from "../lib/dados";
 import { formatarEuro } from "../lib/moeda";
+import { passosDitos } from "../lib/passos";
 import { FalhaVoz, interpretarAudio, itemDoFalado, precoDito, tipoDeGravacao, vozDisponivel, type RespostaVoz } from "../lib/voz";
 
 const MAX_SEGUNDOS = 60;
@@ -164,6 +165,11 @@ const FalarServicos = ({ catalogo, clienteAtual = "", aoAcrescentar }: Props) =>
                     {precoDito(f, formatarEuro) && ` · ${t("orc.voz.aPreco", { preco: precoDito(f, formatarEuro)! })}`}
                     {!f.chave && !precoDito(f, formatarEuro) && ` · ${t("orc.voz.foraTabela")}`}
                   </span>
+                  {passosDitos(f.incluido, f.chave).length > 0 && (
+                    <span className="mt-1 block text-sm" data-testid={`voz-incluido-${i}`}>
+                      {t("orc.voz.inclui", { passos: passosDitos(f.incluido, f.chave).join(" · ") })}
+                    </span>
+                  )}
                 </span>
               </label>
             </li>

@@ -3,6 +3,7 @@
 import { calcularTotais, dataEmissao, dataValidade, materialParaIva, mencaoIva, totalLinha, TAXA_IVA, type NivelPreco, type RegimeIva } from "./calculo";
 import { formatarEuro } from "./moeda";
 import { lerFonte, type FontePreco } from "./fontes";
+import { limparPassos } from "./passos";
 import { supabase } from "./supabase";
 
 export type EstadoOrcamento = "rascunho" | "enviado" | "aprovado" | "recusado";
@@ -38,6 +39,8 @@ export interface Item {
   minimo_deslocacao?: number | null;
   origem?: "manual" | "voz";
   transcricao_original?: string | null;
+  /** Passos incluídos que o profissional escolheu (vão no PDF). Indefinido = nada escolhido ou coluna por criar. */
+  incluido?: string[];
 }
 
 export interface Perfil {
@@ -337,6 +340,7 @@ export async function obterOrcamento(id: string): Promise<Orcamento> {
         preco_premium_ref: num(i.preco_premium_ref),
         origem: i.origem === "voz" ? "voz" : "manual",
         transcricao_original: i.transcricao_original ?? null,
+        ...("incluido" in i ? { incluido: limparPassos(i.incluido) } : {}),
       }),
     );
   return {
@@ -369,6 +373,23 @@ async function numeroDoOrcamento(id: string | null | undefined): Promise<number 
   if (!id) return null;
   const { data } = await supabase.from("orcamentos").select("numero").eq("id", id).maybeSingle();
   return data?.numero ?? null;
+}
+
+const colunaEmFalta = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
+
+let passosNaBase: Promise<boolean> | null = null;
+
+/** A base de dados já guarda «O que está incluído»? (migração 20261230000000). Uma falha de rede não fica guardada. */
+export function passosDisponiveis(): Promise<boolean> {
+  passosNaBase ??= (async () => {
+    const { error } = await supabase.from("orcamento_itens").select("incluido").limit(1);
+    if (error) passosNaBase = null;
+    return !error;
+  })().catch(() => {
+    passosNaBase = null;
+    return false;
+  });
+  return passosNaBase;
 }
 
 /** Linhas que entram no documento: com descrição e quantidade e preço válidos. */
@@ -423,6 +444,8 @@ export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<
   }
 
   if (itens.length) {
+    // A coluna só se envia quando há passos: sem eles, grava-se exatamente como antes.
+    const comPassos = itens.some((i) => limparPassos(i.incluido).length > 0);
     const linhas = itens.map((i, ordem) => ({
       orcamento_id: id,
       ordem,
@@ -439,8 +462,13 @@ export async function guardarOrcamento(orc: Orcamento, perfil: Perfil): Promise<
       total_linha: totalLinha(i),
       origem: i.origem ?? "manual",
       transcricao_original: i.transcricao_original ?? null,
+      ...(comPassos ? { incluido: limparPassos(i.incluido).length ? limparPassos(i.incluido) : null } : {}),
     }));
     const { error } = await supabase.from("orcamento_itens").insert(linhas);
+    if (error && comPassos && colunaEmFalta(error)) {
+      // As linhas antigas já foram apagadas: grava-as sem os passos, para o orçamento não ficar vazio, e avisa.
+      await supabase.from("orcamento_itens").insert(linhas.map(({ incluido: _sem, ...l }) => l));
+    }
     if (error) throw error;
   }
   return obterOrcamento(id as string);
@@ -470,7 +498,7 @@ export function copiaDoOrcamento(o: Orcamento): Orcamento {
     iva_regime: o.iva_regime,
     observacoes: o.observacoes,
     ...(o.valor_material !== undefined ? { valor_material: o.valor_material } : {}),
-    itens: o.itens.map((i) => ({ ...i })),
+    itens: o.itens.map((i) => ({ ...i, ...(i.incluido ? { incluido: [...i.incluido] } : {}) })),
   };
 }
 

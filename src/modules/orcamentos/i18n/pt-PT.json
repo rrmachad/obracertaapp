@@ -457,6 +457,21 @@
       "abaixoMinimo": "Fica abaixo do mínimo habitual de deslocação ({valor}).",
       "acrescentarDeslocacao": "+ Acrescentar deslocação"
     },
+    "incluido": {
+      "titulo": "O que está incluído",
+      "opcional": "Opcional",
+      "um": "1 passo no PDF",
+      "varios": "{n} passos no PDF",
+      "ajuda": "O que marcar aparece no PDF, por baixo deste serviço. Marque só o que vai mesmo fazer.",
+      "ajudaLivre": "O que acrescentar aparece no PDF, por baixo deste serviço. Escreva só o que vai mesmo fazer.",
+      "usarTudo": "Usar a sugestão toda",
+      "marcar": "Pôr no PDF: {passo}",
+      "editar": "Texto do passo {n}",
+      "remover": "Remover o passo: {passo}",
+      "novo": "Escreva outro passo",
+      "acrescentar": "Acrescentar",
+      "limite": "Chegou ao máximo de {n} passos neste serviço."
+    },
     "editor": {
       "aCarregar": "A carregar…",
       "erroCarregar": "Não foi possível abrir o orçamento. Verifique a ligação e tente de novo.",
@@ -603,7 +618,8 @@
       "trocarCliente": "Trocar o cliente para",
       "aPreco": "a {preco}",
       "verba": "preço global",
-      "soCliente": "Pôr o nome do cliente"
+      "soCliente": "Pôr o nome do cliente",
+      "inclui": "Inclui: {passos}"
     },
     "aprovado": {
       "titulo": "Orçamento aprovado: próximos passos",

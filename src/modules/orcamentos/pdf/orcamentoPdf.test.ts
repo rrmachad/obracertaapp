@@ -89,3 +89,60 @@ describe("desenhar", () => {
     expect(bruto).toContain("Trabalhos a mais");
   });
 });
+
+describe("O que está incluído no PDF", () => {
+  const SETE = ["Afastar os móveis", "Proteger o chão", "Tapar os buracos", "Lixar", "Limpar o pó", "2 demãos com tempo de secagem", "Arrumar no fim"];
+  /** Desenha e devolve cada texto com a página, a posição e a letra. */
+  const textos = (o: Orcamento) => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    const saida: { p: number; s: string; x: number; y: number; letra: number; largura: number }[] = [];
+    const original = doc.text.bind(doc);
+    doc.text = ((s: string | string[], x: number, y: number, op?: never) => {
+      [s].flat().forEach((l, i) => saida.push({ p: doc.getCurrentPageInfo().pageNumber, s: l, x, y: y + i * 4.4, letra: doc.getFontSize(), largura: doc.getTextWidth(l) }));
+      return original(s, x, y, op);
+    }) as typeof doc.text;
+    const paginas = desenhar(doc, o, perfil, { hoje: new Date("2026-12-26T12:00:00") });
+    return { saida, paginas };
+  };
+  const com = (n: number, passos: string[] | undefined) => ({ ...orc(n), itens: orc(n).itens.map((i) => ({ ...i, incluido: passos })) });
+
+  it("sem passos (orçamento antigo, lista vazia ou só espaços) o desenho é igual", () => {
+    const antigo = textos(orc(20));
+    expect(textos(com(20, []))).toEqual(antigo);
+    expect(textos(com(20, ["  ", "\u{1F44D}"]))).toEqual(antigo);
+    expect(antigo.saida.some((l) => l.s.startsWith("Inclui:"))).toBe(false);
+  });
+
+  it("7 passos: letra menor por baixo da descrição, e os valores não mudam", () => {
+    const { saida } = textos(com(1, SETE));
+    const juntos = saida.filter((l) => l.letra === 8 && l.y > 60).map((l) => l.s).join(" ");
+    expect(juntos).toBe(`Inclui: ${SETE.join(" · ")}`);
+    const valores = (o: Orcamento) => textos(o).saida.filter((l) => l.s.includes("€") || l.s.startsWith("IVA")).map((l) => l.s);
+    expect(valores(com(5, SETE))).toEqual(valores(orc(5)));
+  });
+
+  it("20 serviços com 20 passos: nada passa do fundo nem da margem, e cada serviço fica inteiro na página", () => {
+    const passos = Array.from({ length: 20 }, (_, i) => `Passo número ${i + 1} com algum texto`);
+    const { saida, paginas } = textos(com(20, passos));
+    expect(paginas).toBeGreaterThan(1);
+    const linhas = saida.filter((l) => l.letra === 8 && /Passo n/.test(l.s));
+    expect(Math.max(...linhas.map((l) => l.y))).toBeLessThanOrEqual(279);
+    expect(Math.max(...linhas.map((l) => l.x + l.largura))).toBeLessThanOrEqual(194);
+    for (let i = 0; i < saida.length; i++) if (saida[i].s.startsWith("Inclui:")) expect(saida[i].p).toBe(saida[i - 1].p);
+    expect(linhas.map((l) => l.s).join(" ").match(/Passo número 20/g)).toHaveLength(20);
+  });
+
+  it("passo comprido parte-se na margem; emojis saem e os acentos ficam", () => {
+    const { saida } = textos(com(1, ["Proteção \u{1F6E1} do chão e dos móveis com plástico, cartão canelado e fita em toda a zona de trabalho, incluindo o corredor", "x".repeat(120)]));
+    const linhas = saida.filter((l) => l.letra === 8 && l.y > 60);
+    expect(linhas.length).toBeGreaterThan(1);
+    expect(linhas.every((l) => l.x + l.largura <= 194)).toBe(true);
+    expect(linhas[0].s).toContain("Proteção");
+    expect(linhas.some((l) => /[\u{1F000}-\u{1FFFF}]/u.test(l.s))).toBe(false);
+  });
+
+  it("adenda leva os passos", () => {
+    const { saida } = textos({ ...com(1, ["Lixar"]), adenda_de: "abc", adenda_numero: 12 });
+    expect(saida.map((l) => l.s)).toEqual(expect.arrayContaining(["ADENDA", "Inclui: Lixar"]));
+  });
+});

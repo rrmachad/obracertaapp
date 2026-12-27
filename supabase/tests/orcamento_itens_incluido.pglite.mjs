@@ -1,0 +1,35 @@
+// Teste da migração 20261230000000 (o que está incluído) em Postgres local (PGlite), sem tocar no Supabase.
+// Como correr: ver orcamentos_pagamento_adenda.pglite.mjs. node orcamento_itens_incluido.pglite.mjs <caminho>/supabase/migrations
+import { PGlite } from "@electric-sql/pglite";
+import fs from "node:fs";
+const sql = fs.readFileSync(`${process.argv[2]}/20261230000000_orcamento_itens_incluido.sql`, "utf8");
+const base = fs.readFileSync(`${process.argv[2]}/20261219000000_orcamentos_catalogo_e_orcamentos.sql`, "utf8");
+const db = new PGlite();
+const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";
+await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema auth, public to authenticated, anon;
+create type public.app_role as enum ('admin','user');
+create function public.has_role(_user_id uuid, _role app_role) returns boolean language sql as $$ select false $$;
+create function public.has_entitlement(uid uuid, key text) returns boolean language sql as $$ select true $$;
+create function public.update_updated_at_column() returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+create table public.user_settings (id uuid primary key default gen_random_uuid(), user_id uuid);
+insert into auth.users values ('${A}'), ('${B}');`);
+await db.exec(base);
+let falhas = 0;
+const ok = (n, c) => { console.log(c ? "OK   " : "FALHA", n); if (!c) falhas++; };
+const como = (u) => db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub', '${u}', false);`);
+await como(A);
+const orc = (await db.query("insert into orcamentos (cliente_nome) values ('X') returning id")).rows[0].id;
+await db.query("insert into orcamento_itens (orcamento_id, descricao) values ($1, 'antiga')", [orc]);
+await db.exec("reset role;"); await db.exec(sql); await db.exec(sql);
+await como(A);
+ok("linha antiga fica com nulo", (await db.query("select incluido from orcamento_itens")).rows[0].incluido === null);
+await db.query("insert into orcamento_itens (orcamento_id, descricao) values ($1, 'site antigo')", [orc]);
+ok("site antigo continua a gravar sem a coluna", true);
+await db.query("insert into orcamento_itens (orcamento_id, descricao, incluido) values ($1, 'nova', $2)", [orc, ["Proteger o chão", "Lixar, e \"limpar\""]]);
+ok("guarda e devolve os passos", JSON.stringify((await db.query("select incluido from orcamento_itens where descricao='nova'")).rows[0].incluido) === JSON.stringify(["Proteger o chão", "Lixar, e \"limpar\""]));
+await como(B);
+ok("outra conta não vê nada", (await db.query("select incluido from orcamento_itens")).rows.length === 0);
+console.log("falhas:", falhas); process.exit(falhas ? 1 : 0);

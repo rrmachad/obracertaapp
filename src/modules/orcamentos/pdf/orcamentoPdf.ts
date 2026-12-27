@@ -6,6 +6,7 @@ import type { Orcamento, Perfil } from "../lib/dados";
 import { itensValidos } from "../lib/dados";
 import { formatarEuro } from "../lib/moeda";
 import { linhasPagamento } from "../lib/pagamento";
+import { limparPassos } from "../lib/passos";
 
 // Caracteres fora do Latin-1 que a WinAnsi (cp1252) inclui.
 const EXTRA_WINANSI = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
@@ -25,6 +26,29 @@ export function textoPdf(texto: string): string {
     // Emojis e outros símbolos: omitidos.
   }
   return saida;
+}
+
+/** «Inclui: a · b · c» partido em linhas: quebra entre passos e só parte um passo que não caiba numa linha. */
+function linhasDoIncluido(doc: JsPDF, passos: string[] | undefined, largura: number): string[] {
+  const limpos = limparPassos(limparPassos(passos).map(textoPdf));
+  const linhas: string[] = [];
+  let atual = "Inclui: ";
+  limpos.forEach((p, i) => {
+    const pedaco = i < limpos.length - 1 ? `${p} ·` : p;
+    const junto = /\s$/.test(atual) || !atual ? atual + pedaco : `${atual} ${pedaco}`;
+    if (doc.getTextWidth(junto) <= largura) {
+      atual = junto;
+      return;
+    }
+    if (atual && atual !== "Inclui: ") {
+      linhas.push(atual);
+      atual = "";
+    }
+    const partes = doc.splitTextToSize(atual + pedaco, largura) as string[];
+    linhas.push(...partes.slice(0, -1));
+    atual = partes[partes.length - 1];
+  });
+  return limpos.length ? [...linhas, atual] : [];
 }
 
 const euro = (v: number) => textoPdf(formatarEuro(v));
@@ -207,7 +231,12 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
   doc.setFontSize(9.5);
   itens.forEach((item, i) => {
     const linhas = doc.splitTextToSize(t(item.descricao.trim()), col.qtd - col.desc - 14) as string[];
-    const altura = linhas.length * 4.4 + 3;
+    // Passos incluídos: letra menor, por baixo da descrição e a toda a largura. Sem passos, a linha fica como sempre foi.
+    const letra = doc.getFontSize();
+    doc.setFontSize(8);
+    const incluido = linhasDoIncluido(doc, item.incluido, col.total - col.desc);
+    doc.setFontSize(letra);
+    const altura = linhas.length * 4.4 + 3 + (incluido.length ? incluido.length * 3.6 + 0.6 : 0);
     quebra(altura, true);
     if (i % 2 === 1) {
       doc.setFillColor(250, 248, 246);
@@ -219,6 +248,14 @@ export function desenhar(doc: JsPDF, orc: Orcamento, perfil: Perfil, opcoes: Opc
     doc.text(t(item.unidade), col.un, y);
     doc.text(euro(item.preco_unitario), col.preco, y, { align: "right" });
     doc.text(euro(totalLinha(item)), col.total, y, { align: "right" });
+    if (incluido.length) {
+      const tamanho = doc.getFontSize();
+      doc.setFontSize(8);
+      doc.setTextColor(...CINZA);
+      incluido.forEach((l, n) => doc.text(l, col.desc, y + linhas.length * 4.4 + n * 3.6));
+      doc.setFontSize(tamanho);
+      doc.setTextColor(...PRETO);
+    }
     y += altura;
   });
   if (!itens.length) {

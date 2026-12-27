@@ -40,6 +40,7 @@ import {
   novoOrcamento,
   obterOrcamento,
   obterPerfil,
+  passosDisponiveis,
   type EstadoOrcamento,
   type Item,
   type Orcamento,
@@ -94,6 +95,16 @@ const Editor = () => {
   const [aGuardar, setAGuardar] = useState(false);
   const [guardado, setGuardado] = useState<Orcamento | null>(null);
   const [erroCatalogo, setErroCatalogo] = useState(false);
+  // «O que está incluído»: só aparece quando a base de dados já o guarda.
+  const [passosNaBase, setPassosNaBase] = useState(false);
+  const comPassos = passosNaBase || itens.some((i) => i.incluido !== undefined);
+  useEffect(() => {
+    let vivo = true;
+    void passosDisponiveis().then((v) => vivo && setPassosNaBase(v));
+    return () => {
+      vivo = false;
+    };
+  }, []);
   // O PDF leva o nome do profissional no topo: se o perfil ainda não o tem, pede-se antes do primeiro PDF.
   const [pedirNome, setPedirNome] = useState(false);
   const [nomeNovo, setNomeNovo] = useState("");
@@ -505,6 +516,7 @@ const Editor = () => {
                 }
                 aoAcrescentarDeslocacao={acrescentarDeslocacao}
                 fonte={fonteDaLinha(item, porId)}
+                comPassos={comPassos}
                 materiaisBloqueado={!temMateriais}
                 aoVerMateriais={
                   mostrarMateriais && servicoDaCalculadora(item.servico_chave)

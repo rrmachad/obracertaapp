@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { interpretarVoz, limparCliente, limparItens, LIMITE_DIARIO, type DepsVoz, type ServicoCatalogo } from "../src/voz.js";
+import { interpretarVoz, limparCliente, limparIncluido, limparItens, LIMITE_DIARIO, type DepsVoz, type ServicoCatalogo } from "../src/voz.js";
 import { promptExtracao } from "../src/vozFornecedores.js";
 import { criarManipulador } from "../src/app.js";
 import { Limitador } from "../src/limitador.js";
@@ -177,4 +177,36 @@ test("prompt pede preço e nome do cliente sem inventar", () => {
   assert.match(p, /preco_unitario/);
   assert.match(p, /cliente_nome/);
   assert.match(p, /Nunca inventes preços/);
+});
+
+test("limparIncluido: só passos ditos, com outra forma da palavra, e nunca os negados", () => {
+  const fala = "Pintar quarenta metros de parede com proteção do chão e lixagem, duas demãos. Tapar buracos, limpar o pó no fim.";
+  assert.deepEqual(limparIncluido(["proteção do chão", "Lixar", "2 demãos", "Tapar os buracos", "Limpar o pó"], fala), ["Proteção do chão", "Lixar", "2 demãos", "Tapar os buracos", "Limpar o pó"]);
+  // Inventados pelo modelo: ficam de fora.
+  assert.deepEqual(limparIncluido(["Afastar os móveis", "3 demãos", "Remover o entulho", "", 7, "de o a"], fala), []);
+  assert.deepEqual(limparIncluido(["Lixar", "Limpar", "Proteger o chão"], "pintar 40 metros sem lixar nem limpar, com proteção do chão"), ["Proteger o chão"]);
+  assert.deepEqual(limparIncluido(["Lixar", "Tirar os móveis"], "não inclui tirar os móveis e lixar"), []);
+  assert.deepEqual(limparIncluido(["Lixar"], "sem primário com lixagem"), ["Lixar"]);
+  assert.deepEqual(limparIncluido("Lixar", fala), []);
+  assert.deepEqual(limparIncluido(["Lixar"], ""), []);
+});
+
+test("interpretarVoz: passos no serviço certo; o que tem medida continua serviço próprio", async () => {
+  const catalogo: ServicoCatalogo[] = [...CATALOGO, { chave: "barramento_parede", nome: "Preparação e barramento de paredes", unidade_padrao: "m²", sinonimos: ["lixar"] }];
+  const r = await interpretarVoz("Bearer bom", AUDIO, "audio/mp4", deps({
+    catalogo: async () => catalogo,
+    transcrever: async () => "pintar quarenta metros com proteção do chão, e barrar vinte metros",
+    extrair: async () => ({ itens: [
+      { chave: "pintura_interior", descricao: "x", quantidade: 40, unidade: "m²", incluido: ["Proteção do chão", "Limpar no fim"] },
+      { chave: "barramento_parede", descricao: "x", quantidade: 20, unidade: "m²", incluido: [] },
+    ] }),
+  }));
+  const itens = r.corpo.itens as { chave: string; quantidade: number; incluido?: string[] }[];
+  assert.deepEqual(itens.map((i) => [i.chave, i.quantidade, i.incluido]), [["pintura_interior", 40, ["Proteção do chão"]], ["barramento_parede", 20, undefined]]);
+});
+
+test("prompt: passos só ditos, e serviço próprio com medida ou preço", () => {
+  const p = promptExtracao(CATALOGO);
+  assert.match(p, /Nunca acrescentes passos que não foram ditos/);
+  assert.match(p, /Com medida ou preço próprios/);
 });

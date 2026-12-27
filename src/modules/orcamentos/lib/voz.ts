@@ -1,5 +1,6 @@
 // Voz no cliente: saber se está ligada, gravar e mandar o áudio ao servidor. O áudio não fica guardado.
 import { itemDoServico, itemLivre, type Item, type Servico } from "./dados";
+import { passosDitos } from "./passos";
 import { supabase } from "./supabase";
 
 export interface ItemFalado {
@@ -11,6 +12,8 @@ export interface ItemFalado {
   preco_unitario?: number | null;
   /** Preço do serviço todo, dito sem quantidade. */
   preco_total?: number | null;
+  /** Passos ditos para este serviço («com proteção do chão»). Pode faltar em respostas de servidores antigos. */
+  incluido?: string[];
 }
 
 export interface RespostaVoz {
@@ -84,8 +87,10 @@ export async function interpretarAudio(audio: Blob): Promise<RespostaVoz> {
 export function itemDoFalado(f: ItemFalado, catalogo: Servico[], texto: string): Item {
   const s = f.chave ? catalogo.find((c) => c.chave === f.chave) : undefined;
   const base = s ? itemDoServico(s) : { ...itemLivre(f.descricao), unidade: f.unidade || "un" };
+  const passos = passosDitos(f.incluido, s?.chave);
   const item: Item = {
     ...base,
+    ...(passos.length ? { incluido: passos } : {}),
     quantidade: f.quantidade !== null && Number.isFinite(f.quantidade) && f.quantidade > 0 ? f.quantidade : NaN,
     origem: "voz",
     transcricao_original: texto.slice(0, 500),

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Orcamento, Servico } from "../lib/dados";
 import { URL_COMPRA_EXTRA } from "../lib/extras";
 import Editor from "./Editor";
@@ -58,8 +58,10 @@ vi.mock("../lib/dados", async (original) => {
     mudarEstado: () => Promise.resolve(),
     obterOrcamento: (id: string) => obterOrc(id),
     apagarOrcamento: (id: string) => apagar(id),
+    passosDisponiveis: () => Promise.resolve(passosNaBase),
   };
 });
+let passosNaBase = false;
 let extras = new Set<string>();
 let falhaDireitos = false;
 let ofertaNaPonte = false;
@@ -452,5 +454,94 @@ describe("Editor · cartões de oferta (P-0076)", () => {
     ofertaNaPonte = true;
     await semCartao();
     ofertaNaPonte = false;
+  });
+});
+
+describe("O que está incluído", () => {
+  beforeEach(() => {
+    localStorage.setItem("oc.ivaPerguntado", "1");
+    nomePerfil = "João Obras";
+    perfilExtra = {};
+    passosNaBase = true;
+    catalogo[0].chave = "pintura_interior_paredes"; // o exemplo que tem sugestão
+    guardar.mockReset();
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, id: "o1", numero: 1, total: 1, valido_ate: "2027-01-18" }));
+  });
+  afterEach(() => {
+    passosNaBase = false;
+    catalogo[0].chave = "reboco_interior";
+  });
+  const comServico = async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    fireEvent.change(screen.getByPlaceholderText("Quantidade"), { target: { value: "40" } });
+    return within(await screen.findByTestId("incluido-0"));
+  };
+  const enviar = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledTimes(1));
+    return (guardar.mock.calls[0][0] as Orcamento).itens;
+  };
+
+  it("fechado e sem escolha: nada entra e o envio leva os mesmos toques", async () => {
+    const z = await comServico();
+    expect(z.getByText("Opcional")).toBeInTheDocument();
+    expect(z.queryByText(/Lixar/)).toBeNull();
+    expect((await enviar())[0].incluido).toBeUndefined();
+  });
+
+  it("abrir mostra a sugestão por marcar; ver não é escolher", async () => {
+    const z = await comServico();
+    fireEvent.click(z.getByRole("button", { name: /O que está incluído/ }));
+    expect(z.getAllByRole("checkbox")).toHaveLength(7);
+    expect(z.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(true);
+    expect((await enviar())[0].incluido).toBeUndefined();
+  });
+
+  it("usa a sugestão toda, edita, desmarca, remove e acrescenta", async () => {
+    const z = await comServico();
+    fireEvent.click(z.getByRole("button", { name: /O que está incluído/ }));
+    fireEvent.click(z.getByRole("button", { name: "Usar a sugestão toda" }));
+    expect(z.getByText("7 passos no PDF")).toBeInTheDocument();
+    fireEvent.change(z.getByLabelText("Texto do passo 2"), { target: { value: "Proteger o chão com cartão" } });
+    expect(z.queryByRole("button", { name: "Usar a sugestão toda" })).toBeNull(); // o passo editado continua a contar
+    fireEvent.click(z.getByRole("checkbox", { name: "Pôr no PDF: Lixar" }));
+    fireEvent.click(z.getByRole("button", { name: "Remover o passo: Arrumar no fim" }));
+    const novo = z.getByLabelText("Escreva outro passo");
+    fireEvent.change(novo, { target: { value: "  Retirar   o entulho " } });
+    fireEvent.blur(novo); // quem toca logo em «Gerar PDF» não perde o que escreveu
+    expect((await enviar())[0].incluido).toEqual([
+      "Afastar os móveis",
+      "Proteger o chão com cartão",
+      "Tapar os buracos",
+      "Limpar o pó",
+      "2 demãos com tempo de secagem",
+      "Retirar o entulho",
+    ]);
+  });
+
+  it("base de dados sem a coluna: a zona não aparece", async () => {
+    passosNaBase = false;
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Reboco interior" }));
+    expect(screen.queryByTestId("incluido-0")).toBeNull();
+  });
+
+  it("orçamento guardado abre com os passos à vista sem abrir a zona", async () => {
+    const it0 = { servico_id: null, servico_chave: null, descricao: "Montar móvel", quantidade: 1, unidade: "un", preco_unitario: 50, nivel_preco: "proprio", preco_min_ref: null, preco_justo_ref: null, preco_premium_ref: null };
+    obterOrc.mockResolvedValue({ id: "o9", numero: 9, cliente_nome: "X", cliente_telefone: "", cliente_email: "", local_obra: "", estado: "rascunho", validade_dias: 30, inclui_material: false, iva_regime: "23", observacoes: "", itens: [{ ...it0, incluido: ["Montagem", "Fixar à parede"] }, { ...it0, incluido: [] }] });
+    render(
+      <MemoryRouter initialEntries={["/o/o9"]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Montagem · Fixar à parede")).toBeInTheDocument();
+    const livre = within(screen.getByTestId("incluido-1"));
+    fireEvent.click(livre.getByRole("button", { name: /O que está incluído/ }));
+    expect(livre.queryByRole("checkbox")).toBeNull();
+    expect(livre.queryByRole("button", { name: "Usar a sugestão toda" })).toBeNull();
+    expect(livre.getByLabelText("Escreva outro passo")).toBeInTheDocument();
   });
 });

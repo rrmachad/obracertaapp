@@ -4,6 +4,7 @@ import { abaixoDoMinimo, formatarQuantidade, lerNumero, precoDoNivel, totalLinha
 import type { Item } from "../lib/dados";
 import { mesAno, type FontePreco } from "../lib/fontes";
 import { formatarEuro } from "../lib/moeda";
+import OQueInclui from "./OQueInclui";
 
 const UNIDADES = ["m²", "m", "un", "hora", "dia", "vg"];
 const NIVEIS: Exclude<NivelPreco, "proprio">[] = ["minimo", "justo", "premium"];
@@ -23,9 +24,11 @@ interface Props {
   aoVerMateriais?: () => void;
   /** Sem a Calculadora: o botão mostra o cadeado e abre o ecrã fechado com «Desbloquear». */
   materiaisBloqueado?: boolean;
+  /** Mostra «O que está incluído» (só quando a base de dados já o guarda). */
+  comPassos?: boolean;
 }
 
-const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte, aoVerMateriais, materiaisBloqueado }: Props) => {
+const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcrescentarDeslocacao, fonte, aoVerMateriais, materiaisBloqueado, comPassos }: Props) => {
   const [fonteAberta, setFonteAberta] = useState(false);
   const [qtdTexto, setQtdTexto] = useState(textoNumero(item.quantidade));
   const [precoTexto, setPrecoTexto] = useState(item.nivel_preco === "proprio" ? textoNumero(item.preco_unitario) : "");
@@ -195,6 +198,10 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
         </span>
         <span className="text-base font-bold">{formatarEuro(total)}</span>
       </div>
+
+      {comPassos && (
+        <OQueInclui chave={item.servico_chave} escolhidos={item.incluido} indice={indice} aoMudar={(incluido) => aoMudar({ ...item, incluido })} />
+      )}
 
       {aoVerMateriais && (
         <button type="button" onClick={aoVerMateriais} className="mt-2 text-sm font-semibold text-primary" data-testid={`ver-materiais-${indice}`}>
