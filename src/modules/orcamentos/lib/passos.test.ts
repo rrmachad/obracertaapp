@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const estado = vi.hoisted(() => ({ falha: null as { code: string } | null, inseridas: [] as Record<string, unknown>[][], linha: {} as Record<string, unknown>, falhaLeitura: null as unknown }));
+// Textos de exemplo: mudar as sugestões verdadeiras não parte estes testes.
+vi.mock("../conteudos/incluido.json", () => ({
+  default: { pintura_interior_paredes: ["Afastar os móveis", "Proteger o chão", "Tapar os buracos", "Lixar", "Limpar o pó", "2 demãos com tempo de secagem", "Arrumar no fim"] },
+}));
 vi.mock("./supabase", () => ({
   supabase: {
     from: (tabela: string) => ({

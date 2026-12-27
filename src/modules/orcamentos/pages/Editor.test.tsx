@@ -46,6 +46,10 @@ const guardarPerfil = vi.fn(async (_p: unknown) => {});
 let nomePerfil = "João Obras";
 let perfilExtra: Record<string, unknown> = {};
 
+// Textos de exemplo: mudar as sugestões verdadeiras não parte estes testes.
+vi.mock("../conteudos/incluido.json", () => ({
+  default: { pintura_interior_paredes: ["Afastar os móveis", "Proteger o chão", "Tapar os buracos", "Lixar", "Limpar o pó", "2 demãos com tempo de secagem", "Arrumar no fim"] },
+}));
 vi.mock("../lib/dados", async (original) => {
   const real = await original<typeof import("../lib/dados")>();
   return {

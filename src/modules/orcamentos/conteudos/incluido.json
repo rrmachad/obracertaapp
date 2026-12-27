@@ -2,10 +2,486 @@
   "pintura_interior_paredes": [
     "Afastar os móveis",
     "Proteger o chão",
-    "Tapar os buracos",
+    "Tapar pequenos buracos",
     "Lixar",
     "Limpar o pó",
-    "2 demãos com tempo de secagem",
+    "Aplicar 2 demãos, com secagem entre elas",
     "Arrumar no fim"
+  ],
+  "pintura_teto": [
+    "Afastar os móveis",
+    "Proteger o chão e as paredes",
+    "Lixar",
+    "Limpar o pó",
+    "Aplicar 2 demãos, com secagem entre elas",
+    "Arrumar no fim"
+  ],
+  "pintura_fachada": [
+    "Proteger janelas, portas e chão",
+    "Limpar a superfície",
+    "Aplicar 2 demãos, com secagem entre elas",
+    "Limpar no fim"
+  ],
+  "barramento_parede": [
+    "Proteger o chão",
+    "Tapar buracos e fissuras",
+    "Barrar em 2 demãos",
+    "Lixar",
+    "Limpar o pó"
+  ],
+  "pintura_porta": [
+    "Retirar ou proteger as ferragens",
+    "Lixar",
+    "Limpar o pó",
+    "Pintar as 2 faces",
+    "Voltar a montar as ferragens"
+  ],
+  "pintura_janela": [
+    "Proteger os vidros e o chão",
+    "Lixar",
+    "Limpar o pó",
+    "Pintar o caixilho",
+    "Limpar no fim"
+  ],
+  "envernizamento_madeira": [
+    "Proteger o chão e as ferragens",
+    "Lixar",
+    "Limpar o pó",
+    "Aplicar o verniz",
+    "Limpar no fim"
+  ],
+  "pintura_grades_ferro": [
+    "Escovar a ferrugem solta",
+    "Limpar a superfície",
+    "Aplicar o primário",
+    "Pintar",
+    "Limpar no fim"
+  ],
+  "tratamento_humidades": [
+    "Proteger o chão",
+    "Limpar o bolor",
+    "Aplicar o tratamento",
+    "Deixar secar"
+  ],
+  "reparacao_fissuras": [
+    "Abrir a fissura",
+    "Limpar o pó",
+    "Encher a fissura",
+    "Lixar"
+  ],
+  "estuque_projetado": [
+    "Proteger o chão e os caixilhos",
+    "Projetar o gesso",
+    "Regularizar e alisar",
+    "Limpar no fim"
+  ],
+  "estuque_tradicional": [],
+  "gesso_cartonado_parede_simples": [
+    "Marcar a parede no chão e no teto",
+    "Fixar os perfis",
+    "Cortar e aparafusar as placas",
+    "Limpar no fim"
+  ],
+  "gesso_cartonado_parede_isolamento_hidrofugo": [
+    "Marcar a parede no chão e no teto",
+    "Fixar os perfis",
+    "Colocar a lã mineral, se prevista",
+    "Cortar e aparafusar as placas",
+    "Limpar no fim"
+  ],
+  "gesso_cartonado_teto": [
+    "Marcar o nível do teto",
+    "Fixar os suportes e os perfis",
+    "Cortar e aparafusar as placas",
+    "Limpar no fim"
+  ],
+  "sanca_gesso": [
+    "Marcar o nível",
+    "Cortar as peças à medida",
+    "Colar e fixar a sanca",
+    "Tapar as juntas",
+    "Limpar no fim"
+  ],
+  "reboco_interior": [
+    "Proteger o chão e os caixilhos",
+    "Aplicar o chapisco",
+    "Marcar as guias de nível",
+    "Aplicar o reboco",
+    "Alisar a superfície",
+    "Limpar no fim"
+  ],
+  "reboco_exterior": [
+    "Proteger janelas e portas",
+    "Aplicar o chapisco",
+    "Marcar as guias de nível",
+    "Aplicar o reboco",
+    "Alisar a superfície",
+    "Limpar no fim"
+  ],
+  "chapisco": [
+    "Proteger o chão e os caixilhos",
+    "Molhar a parede",
+    "Aplicar o chapisco"
+  ],
+  "levantar_parede_tijolo_11": [
+    "Marcar a parede no chão",
+    "Assentar o tijolo",
+    "Verificar o prumo e o nível",
+    "Limpar no fim"
+  ],
+  "levantar_parede_tijolo_15": [
+    "Marcar a parede no chão",
+    "Assentar o tijolo",
+    "Verificar o prumo e o nível",
+    "Limpar no fim"
+  ],
+  "parede_bloco": [
+    "Marcar a parede no chão",
+    "Assentar os blocos",
+    "Verificar o prumo e o nível",
+    "Limpar no fim"
+  ],
+  "abertura_rocos": [
+    "Proteger o chão",
+    "Marcar o traçado",
+    "Abrir o roço",
+    "Limpar no fim"
+  ],
+  "abertura_vao_parede": [],
+  "betonilha_regularizacao": [
+    "Limpar o pavimento",
+    "Marcar o nível",
+    "Espalhar e regularizar",
+    "Alisar a superfície"
+  ],
+  "massame_betao": [
+    "Marcar o nível",
+    "Espalhar o betão",
+    "Regularizar e alisar"
+  ],
+  "muro_vedacao": [
+    "Marcar o alinhamento",
+    "Assentar os blocos",
+    "Verificar o prumo e o nível",
+    "Limpar no fim"
+  ],
+  "picagem_reboco": [
+    "Proteger o chão e os caixilhos",
+    "Picar o reboco até ao tijolo",
+    "Varrer no fim"
+  ],
+  "demolicao_parede_tijolo": [
+    "Proteger o chão e o que fica perto",
+    "Demolir a parede",
+    "Varrer no fim"
+  ],
+  "remocao_azulejo": [
+    "Proteger o chão e as loiças",
+    "Retirar o azulejo",
+    "Varrer no fim"
+  ],
+  "remocao_pavimento_ceramico": [
+    "Proteger o que fica perto",
+    "Retirar o cerâmico",
+    "Varrer no fim"
+  ],
+  "remocao_betonilha": [
+    "Proteger o que fica perto",
+    "Partir e retirar a betonilha",
+    "Varrer no fim"
+  ],
+  "ceramico_pavimento": [
+    "Verificar o nível do pavimento",
+    "Marcar a disposição das peças",
+    "Cortar e assentar o cerâmico",
+    "Preencher as juntas",
+    "Limpar no fim"
+  ],
+  "ceramico_grande_formato": [
+    "Verificar o nível do pavimento",
+    "Marcar a disposição das peças",
+    "Cortar e assentar as peças",
+    "Preencher as juntas",
+    "Limpar no fim"
+  ],
+  "azulejo_parede": [
+    "Marcar as fiadas na parede",
+    "Cortar e assentar o azulejo",
+    "Preencher as juntas",
+    "Limpar no fim"
+  ],
+  "mosaico_hidraulico": [
+    "Verificar o nível do pavimento",
+    "Marcar a disposição das peças",
+    "Assentar o mosaico",
+    "Preencher as juntas",
+    "Limpar no fim"
+  ],
+  "rejuntamento": [
+    "Retirar a junta antiga",
+    "Limpar as juntas",
+    "Preencher as juntas",
+    "Limpar a superfície"
+  ],
+  "pavimento_flutuante": [
+    "Verificar o nível do pavimento",
+    "Estender a base",
+    "Cortar e montar as réguas",
+    "Limpar no fim"
+  ],
+  "vinilico_colocacao": [
+    "Verificar o nível do pavimento",
+    "Cortar e montar as réguas",
+    "Limpar no fim"
+  ],
+  "rodape_mdf": [
+    "Medir e cortar à medida",
+    "Acertar os cantos",
+    "Fixar o rodapé",
+    "Limpar no fim"
+  ],
+  "rodape": [
+    "Medir e cortar à medida",
+    "Acertar os cantos",
+    "Fixar o rodapé",
+    "Limpar no fim"
+  ],
+  "soalho_afagar_envernizar": [
+    "Afastar os móveis",
+    "Afagar o soalho",
+    "Aspirar o pó",
+    "Aplicar o verniz",
+    "Deixar secar"
+  ],
+  "microcimento": [],
+  "impermeabilizacao_terraco": [
+    "Limpar a superfície",
+    "Aplicar a impermeabilização",
+    "Limpar no fim"
+  ],
+  "impermeabilizacao_casa_banho": [
+    "Limpar a superfície",
+    "Reforçar cantos e ralos",
+    "Aplicar a impermeabilização",
+    "Deixar secar"
+  ],
+  "telhado_substituicao_telhas": [
+    "Assentar as telhas novas",
+    "Acertar as fiadas",
+    "Limpar no fim"
+  ],
+  "reparacao_telhado": [
+    "Localizar o problema",
+    "Trocar ou acertar as telhas",
+    "Limpar no fim"
+  ],
+  "telhado_revisao_geral": [],
+  "telhado_limpeza": [
+    "Retirar folhas e lixo",
+    "Limpar as telhas",
+    "Desimpedir as caleiras"
+  ],
+  "caleira_instalacao": [
+    "Fixar os suportes",
+    "Montar a caleira",
+    "Ligar ao tubo de queda"
+  ],
+  "caleira_limpeza": [
+    "Retirar folhas e lixo",
+    "Lavar a caleira",
+    "Verificar o escoamento"
+  ],
+  "etics_capoto": [
+    "Proteger janelas e portas",
+    "Colar e fixar as placas",
+    "Aplicar a argamassa com rede",
+    "Aplicar o acabamento",
+    "Limpar no fim"
+  ],
+  "isolamento_cobertura": [],
+  "ponto_agua": [
+    "Marcar o ponto",
+    "Passar a tubagem",
+    "Ligar à rede existente",
+    "Testar se há fugas"
+  ],
+  "reparacao_fuga": [
+    "Fechar a água",
+    "Localizar a fuga",
+    "Reparar ou trocar a peça",
+    "Testar se há fugas"
+  ],
+  "desentupimento": [
+    "Proteger o chão",
+    "Desmontar o sifão, se preciso",
+    "Desentupir",
+    "Testar o escoamento"
+  ],
+  "desentupimento_sanita": [
+    "Proteger o chão",
+    "Desentupir a sanita",
+    "Testar o escoamento",
+    "Limpar no fim"
+  ],
+  "desentupimento_coluna": [
+    "Localizar o entupimento",
+    "Desentupir a coluna",
+    "Testar o escoamento"
+  ],
+  "troca_sanita_simples": [
+    "Fechar a água",
+    "Assentar a sanita nova",
+    "Ligar a água e o esgoto",
+    "Vedar a base",
+    "Testar o autoclismo"
+  ],
+  "substituicao_sanita_com_remocao": [
+    "Fechar a água",
+    "Retirar a sanita antiga",
+    "Assentar a sanita nova",
+    "Ligar a água e o esgoto",
+    "Vedar a base",
+    "Testar o autoclismo"
+  ],
+  "sanita_suspensa": [
+    "Fixar a sanita à estrutura",
+    "Ligar a água e o esgoto",
+    "Testar se há fugas"
+  ],
+  "instalacao_lavatorio": [
+    "Fixar o lavatório",
+    "Ligar a água e o esgoto",
+    "Testar se há fugas"
+  ],
+  "instalacao_bide": [
+    "Fixar o bidé",
+    "Ligar a água e o esgoto",
+    "Vedar a base",
+    "Testar se há fugas"
+  ],
+  "base_duche": [
+    "Retirar a base antiga",
+    "Nivelar e assentar a base nova",
+    "Ligar ao esgoto",
+    "Vedar à volta",
+    "Testar o escoamento"
+  ],
+  "troca_banheira_por_duche": [
+    "Retirar a banheira",
+    "Nivelar e assentar a base",
+    "Vedar à volta",
+    "Limpar no fim"
+  ],
+  "instalacao_banheira": [
+    "Nivelar e assentar a banheira",
+    "Ligar ao esgoto",
+    "Vedar à volta",
+    "Testar o escoamento"
+  ],
+  "movel_casa_banho": [
+    "Montar o móvel",
+    "Fixar o móvel à parede",
+    "Instalar o lavatório e a torneira",
+    "Ligar a água e o esgoto",
+    "Testar se há fugas"
+  ],
+  "torneira_misturadora": [
+    "Fechar a água",
+    "Retirar a torneira antiga",
+    "Montar a torneira nova",
+    "Testar se há fugas"
+  ],
+  "esquentador_instalacao": [],
+  "termoacumulador_instalacao": [
+    "Fixar o termoacumulador",
+    "Ligar a água",
+    "Ligar à eletricidade",
+    "Encher e testar se há fugas"
+  ],
+  "cilindro_instalacao": [
+    "Fixar o cilindro",
+    "Ligar a água",
+    "Ligar à eletricidade",
+    "Encher e testar se há fugas"
+  ],
+  "ponto_luz": [
+    "Marcar o ponto",
+    "Passar o cabo",
+    "Ligar ao circuito existente",
+    "Testar o funcionamento"
+  ],
+  "troca_mecanismo_tomada": [
+    "Desligar o circuito",
+    "Retirar o mecanismo antigo",
+    "Montar e ligar o novo",
+    "Testar o funcionamento"
+  ],
+  "tomada_ponto_novo": [
+    "Desligar o circuito",
+    "Passar o cabo",
+    "Montar e ligar o mecanismo",
+    "Testar o funcionamento"
+  ],
+  "quadro_eletrico": [
+    "Desligar a alimentação",
+    "Retirar o quadro antigo",
+    "Montar o quadro novo",
+    "Ligar e identificar os circuitos",
+    "Testar o funcionamento"
+  ],
+  "candeeiro": [
+    "Desligar o circuito",
+    "Fixar o candeeiro",
+    "Ligar ao ponto de luz",
+    "Testar o funcionamento"
+  ],
+  "certificacao_eletrica": [],
+  "substituicao_janela": [
+    "Fixar a janela no vão",
+    "Acertar o prumo e o nível",
+    "Vedar à volta",
+    "Afinar a abertura",
+    "Limpar no fim"
+  ],
+  "porta_interior": [
+    "Fixar o aro no vão",
+    "Pendurar a folha",
+    "Afinar a abertura",
+    "Colocar o puxador e a fechadura",
+    "Limpar no fim"
+  ],
+  "cozinha_montagem": [
+    "Montar os módulos",
+    "Nivelar os módulos baixos",
+    "Fixar os módulos altos à parede",
+    "Colocar portas e gavetas",
+    "Afinar portas e gavetas"
+  ],
+  "bancada_colocacao": [
+    "Nivelar a base",
+    "Assentar a bancada",
+    "Vedar a junta à parede",
+    "Limpar no fim"
+  ],
+  "pintor_hora": [],
+  "pintor_dia": [],
+  "mao_obra_pedreiro_hora": [],
+  "mao_obra_dia": [],
+  "servente_hora": [],
+  "serventia_dia": [],
+  "ladrilhador_hora": [],
+  "canalizador_hora": [],
+  "eletricista_hora": [],
+  "limpeza_final_obra": [
+    "Retirar restos e embalagens",
+    "Aspirar o pó",
+    "Limpar o pó das superfícies",
+    "Lavar o pavimento"
+  ],
+  "deslocacao": [],
+  "remocao_entulho": [
+    "Entregar o contentor na obra",
+    "Recolher o contentor cheio",
+    "Transportar e depositar o entulho"
   ]
 }
