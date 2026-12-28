@@ -17,6 +17,14 @@ export interface FontePreco {
   confianca: Confianca;
 }
 
+/** Serviços cujo preço de referência leva uma nota à vista (textos em orc.avisoPreco). */
+const COM_AVISO = new Set(["substituicao_janela", "rodape_mdf"]);
+
+/** Chave i18n da nota do preço deste serviço, ou null. */
+export function avisoDoPreco(chave: string | null): string | null {
+  return chave && COM_AVISO.has(chave) ? `orc.avisoPreco.${chave}` : null;
+}
+
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 /** «novembro de 2026» a partir de 2026-11-30. Devolve "" se a data não for válida. */

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { t } from "../i18n/t";
 import { abaixoDoMinimo, formatarQuantidade, lerNumero, precoDoNivel, totalLinha, type NivelPreco } from "../lib/calculo";
 import type { Item } from "../lib/dados";
-import { mesAno, type FontePreco } from "../lib/fontes";
+import { avisoDoPreco, mesAno, type FontePreco } from "../lib/fontes";
 import { formatarEuro } from "../lib/moeda";
 import OQueInclui from "./OQueInclui";
 
@@ -38,6 +38,8 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
   const total = totalLinha(item);
   const unidade = item.unidade;
   const minimo = item.minimo_deslocacao;
+  // Só com os preços da tabela atual, tal como a fonte: um orçamento antigo pode ter outros.
+  const aviso = temRef && fonte ? avisoDoPreco(item.servico_chave) : null;
 
   function escolherNivel(nivel: Exclude<NivelPreco, "proprio">) {
     if (!temRef) return;
@@ -125,6 +127,12 @@ const LinhaServico = ({ item, indice, focarQuantidade, aoMudar, aoRemover, aoAcr
             );
           })}
         </div>
+      )}
+
+      {aviso && (
+        <p className="mt-2 text-sm font-medium" data-testid={`aviso-preco-${indice}`}>
+          {t(aviso)}
+        </p>
       )}
 
       {temRef && fonte && (

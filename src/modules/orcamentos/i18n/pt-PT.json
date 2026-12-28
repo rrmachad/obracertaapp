@@ -395,6 +395,10 @@
         "baixa": "Confiança baixa: confirme com o seu preço."
       }
     },
+    "avisoPreco": {
+      "substituicao_janela": "Tamanho corrente, poucas fontes.",
+      "rodape_mdf": "Valores de anúncios."
+    },
     "ponte": {
       "titulo": "Orçamento aprovado: começar a obra?",
       "texto": "Abra o Diário desta obra com o nome do cliente e a morada já preenchidos.",
@@ -487,7 +491,7 @@
       "maisCliente": "Email e local da obra",
       "servicos": "Serviços",
       "deslocacao": "Deslocação",
-      "avisoReferencia": "Os preços mínimo, justo e premium são referências de mão de obra em Portugal (sem IVA e sem material), recolhidas em novembro de 2026. São um ponto de partida: confirme sempre o seu preço.",
+      "avisoReferencia": "Os preços mínimo, justo e premium são referências de mão de obra em Portugal (sem IVA e sem material), recolhidas em novembro e dezembro de 2026. São um ponto de partida: confirme sempre o seu preço.",
       "condicoes": "Condições",
       "iva": "IVA",
       "mencaoNoPdf": "No PDF aparece: «{mencao}»",

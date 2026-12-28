@@ -37,6 +37,21 @@ const catalogo: Servico[] = [
     preco_minimo_deslocacao: null,
     precos: null,
   },
+  {
+    id: "s3", chave: "gesso_cartonado_parede_simples", nome: "Parede de pladur", sinonimos: [], categoria: "Outros", unidade_padrao: "m²",
+    lancamento: true, ordem: 3, nota: "Nota interna que não se mostra.", preco_minimo_deslocacao: null,
+    precos: { preco_min: 9.5, preco_justo: 13, preco_premium: 16.5, fonte: { n: 3, sites: [], data: "2026-12-27", confianca: "media" } },
+  },
+  {
+    id: "s4", chave: "substituicao_janela", nome: "Montagem de janela", sinonimos: [], categoria: "Outros", unidade_padrao: "un",
+    lancamento: true, ordem: 4, nota: "Nota interna que não se mostra.", preco_minimo_deslocacao: null,
+    precos: { preco_min: 65, preco_justo: 85, preco_premium: 145, fonte: { n: 3, sites: [], data: "2026-12-27", confianca: "media" } },
+  },
+  {
+    id: "s5", chave: "estuque_projetado", nome: "Estuque projetado", sinonimos: [], categoria: "Outros", unidade_padrao: "m²",
+    lancamento: true, ordem: 5, nota: "Nota interna que não se mostra.", preco_minimo_deslocacao: null,
+    precos: null,
+  },
 ];
 
 const guardar = vi.fn();
@@ -245,6 +260,43 @@ describe("Editor de orçamento", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sim, apagar" }));
     await waitFor(() => expect(apagar).toHaveBeenCalledWith("o9"));
     expect(await screen.findByText("lista")).toBeInTheDocument();
+  });
+
+  it("a janela mostra a nota do preço; os outros serviços não", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Montagem de janela" }));
+    expect(screen.getByTestId("aviso-preco-0")).toHaveTextContent("Tamanho corrente, poucas fontes.");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "pladur" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Parede de pladur/ }));
+    expect(screen.getByTestId("linha-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("aviso-preco-1")).toBeNull();
+    expect(screen.queryByText(/Nota interna/)).toBeNull();
+  });
+
+  it("a tabela mudou: o orçamento gravado abre e volta a gravar com os preços antigos", async () => {
+    const antigas = [
+      { servico_id: "s3", servico_chave: "gesso_cartonado_parede_simples", descricao: "Parede de pladur", quantidade: 30, unidade: "m²", preco_unitario: 11, nivel_preco: "justo", preco_min_ref: 9.5, preco_justo_ref: 11, preco_premium_ref: 15 },
+      { servico_id: "s5", servico_chave: "estuque_projetado", descricao: "Estuque projetado", quantidade: 20, unidade: "m²", preco_unitario: 10, nivel_preco: "justo", preco_min_ref: 8, preco_justo_ref: 10, preco_premium_ref: 14.5 },
+      { servico_id: "s4", servico_chave: "substituicao_janela", descricao: "Montagem de janela", quantidade: 1, unidade: "un", preco_unitario: 100, nivel_preco: "premium", preco_min_ref: 65, preco_justo_ref: 85, preco_premium_ref: 100 },
+    ];
+    const { novoOrcamento, PERFIL_VAZIO } = await import("../lib/dados");
+    obterOrc.mockResolvedValue({ ...novoOrcamento(PERFIL_VAZIO), id: "o7", numero: 7, cliente_nome: "Ana", itens: antigas });
+    guardar.mockImplementation(async (o: Orcamento) => ({ ...o, total: 1 }));
+    render(
+      <MemoryRouter initialEntries={["/o/o7"]}>
+        <Routes>
+          <Route path="/o/:id" element={<Editor />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const pladur = await screen.findByTestId("linha-0");
+    expect(semEspacos(pladur.textContent)).toContain("30 m² × 11,00 €330,00 €");
+    expect(semEspacos(screen.getByTestId("linha-1").textContent)).toContain("20 m² × 10,00 €200,00 €");
+    // A nota é da tabela nova; não aparece ao lado de um preço antigo.
+    expect(screen.queryByTestId("aviso-preco-2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gerar PDF" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalled());
+    expect(guardar.mock.calls[0]![0].itens).toMatchObject(antigas);
   });
 
   it("serviço sem preço de referência pede o preço próprio", async () => {
