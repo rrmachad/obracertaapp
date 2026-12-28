@@ -45,7 +45,7 @@ const catalogo: Servico[] = [
   {
     id: "s4", chave: "substituicao_janela", nome: "Montagem de janela", sinonimos: [], categoria: "Outros", unidade_padrao: "un",
     lancamento: true, ordem: 4, nota: "Nota interna que não se mostra.", preco_minimo_deslocacao: null,
-    precos: { preco_min: 65, preco_justo: 85, preco_premium: 145, fonte: { n: 3, sites: [], data: "2026-12-27", confianca: "media" } },
+    precos: { preco_min: 65, preco_justo: 85, preco_premium: 100, fonte: { n: 3, sites: [], data: "2026-12-27", confianca: "media" } },
   },
   {
     id: "s5", chave: "estuque_projetado", nome: "Estuque projetado", sinonimos: [], categoria: "Outros", unidade_padrao: "m²",
@@ -277,7 +277,7 @@ describe("Editor de orçamento", () => {
     const antigas = [
       { servico_id: "s3", servico_chave: "gesso_cartonado_parede_simples", descricao: "Parede de pladur", quantidade: 30, unidade: "m²", preco_unitario: 11, nivel_preco: "justo", preco_min_ref: 9.5, preco_justo_ref: 11, preco_premium_ref: 15 },
       { servico_id: "s5", servico_chave: "estuque_projetado", descricao: "Estuque projetado", quantidade: 20, unidade: "m²", preco_unitario: 10, nivel_preco: "justo", preco_min_ref: 8, preco_justo_ref: 10, preco_premium_ref: 14.5 },
-      { servico_id: "s4", servico_chave: "substituicao_janela", descricao: "Montagem de janela", quantidade: 1, unidade: "un", preco_unitario: 100, nivel_preco: "premium", preco_min_ref: 65, preco_justo_ref: 85, preco_premium_ref: 100 },
+      { servico_id: "s4", servico_chave: "substituicao_janela", descricao: "Montagem de janela", quantidade: 1, unidade: "un", preco_unitario: 130, nivel_preco: "premium", preco_min_ref: 66, preco_justo_ref: 100, preco_premium_ref: 130 },
     ];
     const { novoOrcamento, PERFIL_VAZIO } = await import("../lib/dados");
     obterOrc.mockResolvedValue({ ...novoOrcamento(PERFIL_VAZIO), id: "o7", numero: 7, cliente_nome: "Ana", itens: antigas });
