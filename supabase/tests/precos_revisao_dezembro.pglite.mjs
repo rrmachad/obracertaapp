@@ -46,7 +46,7 @@ const preco = (r) => [r.a, r.b, r.c].join("/");
 ok("pladur 9,50/13/16,50", preco(D.gesso_cartonado_parede_simples) === "9.5/13/16.5");
 ok("demolição 17,50/24/34", preco(D.demolicao_parede_tijolo) === "17.5/24/34");
 ok("lavatório 53/84/120", preco(D.instalacao_lavatorio) === "53/84/120");
-ok("janela fica 65/85/100", preco(D.substituicao_janela) === "65/85/100" && preco(H.substituicao_janela) === "65/85/100" && D.substituicao_janela.m);
+ok("janela fica 65/85/100 com as 4 fontes e a data de novembro; só a confiança passa a média", preco(D.substituicao_janela) === "65/85/100" && D.substituicao_janela.d === "2026-11-30" && JSON.stringify(D.substituicao_janela) === JSON.stringify({ ...H.substituicao_janela, confianca: "media" }));
 ok("rodapé 2,50/3/3,50 com nome novo", preco(D.rodape_mdf) === "2.5/3/3.5" && D.rodape_mdf.nome === "Rodapé colocado com o flutuante" && D.rodape_mdf.m);
 const sem = "base_duche cozinha_montagem estuque_projetado instalacao_bide pintura_porta ponto_luz reboco_exterior reparacao_telhado soalho_afagar_envernizar troca_mecanismo_tomada".split(" ");
 ok("deixam de mostrar preço exatamente os 10", antes.filter((r) => r.m && !D[r.chave].m).map((r) => r.chave).sort().join() === sem.join());

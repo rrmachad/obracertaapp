@@ -45,7 +45,7 @@ const catalogo: Servico[] = [
   {
     id: "s4", chave: "substituicao_janela", nome: "Montagem de janela", sinonimos: [], categoria: "Outros", unidade_padrao: "un",
     lancamento: true, ordem: 4, nota: "Nota interna que não se mostra.", preco_minimo_deslocacao: null,
-    precos: { preco_min: 65, preco_justo: 85, preco_premium: 100, fonte: { n: 3, sites: [], data: "2026-12-27", confianca: "media" } },
+    precos: { preco_min: 65, preco_justo: 85, preco_premium: 100, fonte: { n: 4, sites: [], data: "2026-11-30", confianca: "media" } },
   },
   {
     id: "s5", chave: "estuque_projetado", nome: "Estuque projetado", sinonimos: [], categoria: "Outros", unidade_padrao: "m²",
