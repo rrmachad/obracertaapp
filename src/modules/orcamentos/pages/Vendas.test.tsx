@@ -62,7 +62,7 @@ describe("Vendas", () => {
     expect(texto()).toContain("Se em 30 dias não fechar mais obras");
     expect(texto()).toContain("Devolvemos os 14,90 € na totalidade. Não tem de provar nada nem de explicar porquê. Basta pedir.");
     expect(texto()).toContain("30 DIAS · GARANTIA TOTAL");
-    expect(texto()).toContain("1 635,90 €");
+    expect(texto()).toContain("1 746,60 €");
     expect(texto()).toContain("664,20 €");
     expect(document.querySelectorAll("details")).toHaveLength(8);
   });

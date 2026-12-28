@@ -265,7 +265,7 @@ describe("Editor de orçamento", () => {
   it("a janela mostra a nota do preço; os outros serviços não", async () => {
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Montagem de janela" }));
-    expect(screen.getByTestId("aviso-preco-0")).toHaveTextContent("Tamanho corrente, poucas fontes.");
+    expect(screen.getByTestId("aviso-preco-0")).toHaveTextContent("Janela de tamanho corrente. Poucas fontes.");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "pladur" } });
     fireEvent.click(await screen.findByRole("button", { name: /^Parede de pladur/ }));
     expect(screen.getByTestId("linha-1")).toBeInTheDocument();

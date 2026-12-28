@@ -200,7 +200,7 @@
       "titulo": "Fala → Escolhe → Envia. Três toques e acabou.",
       "subtitulo": "O orçamento faz-se na obra, à frente do cliente, enquanto ele ainda está a decidir.",
       "p1Titulo": "Fale",
-      "p1": "Toque no microfone e diga o serviço e a medida, como diria a um colega: «estuque, 30 metros». O Obra Certa percebe e preenche a linha.",
+      "p1": "Toque no microfone e diga o serviço e a medida, como diria a um colega: «azulejo de parede, 30 metros». O Obra Certa percebe e preenche a linha.",
       "p2Titulo": "Escolha o preço",
       "p2": "Para os serviços mais comuns aparecem três preços de referência para Portugal: mínimo, justo e premium. Toque num. Nos outros, ou se preferir, escreva o seu.",
       "p3Titulo": "Envie",
@@ -340,20 +340,20 @@
       "l1q": "40 m²",
       "l1p": "13,50 €",
       "l1v": "540,00 €",
-      "l2": "Estuque",
+      "l2": "Azulejo de parede",
       "l2q": "30 m²",
-      "l2p": "10,00 €",
-      "l2v": "300,00 €",
+      "l2p": "13,00 €",
+      "l2v": "390,00 €",
       "l3": "Pintura",
       "l3q": "70 m²",
       "l3p": "7,00 €",
       "l3v": "490,00 €",
       "subtotal": "Subtotal",
-      "vSubtotal": "1 330,00 €",
+      "vSubtotal": "1 420,00 €",
       "iva": "IVA 23%",
-      "vIva": "305,90 €",
+      "vIva": "326,60 €",
       "total": "Total",
-      "vTotal": "1 635,90 €",
+      "vTotal": "1 746,60 €",
       "nota1": "Não inclui material.",
       "nota2": "Válido até 30 dias."
     }
@@ -396,8 +396,8 @@
       }
     },
     "avisoPreco": {
-      "substituicao_janela": "Tamanho corrente, poucas fontes.",
-      "rodape_mdf": "Valores de anúncios."
+      "substituicao_janela": "Janela de tamanho corrente. Poucas fontes.",
+      "rodape_mdf": "Valores de anúncios de profissionais."
     },
     "ponte": {
       "titulo": "Orçamento aprovado: começar a obra?",
