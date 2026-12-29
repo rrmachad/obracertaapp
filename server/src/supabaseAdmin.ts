@@ -4,6 +4,10 @@ import type { EventoCompra } from "./compras/tipos.js";
 
 export const ESCOPO_ORCAMENTOS = "orcamentos";
 
+/** Registo interno em purchase_events (a chave única da tabela garante um por conta). Não vem de nenhuma plataforma. */
+const PLATAFORMA_INTERNA = "interno";
+const idBoasVindas = (userId: string) => `boas-vindas:${userId}`;
+
 function falhou(contexto: string, erro: { message: string } | null): never {
   throw new Error(`${contexto}: ${erro?.message ?? "erro desconhecido"}`);
 }
@@ -101,7 +105,7 @@ export function criarRepositorioSupabase(
     },
 
     async concederAcesso({ userId, email, productKey, plataforma, pedido }) {
-      const { error } = await sb.from("entitlements").upsert(
+      const { data, error } = await sb.from("entitlements").upsert(
         {
           user_id: userId,
           email,
@@ -112,8 +116,9 @@ export function criarRepositorioSupabase(
         },
         // Pedido já registado fica como está: um "aprovado" repetido depois de um reembolso não reativa o acesso.
         { onConflict: "source_platform,source_order_id,product_key", ignoreDuplicates: true },
-      );
+      ).select("id");
       if (error) falhou("conceder acesso", error);
+      return (data?.length ?? 0) > 0;
     },
 
     async revogarAcessos(plataforma, pedido, estado: EstadoAcesso, chaves?: string[]) {
@@ -150,14 +155,50 @@ export function criarRepositorioSupabase(
       return data?.user?.email?.toLowerCase() ?? null;
     },
 
-    async temOutroAcessoAtivo(userId, plataforma, pedido) {
+    async temOutroAcessoAtivo(userId, plataforma, pedido, chaves) {
       const { data, error } = await sb
         .from("entitlements")
-        .select("source_platform, source_order_id")
+        .select("source_platform, source_order_id, product_key")
         .eq("user_id", userId)
         .eq("status", "active");
       if (error) falhou("verificar outros acessos", error);
-      return (data ?? []).some((a) => !(a.source_platform === plataforma && a.source_order_id === pedido));
+      return (data ?? []).some(
+        (a) => !(a.source_platform === plataforma && a.source_order_id === pedido && chaves.includes(a.product_key as string)),
+      );
+    },
+
+    async contaEmUso(userId) {
+      const { data, error } = await sb.auth.admin.getUserById(userId);
+      if (error) falhou("ler utilizador", error);
+      if (data?.user?.last_sign_in_at) return true;
+      const { data: links, error: e2 } = await sb.from("acesso_links").select("id").eq("user_id", userId).limit(1);
+      if (e2) falhou("procurar link de acesso", e2);
+      return (links?.length ?? 0) > 0;
+    },
+
+    async lerBoasVindas(userId) {
+      const { data, error } = await sb
+        .from("purchase_events")
+        .select("processed_at")
+        .eq("platform", PLATAFORMA_INTERNA)
+        .eq("event_id", idBoasVindas(userId))
+        .maybeSingle();
+      if (error) falhou("ler boas-vindas", error);
+      return data ? !!data.processed_at : null;
+    },
+
+    async registarBoasVindas(userId, enviadas) {
+      const { error } = await sb.from("purchase_events").upsert(
+        {
+          platform: PLATAFORMA_INTERNA,
+          event_id: idBoasVindas(userId),
+          type: "boas_vindas",
+          payload: {},
+          processed_at: enviadas ? new Date().toISOString() : null,
+        },
+        { onConflict: "platform,event_id" },
+      );
+      if (error) falhou("registar boas-vindas", error);
     },
 
     async gerarCodigoAcesso(email): Promise<CodigoAcesso> {

@@ -207,6 +207,7 @@ on conflict (platform, external_product_id) do update set product_key = excluded
 Sem este mapeamento, a compra fica registada em `purchase_events` com `error = 'produto não mapeado'` e ninguém recebe acesso. Depois de inserir o mapeamento, reenviar o evento a partir da Hotmart (o registo não fica marcado como processado).
 
 7. Ver eventos com erro: `select platform, event_id, type, error, received_at from public.purchase_events where processed_at is null order by received_at desc;`
+   As linhas com `platform = 'interno'` são registos da própria API (`boas-vindas:<id da conta>`), não eventos da Hotmart: por processar significa que o email de boas-vindas começou e não ficou confirmado.
 
 ### Testar a rota genérica
 
